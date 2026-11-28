@@ -113,7 +113,9 @@ async function requireWriteTargets(
   }
   if (fields.demoMediaId != null) {
     const media = await db.mediaObject.findFirst({
-      where: { id: fields.demoMediaId, workspaceId },
+      // Same live-object rule every sibling media lookup enforces:
+      // a soft-deleted row cannot back a demo.
+      where: { id: fields.demoMediaId, workspaceId, deletedAt: null },
       select: { id: true },
     });
     if (!media) {
@@ -170,17 +172,25 @@ export async function updateExerciseLibraryItem(
   deps: { db?: PrismaClient } = {},
 ): Promise<ExerciseLibraryEntry> {
   const db = deps.db ?? defaultPrisma;
-  // One scoped lookup: a missing or foreign item is 404, identical to a
-  // denied capability being indistinguishable at the route level.
+  // One scoped lookup: a missing or foreign item is 404 before any
+  // reference check can leak validity for a row the caller cannot see.
   const existing = await db.exerciseLibraryItem.findFirst({
     where: { id: input.itemId, workspaceId: input.workspaceId },
     select: { id: true },
   });
   if (!existing) throw new ApiError(404, "not_found");
   await requireWriteTargets(db, input.workspaceId, input.fields);
-  return db.exerciseLibraryItem.update({
-    where: { id: input.itemId },
+  // The scoped update applies the write atomically; count 0 can only be
+  // a concurrent delete and reads the same 404 the lookup emits.
+  const updated = await db.exerciseLibraryItem.updateMany({
+    where: { id: input.itemId, workspaceId: input.workspaceId },
     data: { ...input.fields, revision: { increment: 1 } },
+  });
+  if (updated.count === 0) throw new ApiError(404, "not_found");
+  const row = await db.exerciseLibraryItem.findUnique({
+    where: { id: input.itemId },
     select: ENTRY_SELECT,
   });
+  if (!row) throw new ApiError(404, "not_found");
+  return row;
 }

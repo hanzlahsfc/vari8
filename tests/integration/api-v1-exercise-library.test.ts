@@ -320,6 +320,26 @@ describe.skipIf(!enabled)(
       expect(foreignDemo.status).toBe(400);
       expect(issuePaths(await foreignDemo.json())).toContain("demoMediaId");
 
+      // A soft-deleted MediaObject in the workspace is not a live demo.
+      const deletedMedia = await mediaObject(ws.id);
+      await prisma.mediaObject.update({
+        where: { id: deletedMedia.id },
+        data: { deletedAt: new Date() },
+      });
+      const deadDemo = await postCreate(ws.id, token, {
+        name: "Deleted demo",
+        muscle: "chest",
+        demoMediaId: deletedMedia.id,
+      });
+      expect(deadDemo.status).toBe(400);
+      expect(issuePaths(await deadDemo.json())).toContain("demoMediaId");
+
+      const deadDemoPatch = await patchItem(ws.id, "any-item-id", token, {
+        demoMediaId: deletedMedia.id,
+      });
+      // The item does not exist, so 404 wins over the field check.
+      expect(deadDemoPatch.status).toBe(404);
+
       // An unknown catalog id rejects 400 naming catalogItemId, never a 500.
       const unknownCatalog = await postCreate(ws.id, token, {
         name: "Unknown catalog",
@@ -336,6 +356,19 @@ describe.skipIf(!enabled)(
         name: "Cross-workspace write",
       });
       expect(foreignPatch.status).toBe(404);
+
+      // An empty PATCH has no writeable field and rejects 400.
+      const emptyPatch = await patchItem(ws.id, "any-item-id", token, {});
+      expect(emptyPatch.status).toBe(400);
+
+      // A non-ISO archivedAt rejects 400 naming archivedAt.
+      const badArchive = await postCreate(ws.id, token, {
+        name: "Bad archive stamp",
+        muscle: "chest",
+        archivedAt: "next tuesday",
+      });
+      expect(badArchive.status).toBe(400);
+      expect(issuePaths(await badArchive.json())).toContain("archivedAt");
 
       // Malformed JSON is a clean 400.
       const badJson = await POST_CREATE(

@@ -1,4 +1,4 @@
-## 2026-11-28 — w2-g16 exercise library create and update routes
+## 2026-11-28: w2-g16 exercise library create and update routes
 
 Audit row G16 (W2FE6 group 5): the exercise library page creates and
 edits items while the backend served GET only. Adds `POST` on
@@ -40,7 +40,14 @@ failures all seed-vs-baseline data-state mismatches (client-013 vs
 client-001 class); no UI diff exists in this card. Added-lines dash
 scan on `git diff 501e1134..HEAD`: 0 U+2013/U+2014 via perl -CSD.
 No db/ file in the diff. Independent review via hermes
-claude-haiku-5-5 on the final sha; GATES.md + evidence at
+claude-haiku-5-5 on sha 9cf2efbe returned REPAIR: demoMediaId now
+filters `deletedAt: null` (the sibling media-lookup invariant), the
+PATCH write is a scoped `updateMany` (count 0 -> 404, no
+find-then-update P2025 window), and coverage gained soft-deleted
+media, empty-PATCH and non-ISO archivedAt cases. Post-repair gates
+re-run green (typecheck, index:check, lint, focused + full
+integration, build, `npm test` real exit 0 = 153/1834 quiet); a
+second review pass runs on the repair sha. GATES.md + evidence at
 Vari8-evidence/w2-g16/. Lane dbs dropped with pg_database proof.
 
 ## 2026-11-03 — P721 forward-merge onto repaired Beta (#251)
