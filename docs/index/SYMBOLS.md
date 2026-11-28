@@ -4,7 +4,7 @@ Generated file. Do not edit by hand: changes are overwritten by `npm run index`.
 Verify the committed copy is current with `npm run index:check` (exit 1 = drift).
 
 Source: TypeScript compiler API over `lib/**` and `frontend/src/lib/**`.
-Counts: 188 modules with exports, 1847 exported symbols.
+Counts: 188 modules with exports, 1855 exported symbols.
 
 Signatures are one line, collapsed from source and cut at 200 characters with a trailing `...`.
 Signatures are source text only (no compiler-inferred types), so the output never depends on installed packages.
@@ -124,6 +124,7 @@ Imported type names are shown without their `import("...")` prefix.
 - `export function defineApiV1Route<P extends { workspaceId: string }, Q, R>(def: V1RouteDefinition<P, Q, R>)`
 - `export function reportV1Failure(request: Request, requestId: string, error: unknown): Response`
 - `export function requestIdFor(request: Request): string`
+- `export async function requireOwnClientProfile(viewer: ApiViewer, workspace: ApiWorkspaceContext, clientProfileId: string): Promise<void>`
 
 ## `lib/audit.ts`
 
@@ -1159,6 +1160,7 @@ Imported type names are shown without their `import("...")` prefix.
 - `export { TargetStyle } from "./meal-targets"`
 - `export { TargetValue } from "./meal-targets"`
 - `export { TemplateDefinitionSlots } from "./template-slots"`
+- `export { TemplateField } from "./template-slots"`
 - `export { TemplateFieldOverride } from "./template-slots"`
 - `export { TemplateModules } from "./template-slots"`
 - `export { TemplateRoadmapRow } from "./template-slots"`
@@ -1183,6 +1185,7 @@ Imported type names are shown without their `import("...")` prefix.
 - `export { targetStyle } from "./meal-targets"`
 - `export { targetValue } from "./meal-targets"`
 - `export { templateDefinitionSlots } from "./template-slots"`
+- `export { templateField } from "./template-slots"`
 - `export { templateFieldOverride } from "./template-slots"`
 - `export { templateModules } from "./template-slots"`
 - `export { templateRoadmapRow } from "./template-slots"`
@@ -1219,10 +1222,12 @@ Imported type names are shown without their `import("...")` prefix.
 ## `lib/db-types/template-slots.ts`
 
 - `export type TemplateDefinitionSlots = z.infer<typeof templateDefinitionSlots>`
+- `export type TemplateField = z.infer<typeof templateField>`
 - `export type TemplateFieldOverride = z.infer<typeof templateFieldOverride>`
 - `export type TemplateModules = z.infer<typeof templateModules>`
 - `export type TemplateRoadmapRow = z.infer<typeof templateRoadmapRow>`
 - `export const templateDefinitionSlots = z.object({ modules: templateModules.optional(), summaryParameterIds: z.array(z.string()).max(4).optional(), nutritionMode: z.enum(["MEAL_PLAN", "IIFYM"]).opti...`
+- `export const templateField = z.object({ id: z.string(), unit: z.string(), options: z.array(z.string()).optional(), })`
 - `export const templateFieldOverride = z.object({ parameterId: z.string(), unit: z.string(), options: z.array(z.string()).optional(), })`
 - `export const templateModules = z.object({ views: z.array(z.string()), habits: z.boolean(), })`
 - `export const templateRoadmapRow = z.object({ source: z.string(), calculation: z.string(), comparison: z.boolean(), })`
@@ -1589,18 +1594,21 @@ Imported type names are shown without their `import("...")` prefix.
 
 ## `lib/messages/service.ts`
 
+- `export type AttachmentView = { mediaObjectId: string; fileName: string; contentType: string; byteSize: number; position: number; }`
 - `export type MessageDeps = { db?: PrismaLike; notifyClientMessage?: (input: { workspaceId: string; clientProfileId: string; }) => Promise<unknown>; }`
 - `export class MessageError extends Error (1 members)`
-- `export type MessageView = { id: string; body: string; senderKind: "CLIENT" | "STAFF"; sentAt: string; clientRequestId: string; }`
+- `export type MessageView = { id: string; body: string; senderKind: "CLIENT" | "STAFF"; sentAt: string; clientRequestId: string; attachments: AttachmentView[]; }`
+- `export type OwnMessageView = MessageView & { read: boolean }`
 - `export type StaffConversationView = { clientProfileId: string; clientName: string; lastMessageAt: string | null; lastMessagePreview: string | null; unreadCount: number; hasPriority: boolean; }`
 - `export type StaffMessageView = MessageView & { read: boolean; priority: boolean; links: unknown; }`
 - `export async function getStaffThread(session: SessionLike, input: { workspaceId: string; clientProfileId: string }, deps: MessageDeps = {}): Promise<{ clientProfileId: string; messages: StaffMessag...`
-- `export async function listOwnMessages(session: SessionLike, input: { workspaceId: string }, deps: MessageDeps = {}): Promise<{ messages: MessageView[] }>`
+- `export async function listOwnMessages(session: SessionLike, input: { workspaceId: string }, deps: MessageDeps = {}): Promise<{ messages: OwnMessageView[] }>`
 - `export async function listStaffConversations(session: SessionLike, input: { workspaceId: string }, deps: MessageDeps = {}): Promise<{ conversations: StaffConversationView[] }>`
+- `export async function markOwnThreadRead(session: SessionLike, input: { workspaceId: string }, deps: MessageDeps = {}): Promise<{ marked: number }>`
 - `export async function markStaffThreadRead(session: SessionLike, input: { workspaceId: string; clientProfileId: string }, deps: MessageDeps = {}): Promise<{ marked: number }>`
 - `export async function saveStaffDraft(session: SessionLike, input: { workspaceId: string; clientProfileId: string; body: unknown }, deps: MessageDeps = {}): Promise<{ draft: { body: string; revision...`
-- `export async function sendOwnMessage(session: SessionLike, input: { workspaceId: string; body: unknown; clientRequestId?: unknown }, deps: MessageDeps = {}): Promise<{ message: MessageView }>`
-- `export async function sendStaffMessage(session: SessionLike, input: { workspaceId: string; clientProfileId: string; body: unknown; clientRequestId?: unknown; }, deps: MessageDeps = {}): Promise<{ m...`
+- `export async function sendOwnMessage(session: SessionLike, input: { workspaceId: string; body: unknown; clientRequestId?: unknown; mediaObjectIds?: unknown; }, deps: MessageDeps = {}): Promise<{ me...`
+- `export async function sendStaffMessage(session: SessionLike, input: { workspaceId: string; clientProfileId: string; body: unknown; clientRequestId?: unknown; mediaObjectIds?: unknown; }, deps: Mess...`
 
 ## `lib/notes/boundary.ts`
 
