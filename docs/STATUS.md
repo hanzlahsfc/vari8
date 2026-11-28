@@ -46,8 +46,14 @@ PATCH write is a scoped `updateMany` (count 0 -> 404, no
 find-then-update P2025 window), and coverage gained soft-deleted
 media, empty-PATCH and non-ISO archivedAt cases. Post-repair gates
 re-run green (typecheck, index:check, lint, focused + full
-integration, build, `npm test` real exit 0 = 153/1834 quiet); a
-second review pass runs on the repair sha. GATES.md + evidence at
+integration, build, `npm test` real exit 0 = 153/1834 quiet).
+Round 2 on the repair sha returned one more REPAIR: the PATCH
+reference check had no test (removing it failed nothing). Tests
+now prove PATCH on a real item rejects a soft-deleted demoMediaId
+and an unknown catalogItemId with revision still 1, mutation-run
+verified (call removed -> 200, test fails at the 400 assertion,
+restored -> green). A third review round runs on the new sha.
+GATES.md + evidence at
 Vari8-evidence/w2-g16/. Lane dbs dropped with pg_database proof.
 
 ## 2026-11-03 — P721 forward-merge onto repaired Beta (#251)

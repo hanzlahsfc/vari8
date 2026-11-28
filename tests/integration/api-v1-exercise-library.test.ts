@@ -340,6 +340,33 @@ describe.skipIf(!enabled)(
       // The item does not exist, so 404 wins over the field check.
       expect(deadDemoPatch.status).toBe(404);
 
+      // The same field checks bind on a real item, before any write.
+      const realItem = await postCreate(ws.id, token, {
+        name: "Reference target",
+        muscle: "chest",
+      });
+      expect(realItem.status).toBe(200);
+      const realItemId = (await realItem.json()).id as string;
+
+      const patchDeadMedia = await patchItem(ws.id, realItemId, token, {
+        demoMediaId: deletedMedia.id,
+      });
+      expect(patchDeadMedia.status).toBe(400);
+      expect(issuePaths(await patchDeadMedia.json())).toContain("demoMediaId");
+      const patchBadCatalog = await patchItem(ws.id, realItemId, token, {
+        catalogItemId: "cat-missing-000",
+      });
+      expect(patchBadCatalog.status).toBe(400);
+      expect(issuePaths(await patchBadCatalog.json())).toContain(
+        "catalogItemId",
+      );
+      // A rejected write must not have bumped revision.
+      const untouched = await prisma.exerciseLibraryItem.findUniqueOrThrow({
+        where: { id: realItemId },
+        select: { revision: true },
+      });
+      expect(untouched.revision).toBe(1);
+
       // An unknown catalog id rejects 400 naming catalogItemId, never a 500.
       const unknownCatalog = await postCreate(ws.id, token, {
         name: "Unknown catalog",
@@ -384,11 +411,12 @@ describe.skipIf(!enabled)(
       );
       expect(badJson.status).toBe(400);
 
-      // Nothing above created a row.
+      // The one row is the PATCH-target fixture created inside this
+      // test; every rejected call above wrote nothing.
       const rows = await prisma.exerciseLibraryItem.findMany({
         where: { workspaceId: ws.id },
       });
-      expect(rows).toHaveLength(0);
+      expect(rows).toHaveLength(1);
     });
 
     it("a caller without library.manage fails 403 before any write; no session is 401", async () => {

@@ -191,6 +191,9 @@ export async function updateExerciseLibraryItem(
     where: { id: input.itemId },
     select: ENTRY_SELECT,
   });
+  // A null echo means a concurrent delete between updateMany and
+  // this read; a later concurrent PATCH can surface a newer
+  // revision here. Both are accepted races, never a wrong row.
   if (!row) throw new ApiError(404, "not_found");
   return row;
 }
