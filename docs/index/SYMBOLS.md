@@ -4,7 +4,7 @@ Generated file. Do not edit by hand: changes are overwritten by `npm run index`.
 Verify the committed copy is current with `npm run index:check` (exit 1 = drift).
 
 Source: TypeScript compiler API over `lib/**` and `frontend/src/lib/**`.
-Counts: 186 modules with exports, 1848 exported symbols.
+Counts: 186 modules with exports, 1852 exported symbols.
 
 Signatures are one line, collapsed from source and cut at 200 characters with a trailing `...`.
 Signatures are source text only (no compiler-inferred types), so the output never depends on installed packages.
@@ -1229,8 +1229,12 @@ Imported type names are shown without their `import("...")` prefix.
 
 ## `lib/exercise/library.ts`
 
-- `export type ExerciseLibraryEntry = { id: string; name: string; muscle: string; secondaryMuscles: string[]; notes: string; }`
+- `export type ExerciseLibraryEntry = { id: string; name: string; muscle: string; secondaryMuscles: string[]; notes: string; catalogItemId: string | null; demoMediaId: string | null; createdByMemberId...`
+- `export type ExerciseLibraryWriteFields = { name?: string; muscle?: string; secondaryMuscles?: string[]; notes?: string; catalogItemId?: string | null; demoMediaId?: string | null; archivedAt?: Date...`
+- `export async function createExerciseLibraryItem(input: { workspaceId: string; createdByMemberId: string; name: string; muscle: string; secondaryMuscles?: string[]; notes?: string; catalogItemId?: s...`
 - `export async function listExerciseLibraryItems(input: { workspaceId: string }, deps: { db?: PrismaClient } = {}): Promise<ExerciseLibraryEntry[]>`
+- `export function rejectCatalogOnlyLibraryFields(body: unknown): void`
+- `export async function updateExerciseLibraryItem(input: { workspaceId: string; itemId: string; fields: ExerciseLibraryWriteFields; }, deps: { db?: PrismaClient } = {}): Promise<ExerciseLibraryEntry>`
 
 ## `lib/exercise/search.ts`
 

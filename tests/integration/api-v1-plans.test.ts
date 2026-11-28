@@ -504,6 +504,11 @@ describe.skipIf(!enabled)("W2-A2 staff plan routes (real PG)", () => {
         muscle: "quadriceps",
         secondaryMuscles: ["glutes"],
         notes: "Brace before each rep.",
+        catalogItemId: null,
+        demoMediaId: null,
+        createdByMemberId: member.id,
+        revision: 1,
+        archivedAt: null,
       },
     ]);
     const foreign = await staffWorkspace("COACH");
