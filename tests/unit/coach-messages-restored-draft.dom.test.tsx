@@ -120,6 +120,12 @@ async function restoredDraftLoaded() {
 describe("frontend coach messages (local preview twin)", () => {
   beforeEach(() => {
     localStorage.clear();
+    // jsdom has no matchMedia; the composer auto-height effect needs a stub.
+    vi.stubGlobal("matchMedia", () => ({
+      matches: false,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
     globalThis.URL.createObjectURL = vi.fn(() => "blob:mock-session-url");
     globalThis.URL.revokeObjectURL = vi.fn();
     const client = frontendSeed().clients[0].id;

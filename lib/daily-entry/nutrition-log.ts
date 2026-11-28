@@ -469,7 +469,6 @@ export async function loadNutritionLogSurface(
     },
     select: {
       nutritionLog: {
-        select: { protein: true, carbohydrate: true, fat: true },
         select: {
           protein: true,
           carbohydrate: true,
