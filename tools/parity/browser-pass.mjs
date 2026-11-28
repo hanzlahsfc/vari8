@@ -36,7 +36,7 @@ const OUT = process.env.PASS_OUT ?? path.join(HERE, "out", "browser-pass");
 // Surfaces the fe5 card names, mapped onto the parity shot contracts so the pass walks the same
 // repaired selectors the gate verified. `extra` clicks append after the contract clicks.
 const SURFACES = [
-  // 1440 — coach
+  // 1440: coach
   { name: "coach-roster", vp: "1440", stem: "s01-roster" },
   { name: "coach-profile-plans", vp: "1440", stem: "s01-profile-plans" },
   {
@@ -52,7 +52,7 @@ const SURFACES = [
     stem: "s03-checkin-review",
     // P-025-D6 / decision #103: tracker-context returns 403 not_available when no DailyEntry exists
     // for the submission date (none seeded for Emma's). The review renders the designed
-    // "No tracker values recorded" state plus the surrounding-week demo table — graceful by design.
+    // "No tracker values recorded" state plus the surrounding-week demo table, graceful by design.
     tolerate: [/checkins\/submissions\/[^/]+\/tracker-context/],
   },
   { name: "coach-client-setup", vp: "1440", stem: "s05-client-setup" },
@@ -60,9 +60,9 @@ const SURFACES = [
   { name: "coach-tracker-today", vp: "1440", stem: "s09-tracker-today" },
   { name: "coach-tracker-week", vp: "1440", stem: "s09-tracker-week" },
   { name: "coach-tracker-trends", vp: "1440", stem: "s09-tracker-trends" },
-  // 390 — client app. The standalone /client route is MobileApp (fixed 4-tab shell, no training);
+  // 390: client app. The standalone /client route is MobileApp (fixed 4-tab shell, no training);
   // the session-logger (RemoteTrainingLogbook) only mounts inside the ClientApp surface, which the
-  // coach preview dialog renders — same entry path as the s09 tracker shots, then Training.
+  // coach preview dialog renders via the same entry path as the s09 tracker shots, then Training.
   { name: "client-app-home", vp: "390", stem: "s11-client-preview" },
   {
     name: "client-session-logger",
@@ -187,7 +187,7 @@ try {
       }
       await page.evaluate(() => window.scrollTo(0, 0));
       await settle(page);
-      // remote hydration lands after first paint — the same grace the capture retry gives
+      // remote hydration lands after first paint, the same grace the capture retry gives
       await page.waitForTimeout(1500);
       await page.screenshot({
         path: path.join(OUT, `${surface.name}@${surface.vp}.png`),

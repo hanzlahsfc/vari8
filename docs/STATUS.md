@@ -1,44 +1,45 @@
-## 2026-11-28 — w2-fe5 real-browser pass + independent review
+## 2026-11-28: w2-fe5 real-browser pass + independent review
 
 Real-browser pass (`tools/parity/browser-pass.mjs`, prod build + TLS +
 signed-in owner on lane `app_fp_w2fe5`, `?demo`): 12 surfaces, all PASS,
-console clean — coach roster / profile plans / timeline / meal-plan
+console clean: coach roster / profile plans / timeline / meal-plan
 editor / check-in review / client setup / exercise library / tracker
 today-week-trends at 1440; client app home + session-logger (preview
 Client app → Training → `RemoteTrainingLogbook`) at 390. One tolerated
-console line: the review's `tracker-context` 403 `not_available` —
+console line: the review's `tracker-context` 403 `not_available`:
 designed non-disclosing state when no `DailyEntry` exists for the
 submission date (P-025-D6, decision #103); none seeded for Emma, and the
 surface renders the intended "No tracker values" state. 403s seen in an
-earlier run traced to feature flags — the full `.env.development` flag
+earlier run traced to feature flags: the full `.env.development` flag
 set must be exported for prod-boot passes.
 
 Independent review (hermes, claude-haiku-5-5) on `cf65517a`: REPAIR with
-5 findings, all repaired in this lane — (1) the child-lane log file was
+5 findings, all repaired in this lane: (1) the child-lane log file was
 described as empty but is a 3446-byte handoff: moved to the evidence dir
 and the record corrected; (2) the child's "concurrent writer" flag split in two:
-the technical half is closed — the child exited, no writer remains, and
+the technical half is closed; the child exited, no writer remains, and
 the gate compare was re-executed on the final `capture.mjs` (41 diffs,
-per-shot table); the ownership half — who owns `?demo` capture work
-across lanes — is an owner call and is parked for Marcel, not ruled by
+per-shot table); the ownership half, who owns `?demo` capture work
+across lanes, is an owner call and is parked for Marcel, not ruled by
 this lane; (3) `npx tsc --noEmit` re-run at `cf65517a`, exit 0;
 (4) per-shot table for the parity diffs built
 (`parity-verify-per-shot.md`, corrected tally after a review re-run:
-26 remote / 12 local / 2 ruled+local / 1 residual = 41 — the
+25 remote / 12 local / 2 ruled+local / 2 residuals = 41; the
 s13-supplements 403 banner was state-dependent and now passes,
-s07-training-editor@390 is a width-only moved element);
-(5) `trends-view.css` `@container` confirmed correct — it queries
+s07-training-editor@390 a width-only moved element,
+s11-client-preview@390 a font-metric residual);
+(5) `trends-view.css` `@container` confirmed correct: it queries
 `.ct-tracking { container-type: inline-size }`, same conversion sibling
 files took in `43b765d4`. No product-code changes were needed.
 
-## 2026-11-28 — w2-fe5 FRONTEND `03d53eb0` (PR 254) port
+## 2026-11-28: w2-fe5 FRONTEND `03d53eb0` (PR 254) port
 
 Integrated Lilly's FRONTEND update `03d53eb0` (PR 254: 55 added /
 111 modified, `frontend/` only) into `w2/fe5` on `Vari8-Beta`. `frontend/`
 is byte-identical to her tip (`git diff 03d53eb0 HEAD -- frontend/`
 empty). Port: `PORT_REF=03d53eb0`, `PORT_BASE=8e6503f6`, +17 HAND_MERGE
-entries (later trimmed to the single substantive one, `trends-view.css`
-— its canvas-side `@container` conversion is deliberate). 18 files /
+entries (later trimmed to the single substantive one, `trends-view.css`,
+its canvas-side `@container` conversion is deliberate). 18 files /
 46 conflict hunks resolved keeping remote wiring under her UI
 (store/clients/notes/overview/supplements-editor/timeline-tab/check-ins/
 model/coach.css/coach-app/coach-preview-provider + re-export classes).
@@ -54,15 +55,15 @@ the new state keys (`library`, `trainingNotes`, `clientSetupDrafts`,
 `timeline.compare`); `matchMedia` stubs for jsdom; eslint `&apos;` for
 her verbatim JSX; `MEDIA_STORAGE_ADAPTER: "local"` in the playwright
 webServer env (production `next start` defaults the adapter to `none`,
-voice-upload 503 — inherited config gap, not a merge regression).
+voice-upload 503, an inherited config gap, not a merge regression).
 
 Gates (lane `app_fp_w2fe5` @5432, integration `app_fp_w2fe5_int`):
 typecheck 0, eslint 0, format 0, vitest 153/1834, root+frontend builds
 green, biome 0, `index:check` OK, migrate deploy 53/53, double seed
 idempotent, integration incl. seed-credentials 6/6, e2e 16 pass +
 1 fixed + 2 skips, twin-parity scan 22 kept deltas (all classified),
-authored-dash 0/226. `frontend npm run ui:check` stays red with 17
-unapproved violations — inherited upstream red (identical violations
+authored-dash 0 after the r4 repair (21 hits rewritten). `frontend npm run ui:check` stays red with 17
+unapproved violations, inherited upstream red (identical violations
 exist at `03d53eb0`; frontend is byte-identical by mandate).
 
 Parity harness repaired for the PR254 UI (`tools/parity/capture.mjs`):
@@ -76,11 +77,11 @@ same fixture chain the canvas baseline carries.
 `npm run parity` verify on the lane DB: 74/74 captures. First compare:
 28/74 bit-exact, 42 problem shots (superseded by the re-run below). A
 second compare ran on the final `capture.mjs` state: **41 problem
-shots** — 26 remote-backed domain gaps (messages, notes, check-ins,
+shots**: 25 remote-backed domain gaps (messages, notes, check-ins,
 exercise library, tracker surfaces; the s13-supplements banner was
 state-dependent and now passes), 12 kept local deltas (Media tab,
-Logged sessions, App version, dash normalization), 2 RULED+LOCAL, 1
-width-only residual (s07-training-editor@390). Zero port regressions;
+Logged sessions, App version, dash normalization), 2 RULED+LOCAL, 2
+rendering residuals (s07-training-editor@390, s11-client-preview@390). Zero port regressions;
 the red needs owner rulings per the gate's model. Evidence (absolute
 paths, outside the worktree):
 `/Users/marcelspatz/NEXUS_AI_CENTER/04_PROJECTS/Vari8-evidence/w2-fe5/parity-verify-per-shot.md`

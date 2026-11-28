@@ -505,7 +505,7 @@ export async function clickByText(
   for (const target of tried) {
     // Remote content (check-ins calendar) hydrates a beat after first paint; give a missing
     // target a short retry window before declaring the recipe broken. Ambiguity still throws
-    // immediately — that is a recipe bug, not a race.
+    // immediately; that is a recipe bug, not a race.
     let hit = null;
     const deadline = Date.now() + 5000;
     do {
