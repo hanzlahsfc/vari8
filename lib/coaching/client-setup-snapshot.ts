@@ -89,13 +89,7 @@ const TRAINING_KEYS = new Set([
   "presentation",
 ]);
 
-const QUESTION_KEYS = new Set([
-  "id",
-  "label",
-  "type",
-  "required",
-  "options",
-]);
+const QUESTION_KEYS = new Set(["id", "label", "type", "required", "options"]);
 
 const QUESTION_TYPES = new Set([
   "Short text",
@@ -293,9 +287,7 @@ function normalizeField(raw: unknown): SnapshotVariant["fields"][number] {
   return {
     id: reqString(o.id),
     unit: reqString(o.unit),
-    ...(o.options === undefined
-      ? {}
-      : { options: reqStringArray(o.options) }),
+    ...(o.options === undefined ? {} : { options: reqStringArray(o.options) }),
     ...(decimals === undefined ? {} : { decimals: decimals as 0 | 1 | 2 }),
     ...(summary === undefined
       ? {}
@@ -303,9 +295,7 @@ function normalizeField(raw: unknown): SnapshotVariant["fields"][number] {
   };
 }
 
-function normalizeRoadmap(
-  raw: unknown,
-): SnapshotVariant["roadmap"][number] {
+function normalizeRoadmap(raw: unknown): SnapshotVariant["roadmap"][number] {
   const o = reqClosedObject(raw, ROADMAP_KEYS);
   return {
     source: reqString(o.source),
@@ -325,9 +315,7 @@ function normalizeQuestion(raw: unknown): SnapshotQuestion {
   };
 }
 
-function normalizeTraining(
-  raw: unknown,
-): SnapshotVariant["training"] {
+function normalizeTraining(raw: unknown): SnapshotVariant["training"] {
   const o = reqClosedObject(raw, TRAINING_KEYS);
   const defaults = o.defaults;
   if (defaults !== undefined) {
@@ -426,10 +414,7 @@ export function normalizeSnapshot(raw: unknown): ClientSetupSnapshot {
   if (!Array.isArray(o.variants)) invalid();
   const variants = o.variants.map(normalizeVariant);
   const defaultVariant = reqString(o.defaultVariant);
-  if (
-    variants.length === 0 ||
-    !variants.some((v) => v.id === defaultVariant)
-  )
+  if (variants.length === 0 || !variants.some((v) => v.id === defaultVariant))
     invalid();
   return {
     id: reqString(o.id),
@@ -490,14 +475,16 @@ function collectDefinition(raw: unknown): {
   items: DefinitionItem[];
   parameters: Map<string, DefinitionParameter>;
 } {
-  const def = reqClosedObject(raw, new Set(["title", "sections", "parameters"]));
+  const def = reqClosedObject(
+    raw,
+    new Set(["title", "sections", "parameters"]),
+  );
   const title = reqString(def.title);
   // A sparse synthetic definition may omit `parameters` entirely - it is
   // treated as an empty table. Items referencing a missing parameter still
   // fail closed at the question build.
   if (!Array.isArray(def.sections)) invalid();
-  if (def.parameters !== undefined && !isPlainObject(def.parameters))
-    invalid();
+  if (def.parameters !== undefined && !isPlainObject(def.parameters)) invalid();
   const items: DefinitionItem[] = [];
   for (const section of def.sections) {
     const sec = reqClosedObject(
@@ -535,8 +522,7 @@ function collectDefinition(raw: unknown): {
   for (const [paramId, rawParam] of Object.entries(def.parameters ?? {})) {
     if (!isPlainObject(rawParam)) invalid();
     const kind = rawParam.kind;
-    if (typeof kind !== "string" || !(kind in KIND_TO_QUESTION_TYPE))
-      invalid();
+    if (typeof kind !== "string" || !(kind in KIND_TO_QUESTION_TYPE)) invalid();
     const options = rawParam.options;
     if (options !== undefined && !Array.isArray(options)) invalid();
     parameters.set(paramId, {
@@ -571,9 +557,7 @@ export function buildPinSnapshot(input: {
       const param = parameters.get(item.parameterId);
       if (!param) invalid();
       const type =
-        KIND_TO_QUESTION_TYPE[
-          param.kind as keyof typeof KIND_TO_QUESTION_TYPE
-        ];
+        KIND_TO_QUESTION_TYPE[param.kind as keyof typeof KIND_TO_QUESTION_TYPE];
       return {
         id: item.itemId,
         label: param.label,

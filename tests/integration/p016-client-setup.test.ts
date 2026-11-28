@@ -1841,9 +1841,7 @@ describe.skipIf(!enabled)(
           expect(Object.keys(roundTripped).sort()).toEqual(
             Object.keys(snapshot).sort(),
           );
-          expect(roundTripped.variants[0].questions).toEqual(
-            variant.questions,
-          );
+          expect(roundTripped.variants[0].questions).toEqual(variant.questions);
 
           // Direct unit call: an unknown top-level key is rejected.
           expect(() => normalizeSnapshot({ bogus: true })).toThrow(

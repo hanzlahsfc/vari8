@@ -18,10 +18,7 @@ import {
 } from "../workspace/access";
 import { writeAuditEvent } from "../audit";
 import { listClientSetupPinIds } from "./client-setup";
-import {
-  CLIENT_SETUP_LIMITS,
-  ClientSetupError,
-} from "./client-setup-gate";
+import { CLIENT_SETUP_LIMITS, ClientSetupError } from "./client-setup-gate";
 import { seedPinSnapshot } from "./client-setup-snapshot";
 import { ClientSetupTransitionError } from "./client-setup-transition-gate";
 import { computeSelectionFingerprint } from "./selection-fingerprint";
