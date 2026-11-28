@@ -73,16 +73,20 @@ check-ins deep-links, `plan=training` editor deep-link, probe tooling
 (74/74). Root-app captures now run `?demo` so the backend mounts the
 same fixture chain the canvas baseline carries.
 
-`npm run parity` verify on the lane DB: 74/74 captures, 28/74
-bit-exact; the remaining 42 problem shots all classify — remote-backed
-domain gaps (messages, notes, check-ins, exercise library,
-supplements, tracker surfaces) where seeded lane data legitimately
-differs from the demo export, plus kept local deltas (Media tab,
-Logged sessions, App version, dash normalization). Existing owner-ruled
-RULED entries fire (workspace name, Owner role, sign-out, video
-feedback copy). Zero port regressions; the red needs owner rulings per
-the gate's model — classification recorded in the w2-fe5 evidence
-bundle.
+`npm run parity` verify on the lane DB: 74/74 captures. First compare:
+28/74 bit-exact, 42 problem shots (superseded by the re-run below). A
+second compare ran on the final `capture.mjs` state: **41 problem
+shots** — 26 remote-backed domain gaps (messages, notes, check-ins,
+exercise library, tracker surfaces; the s13-supplements banner was
+state-dependent and now passes), 12 kept local deltas (Media tab,
+Logged sessions, App version, dash normalization), 2 RULED+LOCAL, 1
+width-only residual (s07-training-editor@390). Zero port regressions;
+the red needs owner rulings per the gate's model. Evidence (absolute
+paths, outside the worktree):
+`/Users/marcelspatz/NEXUS_AI_CENTER/04_PROJECTS/Vari8-evidence/w2-fe5/parity-verify-per-shot.md`
+(41-row table, four class labels),
+`/Users/marcelspatz/NEXUS_AI_CENTER/04_PROJECTS/Vari8-evidence/w2-fe5/parity-verify-classification.md`,
+`/Users/marcelspatz/NEXUS_AI_CENTER/04_PROJECTS/Vari8-evidence/w2-fe5/GATES.md`.
 
 Commits on `w2/fe5`: `fb2e6ef7` docs index, `ed295467` gate repairs,
 `5277b59c` e2e media env, `977e6644` capture repair, `e8bd2f70`
