@@ -67,7 +67,7 @@ function inviteAcceptUrl(workspaceId: string, rawToken: string): string {
     process.env.AUTH_URL ??
     ""
   ).replace(/\/+$/, "");
-  return `${origin}/invite?workspace=${encodeURIComponent(workspaceId)}&token=${encodeURIComponent(rawToken)}`;
+  return `${origin}/invite?workspace=${encodeURIComponent(workspaceId)}&token=${rawToken}`;
 }
 
 export async function createInvitationFromApi(

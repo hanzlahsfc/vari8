@@ -93,6 +93,7 @@ const RULED_PAD = 14;
 export function applyRuled(stem, g, baseRows, curRows) {
   const keys = new Set();
   const maskKeys = new Set();
+  const unmasked = new Set();
   const rules = new Set();
   for (const r of RULED) {
     for (const t of r.text ? g.texts : [])
@@ -116,7 +117,8 @@ export function applyRuled(stem, g, baseRows, curRows) {
           })())
       ) {
         keys.add(t.key);
-        if (r.maskPixels !== false) maskKeys.add(t.key);
+        if (r.maskPixels === false) unmasked.add(t.key);
+        else maskKeys.add(t.key);
         rules.add(r.rule);
       }
     if (!r.added || r.added.stem !== stem) continue;
@@ -139,6 +141,10 @@ export function applyRuled(stem, g, baseRows, curRows) {
         rules.add(r.rule);
       }
   }
+  // A rule that rules text or geometry but leaves pixels counted (maskPixels:
+  // false, the S03-18 shape) wins over any looser rule that would mask the same
+  // element: the owner approved the copy and width, not a pixel exception.
+  for (const k of unmasked) maskKeys.delete(k);
   const masks = [...baseRows, ...curRows]
     .filter((row) => maskKeys.has(row[0]))
     .map((row) => [

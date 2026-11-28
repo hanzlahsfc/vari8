@@ -37,12 +37,44 @@ function walkAll(dirAbs: string, out: string[] = []): string[] {
 describe("system index generator", () => {
   // buildSymbols runs the full TypeScript-program scan (~seconds each
   // call); the output is deterministic within a test file, so compute it
-  // once in beforeAll (10s hook budget) instead of inside each test
-  // (5s budget the parallel suite kept blowing past).
+  // once in beforeAll instead of inside each test (5s budget the
+  // parallel suite kept blowing past). F2's independent compiler count
+  // is a third program over the same file set — identical cost profile —
+  // so it shares this hook budget too; the hook gets an explicit budget
+  // sized for three compiler scans under worker contention.
   let symbols: string;
+  let f2Counts: string;
   beforeAll(() => {
     symbols = buildSymbols();
-  });
+    const files = ["lib", "frontend/src/lib"]
+      .flatMap((dir) =>
+        walkAll(path.join(ROOT, dir)).filter(
+          (f) => /\.(ts|tsx)$/.test(f) && !/\.d\.ts$/.test(f),
+        ),
+      )
+      .filter((f) => !/(^|\/)[^/]+\.(test|spec)\.tsx?$/.test(f));
+    const program = ts.createProgram(files, {
+      target: ts.ScriptTarget.ES2020,
+      module: ts.ModuleKind.ESNext,
+      moduleResolution: ts.ModuleResolutionKind.Bundler,
+      jsx: ts.JsxEmit.Preserve,
+      skipLibCheck: true,
+      noEmit: true,
+      allowJs: false,
+    });
+    const checker = program.getTypeChecker();
+    let modules = 0;
+    let names = 0;
+    for (const file of files) {
+      const sf = program.getSourceFile(file);
+      const symbol = sf ? checker.getSymbolAtLocation(sf) : undefined;
+      if (!symbol) continue;
+      const exported = checker.getExportsOfModule(symbol);
+      if (exported.length > 0) modules += 1;
+      names += exported.length;
+    }
+    f2Counts = `${modules} modules with exports, ${names} exported symbols.`;
+  }, 120_000);
 
   it("derives route paths the way the App Router does", () => {
     expect(
@@ -126,20 +158,15 @@ describe("system index generator", () => {
     }
   });
 
-  it("F1: indexes a route-segment directory such as app/sheets", () => {
+  it("F1: indexes a route-segment directory such as app/library/foods", () => {
     const routes = buildRoutes();
-    expect(routes).toContain("| `/sheets` | `app/sheets/page.tsx` |");
     expect(routes).toContain(
-      "| `/sheets/[slug]` | `app/sheets/[slug]/page.tsx` |",
+      "| `/library/foods` | `app/library/foods/page.tsx` |",
     );
     // Canary on the page count: update the literal deliberately when a PR adds or
-    // removes a page route, never by regenerating. 58 = 56 + the card-08
-    // staff progress-photos page under clients/[clientProfileId]/photos
-    // and the app/workspace/[workspaceId]/clients/[clientProfileId]/macro-targets
-    // coach page landed with card 10 (#175). 60 = 58 + the T5 page
-    // app/(canvas)/coach/dashboard/page.tsx and the W2-T1
-    // app/workspace/[workspaceId]/settings page.
-    expect(routes).toContain("Counts: 60 backend pages");
+    // removes a page route, never by regenerating. 58 = 60 minus the scrapped
+    // /sheets and /sheets/[slug] sheet-viewer routes.
+    expect(routes).toContain("Counts: 58 backend pages");
     // The same name collides inside spec/, which must be inventoried too: a
     // managed router exists for spec/ and its region carries no file counts.
     expect(
@@ -155,36 +182,7 @@ describe("system index generator", () => {
       '- `export type { WorkspaceRole } from "./rbac"`',
     );
 
-    const files = ["lib", "frontend/src/lib"]
-      .flatMap((dir) =>
-        walkAll(path.join(ROOT, dir)).filter(
-          (f) => /\.(ts|tsx)$/.test(f) && !/\.d\.ts$/.test(f),
-        ),
-      )
-      .filter((f) => !/(^|\/)[^/]+\.(test|spec)\.tsx?$/.test(f));
-    const program = ts.createProgram(files, {
-      target: ts.ScriptTarget.ES2020,
-      module: ts.ModuleKind.ESNext,
-      moduleResolution: ts.ModuleResolutionKind.Bundler,
-      jsx: ts.JsxEmit.Preserve,
-      skipLibCheck: true,
-      noEmit: true,
-      allowJs: false,
-    });
-    const checker = program.getTypeChecker();
-    let modules = 0;
-    let names = 0;
-    for (const file of files) {
-      const sf = program.getSourceFile(file);
-      const symbol = sf ? checker.getSymbolAtLocation(sf) : undefined;
-      if (!symbol) continue;
-      const exported = checker.getExportsOfModule(symbol);
-      if (exported.length > 0) modules += 1;
-      names += exported.length;
-    }
-    expect(symbols).toContain(
-      `Counts: ${modules} modules with exports, ${names} exported symbols.`,
-    );
+    expect(symbols).toContain(`Counts: ${f2Counts}`);
   });
 
   it("F3: resolves @/ in the canvas tree against frontend/src", () => {
@@ -282,13 +280,10 @@ describe("system index generator", () => {
     expect(rows.length).toBeGreaterThan(0);
     for (const row of rows) {
       // Imported by the root layout, which wraps /, /client, /coach,
-      // /coach/settings (the W2-T1 settings-surface demo mount),
-      // /coach/states,
-      // /coach/states (the W2-T2 states playground),
       // /dev/design-system (the frontend design system playground, dev only)
       // and /ethereal.
       expect(row).toBe(
-        "| `MotionProvider` | `frontend/src/components/motion-provider.tsx` | /, /client, /coach, /coach/settings, /coach/states, /dev/design-system, /ethereal |",
+        "| `MotionProvider` | `frontend/src/components/motion-provider.tsx` | /, /client, /coach, /dev/design-system, /ethereal |",
       );
     }
   });
@@ -309,10 +304,11 @@ describe("system index generator", () => {
     expect(coach).not.toContain(
       "`frontend/src/components/ethereal/clients/clients-workspace.tsx`",
     );
-    // "meal plan editor" shows both, each under its surface; the client app
-    // reuses the coach NutritionEditor, so it maps to /client and /coach.
+    // "meal plan editor" shows both, each under its surface; the coach
+    // surface mounts NutritionEditor while the client app renders its own
+    // meal-plan screens.
     expect(coach).toContain(
-      "| `NutritionEditor` | `frontend/src/components/coach/plans/nutrition/editor.tsx` | /client, /coach |",
+      "| `NutritionEditor` | `frontend/src/components/coach/plans/nutrition/editor.tsx` | /coach |",
     );
     expect(ethereal).toContain(
       "| `MealplanWorkspace` | `frontend/src/components/ethereal/mealplan/mealplan-workspace.tsx` | /, /ethereal |",

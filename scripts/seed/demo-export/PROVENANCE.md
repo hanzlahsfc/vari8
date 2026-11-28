@@ -8,12 +8,18 @@ Re-pointed for w2/fe1 (PR 210, demo export revision 9): `README.md`,
 `workspace.json` and `clients/client-007.json` refreshed from the merged
 FRONTEND tip; the other files were byte-identical at both refs.
 
-Re-pointed again for w2/s13 (demo export revision 11): `README.md`,
-`workspace.json` and `clients/client-007.json` refreshed from the pinned
-source commit below; the other files were byte-identical at both refs.
+Re-pointed for w2/fe3 (PR 211, demo export revision 11): `README.md`,
+`workspace.json` and `clients/client-007.json` refreshed from the merged
+FRONTEND tip; the other files were byte-identical at both refs.
 
-- Source ref: `8e6503f6` (pinned commit, lead ruling D1)
-- Source commit: `8e6503f6c0c7112fbf867f1af4353ab271d2418d`
+Re-pointed for w2/fe5 (PR 254, demo export revision 23): every fixture file
+refreshed from the merged FRONTEND tip. Rev 23 adds a `trainingNotes` key to
+`workspace.json` (135 KB to 332 KB) and rewrites all 14 client exports; no
+TrainingNote backend model exists, so the new key stays browser-local and the
+seed ignores it (named keys only).
+
+- Source ref: `origin/FRONTEND`
+- Source commit: `03d53eb0840aeebd23ad88824c9645deb2295288`
 - Source path: `frontend/src/data/demo-export/` on that ref
 - Upstream generator: `frontend/scripts/export-demo.mjs`
   (`npm run export:demo` on the frontend tree)

@@ -1,7 +1,7 @@
 import type { ReusableMeal } from "./model";
 
 /**
- * w2-t7 option-a: the studio Assign action talks to the real saved-meals API.
+ * The studio Assign action talks to the real saved-meals API.
  * The roster lookup mirrors components/canvas/coach/store.tsx: one roster
  * fetch per workspace per session, successes are cached, failures are not.
  */

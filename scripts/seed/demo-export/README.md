@@ -1,4 +1,4 @@
-# Demo export - deterministic seed snapshot
+# Demo export — deterministic seed snapshot
 
 This directory is generated. It is the fully populated demo coaching state
 (the same state a fresh browser session boots into) serialized to JSON so the
@@ -33,44 +33,45 @@ All calendar content is expressed relative to a fixed anchor:
 Values under these keys keep literal `YYYY-MM-DD` dates because they are
 inherent metadata, not timeline content:
 
-| Key                        | Where                                                | Why fixed                                                                  |
-| -------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------- |
-| `updated`                  | `templates[].updated`, `assignment.snapshot.updated` | Template revision stamp authored in the seed, not derived from the anchor. |
-| `referenceDate`            | (not present in this snapshot)                       | Mock-data reference date.                                                  |
-| `birthDate`, `dateOfBirth` | (not present in this snapshot)                       | A birthday must never move when the anchor moves.                          |
+| Key | Where | Why fixed |
+| --- | --- | --- |
+| `updated` | `templates[].updated`, `assignment.snapshot.updated` | Template revision stamp authored in the seed, not derived from the anchor. |
+| `referenceDate` | (not present in this snapshot) | Mock-data reference date. |
+| `birthDate`, `dateOfBirth` | (not present in this snapshot) | A birthday must never move when the anchor moves. |
 
 ### Free-text keys (verbatim)
 
 Entire subtrees under these keys are never rewritten, even when the text
 mentions a date: `answer`, `note`, `text`, `name`, `label`, `title`,
 `description`, `instructions`, `reason`, `goal`, `message`, `subject`,
-`visuals`. (`goal` the habit text is verbatim; `goals`, the plural
-`plans.goals[]` list, is a structured list whose `date` fields do convert.)
+`visuals`. (`goal` the habit text is verbatim; `goals` — the plural
+`plans.goals[]` list — is a structured list whose `date` fields do convert.)
 
-Strings that merely _contain_ a date but are not pure date values stay
+Strings that merely *contain* a date but are not pure date values stay
 verbatim under every key: `eventId` (`recurring:client-001:2026-10-12`),
 training-log ids (`demo-log-2026-10-13-Tuesday-amara-upper-a-0`), and short
 display timestamps without seconds (`2026-10-05T08:42` in `lastCheckIn`,
 embedded `messages[].date` from the legacy roster data). A seeder that
-re-anchors dates should treat ids as opaque identifiers: the embedded dates
+re-anchors dates should treat ids as opaque identifiers — the embedded dates
 are cosmetic.
 
 ### Photo / asset paths
 
 `src` values are stored relative (`demo/physique/front-relaxed-1.svg`). They
-map to `frontend/public/demo/…`: prepend `/` to use them as URLs in the app.
+map to `frontend/public/demo/…` — prepend `/` to use them as URLs in the app.
 
 ## Files
 
-- `index.json`, the manifest: `generatedAt` (the anchor), `schema`, the
+- `index.json` — manifest: `generatedAt` (the anchor), `schema`, the
   day-offset format description, the file list, and `{id, name, file}` per
   client. No wall-clock timestamps are stored; `generatedAt` is the anchor.
-- `workspace.json`, every `CoachState` field except `clients`: `version`,
+- `workspace.json` — every `CoachState` field except `clients`: `version`,
   `demoSeeds` (which demo enrichers ran), `templates`, `exerciseLibrary`,
   `extras` (additional check-in requests), `submissions`, `trainingLogs`,
+  `trainingNotes` (coach logbook notes) when present,
   `messages`, `drafts`, `reviewDrafts`, `editorDrafts`, `preferences`,
   `coachNotes`/`coachTodos`/`timelineViews`/`timelineOrder` when present.
-- `clients/client-NNN.json`: the full `CoachClient` object plus a `related`
+- `clients/client-NNN.json` — the full `CoachClient` object plus a `related`
   object holding that client's slice of the state-level collections:
   `submissions`, `messages`, `extras`, `trainingLogs`, `coachTodos`,
   `reviewDrafts` (keyed by submission id), and `draft` (the conversation
@@ -78,7 +79,7 @@ map to `frontend/public/demo/…`: prepend `/` to use them as URLs in the app.
   `workspace.json`; client files are self-contained bundles so a seeder can
   import one athlete without joining tables.
 
-## Field map - client files
+## Field map — client files
 
 Identity and roster fields come from `src/data/mock-data.json` via
 `createInitialClients()`; plan/tracking fields are populated by the demo
@@ -158,6 +159,7 @@ enrichers.
 | `related.messages` | Coach↔athlete conversation | Coach messages section, client app chat | core |
 | `related.extras` | Additional (non-recurring) check-in requests | Check-in calendar | core |
 | `related.trainingLogs` | Finished/in-progress session logs (`scheduledDate`, `startedAt`, `finishedAt`, per-set entries) | Client training logbook, coach timeline | core |
+| `trainingNotes` | Coach logbook notes per exercise/week (`sessionId`, `exerciseKey`, `fromWeek`, `untilWeek` for "only", optional `setIndex`) | Coach logbook, client session overview + logbook | core when present |
 | `related.coachTodos` | Coach to-dos linked to this client | Coach notes/todos surfaces | core when present |
 | `related.reviewDrafts`, `related.draft` | Unsent feedback/message drafts | Browser-only composer state | browser-only — a backend may store or drop |
 
@@ -169,6 +171,7 @@ enrichers.
 | `demoSeeds` | Which demo enrichers ran (revision flags) | store hydration | seed bookkeeping — keep or drop |
 | `templates` | Check-in template library (variants, fields, questions, widgets, roadmaps) | Coach templates section, assignment flow | core |
 | `exerciseLibrary` | Exercise catalogue | Training plan builder, logbook | core |
+| `exerciseLibrary` | Exercise database (546 entries; `id`, `name`, `muscle`, `secondaryMuscles`, `notes` = "Default cues", optional `equipment`/`movementPattern`/`position`/`primaryTarget`/`additionalTargets`) | Training plan builder, logbook, exercise-info display | core |
 | `submissions`, `messages`, `extras`, `trainingLogs` | State-level collections also sliced per client under `related` | Check-ins, messages, calendar, logbook | core |
 | `coachNotes`, `coachTodos` | Coach-wide notes/to-dos | Coach notes section | core when present |
 | `drafts`, `reviewDrafts`, `editorDrafts` | Unsent message/reply drafts and template-editor drafts | Browser composers | browser-only scratch state (empty in this snapshot) |
@@ -179,7 +182,7 @@ enrichers.
 
 `seedState(ANCHOR)` pins every derived date. Generated ids use a counter
 (`00000000-0000-4000-8000-<seq>`) installed by the script for the duration of
-the seed. They are stable across runs and machines, and referential
+the seed — they are stable across runs and machines, and referential
 integrity is preserved (`activeVariantId`, `selectedVariantId`, temporary
 plan ids, etc.). Three demo ids are stable literals:
 `demo-variant-refeed`, `demo-timeline-deload`, `demo-timeline-dietbreak`.

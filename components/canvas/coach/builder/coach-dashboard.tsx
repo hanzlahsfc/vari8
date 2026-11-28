@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { attentionSignalsFrom, buildTriageRows } from "@/lib/canvas/attention";
 import {
   addDays,
   type CoachClient,
@@ -9,13 +8,12 @@ import {
   TODAY,
   type Variant,
 } from "../model";
-import { applicablePlan, planTargets, trainingWeek } from "../plans/domain";
+import { planTargets, trainingPlanAt, trainingWeek } from "../plans/domain";
 import { resolveTrainingWeek } from "../plans/types";
 import { useCoach } from "../store";
 import { DashboardBuilder } from "./dashboard-builder";
 import { initialRecords, type SourceRecords } from "./model";
 import { createDashboardDraft, type DashboardDraft } from "./schema";
-import { useAttentionRows } from "./triage-content";
 import { WidgetContent } from "./widget-content";
 import "./coach-dashboard.css";
 
@@ -103,7 +101,7 @@ export function recordsForCoach(
     r.prescriptions = [];
     r.workoutSchedule = [];
     const program = client.plans
-      ? applicablePlan(client.plans.training, TODAY)
+      ? trainingPlanAt(client.plans.training, TODAY)
       : undefined;
     if (program && variant.views.includes("Training Program")) {
       const week = trainingWeek(program, TODAY);
@@ -156,15 +154,6 @@ export function recordsForCoach(
           excerpt: m.text,
           unread: !m.read,
         }));
-      // W2-T5: store-derived triage fallback. The workspace attention
-      // route overrides it wherever a real workspace is bound.
-      r.triage = buildTriageRows(
-        state.clients.map((item) => ({
-          clientId: item.id,
-          name: item.name,
-          ...attentionSignalsFrom(item),
-        })),
-      );
     }
     r.tasks = client.clientTasks.map((t) => ({
       id: t.id,
@@ -228,14 +217,12 @@ export function CoachDashboardEditor({
   variant: Variant;
   onChange: (draft: DashboardDraft) => void;
 }) {
-  const { state, workspaceId } = useCoach();
-  const remoteTriage = useAttentionRows(workspaceId);
+  const { state } = useCoach();
   const sample = state.clients[0];
-  const records = useMemo(() => {
-    const next = recordsForCoach(variant, sample, state);
-    if (remoteTriage) next.triage = remoteTriage;
-    return next;
-  }, [variant, sample, state, remoteTriage]);
+  const records = useMemo(
+    () => recordsForCoach(variant, sample, state),
+    [variant, sample, state],
+  );
   const fallback = useMemo(createDashboardDraft, []);
   return (
     <DashboardBuilder
@@ -254,17 +241,14 @@ export function CoachDashboardPreview({
   client?: CoachClient;
 }) {
   const [detail, setDetail] = useState("");
-  const { state, workspaceId } = useCoach();
-  const remoteTriage = useAttentionRows(workspaceId);
+  const { state } = useCoach();
   const athlete = client ?? state.clients[0];
   const [records, setRecords] = useState(() =>
     recordsForCoach(variant, athlete, state),
   );
   useEffect(() => {
-    const next = recordsForCoach(variant, athlete, state);
-    if (remoteTriage) next.triage = remoteTriage;
-    setRecords(next);
-  }, [variant, athlete, state, remoteTriage]);
+    setRecords(recordsForCoach(variant, athlete, state));
+  }, [variant, athlete, state]);
   const dashboard = bindDashboardUnits(
     variant.dashboard ?? createDashboardDraft(),
     variant,

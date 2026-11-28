@@ -7,9 +7,7 @@ export type ClientAppSectionId =
   | "tracker"
   | "training"
   | "check-ins"
-  | "messages"
-  | "tasks"
-  | "photos";
+  | "messages";
 export type ClientPlanPart =
   | "nutrition"
   | "supplements"
@@ -35,8 +33,6 @@ const SECTION_LABELS: Record<ClientAppSectionId, string> = {
   training: "Training",
   "check-ins": "Check-ins",
   messages: "Messages",
-  tasks: "Tasks",
-  photos: "Photos",
 };
 
 const SECTION_ORDER: ClientAppSectionId[] = [
@@ -46,8 +42,6 @@ const SECTION_ORDER: ClientAppSectionId[] = [
   "training",
   "check-ins",
   "messages",
-  "tasks",
-  "photos",
 ];
 
 const PLAN_PART_ORDER: ClientPlanPart[] = [
@@ -60,7 +54,12 @@ const PLAN_PART_ORDER: ClientPlanPart[] = [
 export function clientAppSections(
   configuration: Pick<Variant, "views" | "habits">,
   plans: Pick<ClientPlans, "supplements" | "activityTargets"> | undefined,
-  options?: { remote?: boolean },
+  options?: {
+    /** Card 05a/P625: the coach conversation is a product surface, not a
+     *  template view — it binds only on the served own-scope route so a
+     *  template without Dashboard still reaches the client's thread. */
+    conversation?: boolean;
+  },
 ): ClientAppSection[] {
   const views = new Set(configuration.views);
   const planParts = PLAN_PART_ORDER.filter((part) => {
@@ -77,15 +76,7 @@ export function clientAppSections(
     tracker: views.has("Tracker") || configuration.habits === true,
     training: views.has("Training Program"),
     "check-ins": views.has("Check-In"),
-    // The thread and the task list read live own-scope data, so the
-    // sections only exist when a signed-in client's own binding is
-    // mounted; a preview configuration has none to show.
-    messages: options?.remote === true,
-    tasks: options?.remote === true,
-    // Card 08: the gallery reads live own-scope data, so the section only
-    // exists when a signed-in client's own binding is mounted, a preview
-    // configuration has no entries to show.
-    photos: options?.remote === true,
+    messages: options?.conversation === true,
   };
   return SECTION_ORDER.filter((id) => enabled[id]).map((id) => ({
     id,

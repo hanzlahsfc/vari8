@@ -27,7 +27,7 @@ const DEMO_QUESTIONS: Question[] = [
     label: "How was your energy this week?",
     type: "Rating",
     required: true,
-    options: "1–10",
+    options: "1-10",
   },
   {
     id: "demo-q-bodyweight",
@@ -213,13 +213,13 @@ function demoHabits(): CoachClient["habits"] {
 function answerFor(question: Question, today: string): string {
   switch (question.type) {
     case "Rating":
-      return "8 / 10 — energy held up even on the busy days";
+      return "8 / 10 - energy held up even on the busy days";
     case "Numeric":
       return /weight/i.test(question.label) ? "71.9 kg" : "7";
     case "Long text":
       return /win/i.test(question.label)
         ? "Hit all four sessions and kept steps above target every weekday."
-        : "Solid week overall — training felt strong and the evening routine stuck.";
+        : "Solid week overall - training felt strong and the evening routine stuck.";
     case "Visual upload":
       return `Uploaded front and side photos for ${today}`;
     case "Choice": {
@@ -254,7 +254,7 @@ function demoSubmissions(
       note: "Submitted from the client app.",
       flags: [],
       response: {
-        text: "Great week, Amara — the step consistency is showing in the trend. Keep the same approach; we'll review photos at the next check-in.",
+        text: "Great week, Amara - the step consistency is showing in the trend. Keep the same approach; we'll review photos at the next check-in.",
         changes: [],
         date: `${answeredDate}T18:30:00Z`,
       },
@@ -279,7 +279,7 @@ function demoSubmissions(
 
 /**
  * Populate the client-app demo client (Amara Lewis) with the data the client
- * views already render. Fills only empty/missing slots — anything the owner
+ * views already render. Fills only empty/missing slots - anything the owner
  * already set on client-007 is left untouched. Runs once per saved state via
  * demoSeeds.clientAppDemo.
  */

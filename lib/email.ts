@@ -7,7 +7,7 @@ import type { PrismaClient } from "@prisma/client";
 import { prisma } from "./db";
 import { logError } from "./log";
 import { sendMail, type MailMessage } from "./mail";
-import { memberPreferenceEnabled } from "./workspace/preferences";
+import { memberPreferenceEnabled } from "./workspace/member-preferences";
 
 export function normalizeEmail(value: unknown): string {
   return typeof value === "string" ? value.trim().toLowerCase() : "";

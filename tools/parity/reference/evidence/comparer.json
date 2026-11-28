@@ -21,7 +21,7 @@
   "components": {
     "reference": {
       "path": "tools/parity/reference/reference.mjs",
-      "sha256": "b93f285c22457c889bc98f3c61a8cbd540cea309fc1cfbe8d1c3b6b3f6931fce"
+      "sha256": "4760bc29451e87479aa46769e89b93feabfde5c1fc11bab936299f8ace1c53b0"
     },
     "referenceCompare": {
       "path": "tools/parity/reference/compare.mjs",
@@ -29,11 +29,11 @@
     },
     "legacyCompare": {
       "path": "tools/parity/compare.mjs",
-      "sha256": "a1ee34bfee18400606b020ad7824a157cad26c938416190379a34ad6a40615e1"
+      "sha256": "d795096b526b530bd666a8eda1c3cd3432266afa0ee76b2dba2a50788047bc3b"
     },
     "capture": {
       "path": "tools/parity/capture.mjs",
-      "sha256": "e9cbead4a3142373c8cf56f04c0c77d0166617ddd157a3f19da30108520d8f54"
+      "sha256": "9d04de796614b0eb3bb4c7437f95fa15a4190562eb6137de6a636966c9ef980b"
     },
     "captureMetadata": {
       "path": "tools/parity/reference/capture-metadata.mjs",
@@ -41,7 +41,7 @@
     },
     "parityRunner": {
       "path": "tools/parity/run.mjs",
-      "sha256": "f67820a4602b38d9b650c1301730f99c8f74ed08c2a521ff6c5ac772f77986e7"
+      "sha256": "b28f66589184caf7da01ea43eb6661e96b7432f414400652359d7ebc8bf404f9"
     },
     "safePaths": {
       "path": "tools/parity/safe-paths.mjs",
@@ -49,7 +49,7 @@
     },
     "combinedRun": {
       "path": "tools/parity/reference/combined-run.mjs",
-      "sha256": "9b6991bd3d18de8569027ee7a458555d5ed190b1cb11ddd44ef0ce5574617ffb"
+      "sha256": "321d3954f9f0e25a59b5266e21ab6aba0c4f4d73e53080cdc62c312ffbf942c9"
     },
     "combinedPins": {
       "path": "tools/parity/reference/combined-pins.mjs",
@@ -77,7 +77,7 @@
     },
     "verifyEvidence": {
       "path": "tools/parity/reference/evidence/verify-evidence.mjs",
-      "sha256": "0c0bd07179d7e9fc9dec8e9cbf8bca1f8392e0657b8e4baa8eb4ec7e12fd3e4d"
+      "sha256": "10efbb319f2984000f1cab3f3a2acf5115f4a7037cf17ff03d3e3cb29faef8cf"
     },
     "evidenceLib": {
       "path": "tools/parity/reference/evidence/evidence-lib.mjs",
@@ -87,7 +87,7 @@
   "locks": {
     "root": {
       "path": "package-lock.json",
-      "sha256": "3ee4d891de92466789045256e974f3f2e88779d6fec3b39b064240b5e71215a7"
+      "sha256": "c07cc2b15798561f84e6a5b59544f8ac67d3b42c2a9e3cf02c585117150ae920"
     },
     "reference": {
       "path": "tools/parity/reference/package-lock.json",
@@ -114,7 +114,7 @@
   },
   "contract": {
     "path": "tools/parity/reference/contract.json",
-    "sha256": "b36b9b9b6336d2ce04204fae2e5f32381a9b67f36ac168a0c991e66e81ffa3f9"
+    "sha256": "4a29fd5c68cd00fb544be375622652849dd2a6e21e55804b92a5baa1699b6363"
   },
   "commands": [
     "node tools/parity/reference/evidence/verify-evidence.mjs",

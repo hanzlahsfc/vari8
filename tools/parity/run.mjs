@@ -86,12 +86,7 @@ async function signInCookies(baseUrl, ca = null) {
   });
   if (res.status < 200 || res.status >= 300 || res.setCookie.length === 0)
     throw new Refuse(`sign-in as ${email} failed (HTTP ${res.status})`);
-  // Better Auth mints __Secure- names in production; Playwright refuses that prefix
-  // without the secure flag (localhost still accepts it).
-  return browserCookies(res.setCookie, baseUrl).map((cookie) => ({
-    ...cookie,
-    secure: cookie.secure || cookie.name.startsWith("__Secure-"),
-  }));
+  return browserCookies(res.setCookie, baseUrl);
 }
 
 // Binds 127.0.0.1:port (0 = any free port) and reports the port, or rejects if it is taken.
@@ -265,12 +260,9 @@ try {
     const logFd = openSync(LOG, "w");
     const stdio = ["ignore", logFd, logFd];
     // Better Auth trusts its own base URL only, so the root app must be told the address this run serves.
-    // NODE_ENV is forced so a sourced lane env (NODE_ENV=development) cannot poison the production build.
-    const env = {
-      ...process.env,
-      NODE_ENV: DEV ? "development" : "production",
-      ...(ROOT_APP ? { BETTER_AUTH_URL: baseUrl, AUTH_URL: baseUrl } : {}),
-    };
+    const env = ROOT_APP
+      ? { ...process.env, BETTER_AUTH_URL: baseUrl, AUTH_URL: baseUrl }
+      : process.env;
     if (DEV) {
       server = spawn(
         process.execPath,
@@ -350,6 +342,7 @@ try {
       cookies,
       checkUrl,
       ignoreHTTPSErrors: Boolean(proxy),
+      demoQuery: ROOT_APP,
     });
     const expected =
       JSON.parse(await readFile(INDEX_PATH, "utf8")).shots.length * 2;
@@ -374,6 +367,7 @@ try {
       cookies,
       checkUrl,
       ignoreHTTPSErrors: Boolean(proxy),
+      demoQuery: ROOT_APP,
     });
     if (m.failures.length) {
       console.log(

@@ -38,6 +38,8 @@ import "./inputs.css";
 
 type SharedFieldProps = {
   label: string;
+  /** Visually hide the label while keeping it for assistive tech. */
+  hideLabel?: boolean;
   value: string;
   onValueChange: (value: string) => void;
   hint?: string;
@@ -56,6 +58,7 @@ export type TextAreaProps = {
   error?: string;
   id?: string;
   size?: ControlSize;
+  labelClassName?: string;
   ref?: Ref<HTMLTextAreaElement>;
 } & React.TextareaHTMLAttributes<HTMLTextAreaElement>;
 
@@ -65,6 +68,7 @@ export function TextArea({
   error,
   id,
   className,
+  labelClassName,
   size = "md",
   ref,
   ...props
@@ -73,7 +77,12 @@ export function TextArea({
   const controlId = id ?? generatedId;
   return (
     <div className="v8-field">
-      <label className="v8-field__label" htmlFor={controlId}>
+      <label
+        className={["v8-field__label", labelClassName]
+          .filter(Boolean)
+          .join(" ")}
+        htmlFor={controlId}
+      >
         {label}
       </label>
       {hint && (
@@ -383,6 +392,7 @@ function usePortalContainer() {
 
 export function DatePicker({
   label,
+  hideLabel,
   value,
   onValueChange,
   hint,
@@ -501,7 +511,7 @@ export function DatePicker({
   return (
     <div className="v8-field v8-picker" ref={setRoot}>
       <label
-        className="v8-field__label"
+        className={hideLabel ? "v8-field__label v8-sr-only" : "v8-field__label"}
         id={`${fieldId}-label`}
         htmlFor={fieldId}
       >
@@ -702,6 +712,7 @@ export function DatePicker({
 
 export function TimePicker({
   label,
+  hideLabel,
   value,
   onValueChange,
   hint,
@@ -713,7 +724,8 @@ export function TimePicker({
   size = "md",
   hourFormat = "24",
   id,
-}: SharedFieldProps & { hourFormat?: "12" | "24" }) {
+  emptyLabel,
+}: SharedFieldProps & { hourFormat?: "12" | "24"; emptyLabel?: string }) {
   const generatedId = useId();
   const fieldId = id ?? generatedId;
   const { container, setRoot } = usePortalContainer();
@@ -725,7 +737,7 @@ export function TimePicker({
     ? hourFormat === "12"
       ? `${formatHour(parsedValue.hour)}:${parsedValue.minute} ${Number(parsedValue.hour) >= 12 ? "PM" : "AM"}`
       : value
-    : "Choose time";
+    : (emptyLabel ?? "Choose time");
   const [hourValue, setHourValue] = useState(initialTime.hour);
   const [hourDraft, setHourDraft] = useState(
     hourFormat === "12"
@@ -812,7 +824,7 @@ export function TimePicker({
   return (
     <div className="v8-field v8-picker" ref={setRoot}>
       <label
-        className="v8-field__label"
+        className={hideLabel ? "v8-field__label v8-sr-only" : "v8-field__label"}
         id={`${fieldId}-label`}
         htmlFor={fieldId}
       >
@@ -880,9 +892,6 @@ export function TimePicker({
               <div className="v8-time-header">
                 <div>
                   <Popover.Title className="v8-time-title">Time</Popover.Title>
-                  <p>
-                    {hourFormat === "12" ? "12-hour clock" : "24-hour clock"}
-                  </p>
                 </div>
                 <button
                   type="button"
@@ -1003,6 +1012,18 @@ export function TimePicker({
               <div className="v8-time-presets">
                 <span>Common times</span>
                 <div>
+                  <button
+                    type="button"
+                    className="v8-time-preset"
+                    aria-pressed={!parsedValue}
+                    onClick={(event) => {
+                      onValueChange("");
+                      setShowTimeError(false);
+                      close(event.nativeEvent);
+                    }}
+                  >
+                    No specific time
+                  </button>
                   {["07:00", "08:00", "12:00", "18:00", "20:00"].map(
                     (preset) => {
                       const presetHour = preset.slice(0, 2);
@@ -1041,18 +1062,6 @@ export function TimePicker({
                 </div>
               </div>
               <div className="v8-time-footer">
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="v8-time-clear"
-                  onClick={(event) => {
-                    onValueChange("");
-                    setShowTimeError(false);
-                    close(event.nativeEvent);
-                  }}
-                >
-                  Clear
-                </Button>
                 <Button
                   size="sm"
                   variant="ghost"

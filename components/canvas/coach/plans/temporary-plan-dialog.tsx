@@ -183,7 +183,7 @@ export function TemporaryPlanDialog({
           </div>
           {!active && (
             <p className="cp-sub">
-              No active nutrition plan to copy — activate a plan first.
+              No active nutrition plan to copy - activate a plan first.
             </p>
           )}
           <div className="cp-temp-actions-row">
@@ -215,7 +215,7 @@ export function TemporaryPlanDialog({
 
   return (
     <Dialog
-      title={`${draft?.label ?? "Temporary plan"} · ${draft?.startDate} – ${draft?.endDate}`}
+      title={`${draft?.label ?? "Temporary plan"} · ${draft?.startDate} - ${draft?.endDate}`}
       onClose={onClose}
       wide
     >

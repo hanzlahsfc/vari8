@@ -7,7 +7,7 @@
 import { execFileSync } from "node:child_process";
 
 import { PrismaClient } from "@prisma/client";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { auth } from "../../lib/auth/server";
 import { hashPassword } from "../../lib/password";
@@ -196,21 +196,13 @@ describe.skipIf(!enabled)("W2-A2 staff plan routes (real PG)", () => {
     progressionNotes: true,
   };
 
-  // The domain flags unlock the dev consent registries the harness's
-  // ENABLE_CONSENT_GATES=1 resolves through; without them every plan call
-  // fails closed with policy_not_configured before the consent rows matter.
-  const FLAG_KEYS = [
-    "ENABLE_MEAL_PLANS",
-    "ENABLE_TRAINING_PLANS",
-    "ENABLE_IIFYM_PLANS",
-  ] as const;
-  const savedFlags: (string | undefined)[] = [];
-
   beforeAll(async () => {
-    FLAG_KEYS.forEach((key, i) => {
-      savedFlags[i] = process.env[key];
-      process.env[key] = "1";
-    });
+    // The three plan services resolve their dev consent registry only when
+    // the per-domain flag is on (sibling suites stub the same flags), so the
+    // consent records seeded below are actually checked, never skipped.
+    vi.stubEnv("ENABLE_MEAL_PLANS", "1");
+    vi.stubEnv("ENABLE_IIFYM_PLANS", "1");
+    vi.stubEnv("ENABLE_TRAINING_PLANS", "1");
     execFileSync("npx", ["prisma", "migrate", "deploy"], {
       stdio: "pipe",
       env: { ...process.env, DATABASE_URL: url as string },
@@ -222,10 +214,7 @@ describe.skipIf(!enabled)("W2-A2 staff plan routes (real PG)", () => {
   });
 
   afterAll(async () => {
-    FLAG_KEYS.forEach((key, i) => {
-      if (savedFlags[i] === undefined) delete process.env[key];
-      else process.env[key] = savedFlags[i];
-    });
+    vi.unstubAllEnvs();
     await prisma?.$disconnect();
   });
 

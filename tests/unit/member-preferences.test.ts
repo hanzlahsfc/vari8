@@ -12,7 +12,7 @@ import {
   listMemberPreferences,
   memberPreferenceEnabled,
   updateMemberPreferences,
-} from "../../lib/workspace/preferences";
+} from "../../lib/workspace/member-preferences";
 
 type PrefRow = {
   id: string;

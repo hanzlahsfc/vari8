@@ -361,15 +361,15 @@ export function MealplanWorkspace({ workspaceId }: { workspaceId?: string }) {
                 variantId: step.variantId === id ? active.id : step.variantId,
               })),
             }
-          : plan.schedule.mode === "flexible"
-            ? plan.schedule
-            : {
-              mode: "manual",
-              selectedVariantId:
-                plan.schedule.selectedVariantId === id
-                  ? active.id
-                  : plan.schedule.selectedVariantId,
-            };
+          : plan.schedule.mode === "manual"
+            ? {
+                mode: "manual",
+                selectedVariantId:
+                  plan.schedule.selectedVariantId === id
+                    ? active.id
+                    : plan.schedule.selectedVariantId,
+              }
+            : plan.schedule;
     update({
       ...plan,
       variants,

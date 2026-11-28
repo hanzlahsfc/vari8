@@ -10,6 +10,7 @@ import {
   validateMealPlan,
   validateTargets,
 } from "../../ethereal/mealplan/model";
+import { cleanPlanLibrary } from "../library";
 import type { CoachClient, CoachState } from "../model";
 import { isSupplementPlan } from "../supplements/model";
 import { isActivityTargetVersion } from "../targets/model";
@@ -19,13 +20,22 @@ import {
   legacyPhasePlanToPhases,
   normalizePhases,
 } from "./phase-planning";
-import { defaultExerciseLibrary } from "./training/library-model";
+import { normalizeTemporaryNutrition } from "./temporary-nutrition";
+import {
+  defaultExerciseLibrary,
+  EXERCISE_LIBRARY_REVISION,
+  isCustomExerciseId,
+} from "./training/library-model";
 import {
   type ClientPlans,
+  cleanTrainingAdjustments,
   emptyClientPlans,
   type IifymPlan,
+  isTrainingAdjustment,
+  isTrainingSessionValue,
   type ModuleKind,
   type PlanLifecycle,
+  type PlanVersion,
   resolveTrainingWeek,
   type TrainingPlan,
 } from "./types";
@@ -70,6 +80,40 @@ export function applicablePlan<T extends { startDate: string }>(
         b.activatedAt.localeCompare(a.activatedAt),
     )[0]?.content;
 }
+/**
+ * The training-plan version in effect on `date`. Unlike `applicablePlan` (which
+ * picks by `content.startDate` alone), training versions can be activated
+ * mid-plan while sharing the plan's startDate, so the selection is driven by
+ * `activatedAt`: among the candidates whose `content.startDate <= date` and
+ * that aren't yet archived, the latest activation on or before `date` wins; if
+ * none was activated yet (a date before any activation), the earliest-activated
+ * candidate applies. `content.startDate <= date` still gates a version whose
+ * plan only begins later.
+ */
+export function trainingVersionAt<T extends { startDate: string }>(
+  life: PlanLifecycle<T>,
+  date: string,
+): PlanVersion<T> | undefined {
+  if (!validDate(date)) return undefined;
+  const candidates = [...life.history, ...(life.active ? [life.active] : [])]
+    .filter(
+      (v) =>
+        v.content.startDate <= date && (!v.archivedOn || date < v.archivedOn),
+    )
+    .sort((a, b) => a.activatedAt.localeCompare(b.activatedAt));
+  const activated = candidates.filter(
+    (v) => v.activatedAt.slice(0, 10) <= date,
+  );
+  return activated[activated.length - 1] ?? candidates[0];
+}
+
+/** The training plan content in effect on `date` (see `trainingVersionAt`). */
+export function trainingPlanAt<T extends { startDate: string }>(
+  life: PlanLifecycle<T>,
+  date: string,
+): T | undefined {
+  return trainingVersionAt(life, date)?.content;
+}
 export function activateLifecycle<T>(
   life: PlanLifecycle<T>,
   content: T,
@@ -108,6 +152,73 @@ export function archiveLifecycle<T>(
     ],
   };
 }
+
+/** A distinct earlier plan (one or more activated revisions of it). */
+export type PreviousTrainingPlan = {
+  plan: TrainingPlan;
+  versions: number;
+  startedOn: string;
+  endedOn?: string;
+};
+
+/**
+ * Earlier training plans, newest first. History also holds mid-plan revisions
+ * of the active plan (same `content.id`), so versions are grouped by plan id
+ * and the group matching the active plan is excluded.
+ */
+export function previousTrainingPlans(
+  life: PlanLifecycle<TrainingPlan>,
+): PreviousTrainingPlan[] {
+  const activeId = life.active?.content.id;
+  const groups = new Map<string, PlanVersion<TrainingPlan>[]>();
+  for (const version of life.history) {
+    const id = version.content.id;
+    if (id === activeId) continue;
+    const group = groups.get(id);
+    if (group) group.push(version);
+    else groups.set(id, [version]);
+  }
+  const rows = [...groups.values()].map((versions) => {
+    const sorted = [...versions].sort((a, b) =>
+      a.activatedAt.localeCompare(b.activatedAt),
+    );
+    const latest = sorted[sorted.length - 1];
+    return {
+      plan: latest.content,
+      versions: sorted.length,
+      startedOn: sorted.reduce(
+        (min, v) => (v.content.startDate < min ? v.content.startDate : min),
+        latest.content.startDate,
+      ),
+      endedOn: latest.archivedOn?.slice(0, 10),
+      replacedAt: latest.activatedAt,
+    };
+  });
+  const successors = [
+    ...life.history.map((v) => ({
+      id: v.content.id,
+      activatedAt: v.activatedAt,
+    })),
+    ...(life.active
+      ? [{ id: life.active.content.id, activatedAt: life.active.activatedAt }]
+      : []),
+  ].sort((a, b) => a.activatedAt.localeCompare(b.activatedAt));
+  for (const row of rows) {
+    if (row.endedOn) continue;
+    const next = successors.find(
+      (s) => s.id !== row.plan.id && s.activatedAt > row.replacedAt,
+    );
+    row.endedOn = next?.activatedAt.slice(0, 10);
+  }
+  return rows
+    .sort((a, b) => b.replacedAt.localeCompare(a.replacedAt))
+    .map(({ plan, versions, startedOn, endedOn }) => ({
+      plan,
+      versions,
+      startedOn,
+      endedOn,
+    }));
+}
 export function emptyMealPlan(clientId: string, date: string): MealPlan {
   const option = id("option");
   return {
@@ -117,7 +228,7 @@ export function emptyMealPlan(clientId: string, date: string): MealPlan {
     startDate: date,
     variants: [{ id: option, label: "Daily plan", meals: [] }],
     activeVariantId: option,
-    schedule: { mode: "manual", selectedVariantId: option },
+    schedule: { mode: "flexible" },
     archivedPlans: [],
     reusableMeals: [],
   };
@@ -136,7 +247,7 @@ export function emptyIifymPlan(clientId: string, date: string): IifymPlan {
         targets: { style: "calories", calories: { kind: "fixed", value: 0 } },
       },
     ],
-    schedule: { mode: "manual", selectedVariantId: option },
+    schedule: { mode: "flexible" },
   };
 }
 export function emptyTrainingPlan(
@@ -171,6 +282,7 @@ export function scheduledOption(
   date: string,
 ): string | undefined {
   if (!validDate(date)) return undefined;
+  if (schedule.mode === "flexible") return undefined;
   if (schedule.mode === "manual")
     return ids.includes(schedule.selectedVariantId)
       ? schedule.selectedVariantId
@@ -253,21 +365,30 @@ export function planTargets(
     fat: targetNumber(t.fat),
   };
 }
-export function trainingWeek(plan: TrainingPlan, date: string): number {
-  return plan.program === "Evergreen"
-    ? 1
-    : Math.max(
-        1,
-        Math.min(
-          plan.weeks,
-          Math.floor(
-            (Date.parse(`${date}T12:00:00Z`) -
-              Date.parse(`${plan.startDate}T12:00:00Z`)) /
-              604800000,
-          ) + 1,
-        ),
-      );
+/** The plan's headline calories: first variant/option total. Used by the
+ * plans list and timeline to summarise a temporary plan. */
+export function temporaryKcal(t: {
+  source: "mealPlan" | "iifym";
+  plan: MealPlan | IifymPlan;
+}): number | undefined {
+  if (t.source === "iifym") {
+    const option = (t.plan as IifymPlan).options[0];
+    if (!option) return undefined;
+    const direct = targetNumber(option.targets.calories);
+    return (
+      direct ||
+      (targetNumber(option.targets.protein) ?? 0) * 4 +
+        (targetNumber(option.targets.carbs) ?? 0) * 4 +
+        (targetNumber(option.targets.fat) ?? 0) * 9 ||
+      undefined
+    );
+  }
+  const variant = (t.plan as MealPlan).variants[0];
+  return variant
+    ? calculateVariantNutrients(variant, planFoodMap).calories
+    : undefined;
 }
+export { trainingWeek } from "./types";
 export function validateIndividualPlan(
   kind: ModuleKind,
   value: MealPlan | IifymPlan | TrainingPlan,
@@ -351,11 +472,89 @@ export function validateIndividualPlan(
   return [...new Set(errors)];
 }
 // Default new fields before structural validation. Never seed authored prescriptions from legacy scalar summaries.
+/** "Same every day" (manual) only made sense when it pinned a specific
+ *  option. With several options it's ambiguous — migrate those to the
+ *  client-chooses (flexible) schedule. Single-option plans and temporary
+ *  plans keep manual (temporary plans rely on it internally). */
+function flexibleScheduleIfNeeded(
+  plan:
+    | {
+        schedule?: unknown;
+        variants?: { id: string }[];
+        options?: { id: string }[];
+      }
+    | undefined,
+): void {
+  if (!plan?.schedule || typeof plan.schedule !== "object") return;
+  const schedule = plan.schedule as { mode?: string };
+  if (schedule.mode !== "manual") return;
+  const count = plan.variants?.length ?? plan.options?.length ?? 0;
+  if (count > 1) plan.schedule = { mode: "flexible" };
+}
+
 export function migrateCoachState(value: unknown): unknown {
   if (!value || typeof value !== "object") return value;
   const state = structuredClone(value) as CoachState;
-  if (state.exerciseLibrary === undefined)
-    state.exerciseLibrary = defaultExerciseLibrary();
+  // A malformed library entry must never reject the workspace: drop it and
+  // keep every other entry. Detached content is normalised on the way in.
+  if (state.library !== undefined)
+    state.library = cleanPlanLibrary(state.library);
+  // Re-seed the exercise library once per database revision: the database
+  // replaces every non-custom entry, custom (library-exercise-*) entries kept.
+  if (state.demoSeeds?.exerciseLibrary !== EXERCISE_LIBRARY_REVISION) {
+    const custom = (state.exerciseLibrary ?? []).filter((e) =>
+      isCustomExerciseId(e.id),
+    );
+    state.exerciseLibrary = [...defaultExerciseLibrary(), ...custom];
+    state.demoSeeds = {
+      ...state.demoSeeds,
+      exerciseLibrary: EXERCISE_LIBRARY_REVISION,
+    };
+  }
+  // Backfill library snapshot fields on training exercises that lack them.
+  const libById = new Map((state.exerciseLibrary ?? []).map((e) => [e.id, e]));
+  const fill = (
+    exercises?: {
+      libraryId?: string;
+      equipment?: string;
+      movementPattern?: string;
+      position?: string;
+      primaryTarget?: string;
+      additionalTargets?: string[];
+      [k: string]: unknown;
+    }[],
+  ) => {
+    for (const ex of exercises ?? []) {
+      const def = ex.libraryId ? libById.get(ex.libraryId) : undefined;
+      if (!def) continue;
+      if (ex.equipment === undefined) ex.equipment = def.equipment;
+      if (ex.movementPattern === undefined)
+        ex.movementPattern = def.movementPattern;
+      if (ex.position === undefined) ex.position = def.position;
+      if (ex.primaryTarget === undefined) ex.primaryTarget = def.primaryTarget;
+      if (ex.additionalTargets === undefined)
+        ex.additionalTargets = def.additionalTargets;
+    }
+  };
+  for (const client of state.clients ?? []) {
+    const life = client.plans?.training;
+    if (!life) continue;
+    for (const content of [
+      life.draft,
+      life.active?.content,
+      ...(life.history ?? []).map((h) => h.content),
+    ]) {
+      if (!content) continue;
+      for (const sessions of Object.values(content.overrides ?? {}))
+        for (const session of sessions ?? []) fill(session.exercises);
+      // Stored adjustments may carry manual copies; backfill those too and
+      // drop any malformed entry so one bad value cannot reject the workspace.
+      content.adjustments = cleanTrainingAdjustments(content.adjustments);
+      for (const adjustment of content.adjustments ?? [])
+        for (const sessions of Object.values(adjustment.manual ?? {}))
+          for (const session of sessions ?? []) fill(session.exercises);
+    }
+  }
   if (!Array.isArray(state.clients)) return state;
   state.clients = state.clients.map((client) => {
     const base = emptyClientPlans();
@@ -376,26 +575,49 @@ export function migrateCoachState(value: unknown): unknown {
       // Drop legacy event-level nutrition overrides; temporary plans replaced
       // them and the event type no longer carries the field.
       timelineEvents: (
-        client.timelineEvents as { nutritionOverride?: unknown }[] | undefined
-      )?.map(
-        ({ nutritionOverride: _dropped, ...event }) => event,
-      ) as CoachClient["timelineEvents"],
+        client.timelineEvents as
+          | { nutritionOverride?: unknown; adjustmentId?: unknown }[]
+          | undefined
+      )?.map(({ nutritionOverride: _dropped, adjustmentId, ...event }) => ({
+        ...event,
+        ...(typeof adjustmentId === "string" ? { adjustmentId } : {}),
+      })) as CoachClient["timelineEvents"],
       plans: old
         ? {
             ...base,
             ...old,
             nutrition: {
-              mealPlan: {
-                ...base.nutrition.mealPlan,
-                ...old.nutrition?.mealPlan,
-                history: old.nutrition?.mealPlan?.history ?? [],
-              },
-              iifym: {
-                ...base.nutrition.iifym,
-                ...old.nutrition?.iifym,
-                history: old.nutrition?.iifym?.history ?? [],
-              },
-              temporary: old.nutrition?.temporary,
+              mealPlan: (() => {
+                const plan = {
+                  ...base.nutrition.mealPlan,
+                  ...old.nutrition?.mealPlan,
+                  history: old.nutrition?.mealPlan?.history ?? [],
+                };
+                flexibleScheduleIfNeeded(plan.draft as never);
+                flexibleScheduleIfNeeded(plan.active?.content as never);
+                for (const entry of plan.history as {
+                  content?: { schedule?: unknown; variants?: { id: string }[] };
+                }[])
+                  if (entry?.content) flexibleScheduleIfNeeded(entry.content);
+                return plan;
+              })(),
+              iifym: (() => {
+                const plan = {
+                  ...base.nutrition.iifym,
+                  ...old.nutrition?.iifym,
+                  history: old.nutrition?.iifym?.history ?? [],
+                };
+                flexibleScheduleIfNeeded(plan.draft as never);
+                flexibleScheduleIfNeeded(plan.active?.content as never);
+                for (const entry of plan.history as {
+                  content?: { schedule?: unknown; options?: { id: string }[] };
+                }[])
+                  if (entry?.content) flexibleScheduleIfNeeded(entry.content);
+                return plan;
+              })(),
+              temporary: (old.nutrition?.temporary ?? []).map(
+                normalizeTemporaryNutrition,
+              ),
             },
             training: old.training
               ? { ...old.training, history: old.training.history ?? [] }
@@ -415,17 +637,21 @@ const array = (v: unknown, guard: (x: unknown) => boolean): boolean =>
   Array.isArray(v) && v.every(guard);
 const schedule = (v: unknown) =>
   record(v) &&
-  (v.mode === "manual"
-    ? string(v.selectedVariantId)
-    : v.mode === "weekly"
-      ? record(v.days) &&
-        Object.entries(v.days).every(([k, x]) => /^[1-7]$/.test(k) && string(x))
-      : v.mode === "cycle" &&
-        string(v.anchorDate) &&
-        array(
-          v.steps,
-          (x) => record(x) && string(x.variantId) && number(x.days),
-        ));
+  (v.mode === "flexible"
+    ? true
+    : v.mode === "manual"
+      ? string(v.selectedVariantId)
+      : v.mode === "weekly"
+        ? record(v.days) &&
+          Object.entries(v.days).every(
+            ([k, x]) => /^[1-7]$/.test(k) && string(x),
+          )
+        : v.mode === "cycle" &&
+          string(v.anchorDate) &&
+          array(
+            v.steps,
+            (x) => record(x) && string(x.variantId) && number(x.days),
+          ));
 const target = (v: unknown) =>
   record(v) &&
   (v.kind === "fixed" || v.kind === "minimum"
@@ -480,42 +706,11 @@ const training = (v: unknown) =>
   number(v.weeks) &&
   (v.focus === undefined || string(v.focus)) &&
   (v.rotation === undefined || trainingRotation(v.rotation)) &&
+  (v.adjustments === undefined || array(v.adjustments, isTrainingAdjustment)) &&
   record(v.overrides) &&
   Object.entries(v.overrides).every(
     ([k, sessions]) =>
-      /^[1-9]\d*$/.test(k) &&
-      array(
-        sessions,
-        (s) =>
-          record(s) &&
-          string(s.id) &&
-          string(s.name) &&
-          array(
-            s.exercises,
-            (e) =>
-              record(e) &&
-              string(e.id) &&
-              string(e.name) &&
-              (e.muscle === undefined || string(e.muscle)) &&
-              (e.secondaryMuscles === undefined ||
-                array(e.secondaryMuscles, string)) &&
-              (e.libraryId === undefined || string(e.libraryId)) &&
-              (e.generalNotes === undefined || string(e.generalNotes)) &&
-              string(e.instructions) &&
-              string(e.progression) &&
-              array(
-                e.sets,
-                (t) =>
-                  record(t) &&
-                  string(t.id) &&
-                  number(t.reps) &&
-                  (t.repsMax === undefined || number(t.repsMax)) &&
-                  ["tempo", "type", "rest", "instructions"].every((k) =>
-                    string(t[k]),
-                  ),
-              ),
-          ),
-      ),
+      /^[1-9]\d*$/.test(k) && array(sessions, isTrainingSessionValue),
   );
 const temporaryNutrition = (v: unknown) =>
   record(v) &&

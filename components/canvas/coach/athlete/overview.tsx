@@ -9,7 +9,6 @@ import {
   Pin,
   Plus,
   Settings,
-  Table2,
 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
@@ -17,7 +16,6 @@ import {
   scheduledSessions,
   sessionStatus,
 } from "../../client-app/training-log/model";
-import { LegacySheetDialog } from "../../client/legacy-sheet/dialog";
 import {
   calculateVariantNutrients,
   type MealPlan,
@@ -25,6 +23,11 @@ import {
   type TargetValue,
 } from "../../ethereal/mealplan/model";
 import { SegmentedControl, Status } from "../../vari8/components";
+import {
+  clientPoses,
+  comparisonPoses,
+  photosForPose,
+} from "../check-ins/photos";
 import {
   addDays,
   type CoachClient,
@@ -40,12 +43,19 @@ import {
   planFoodMap,
   scheduledOption,
   targetNumber,
+  trainingPlanAt,
   trainingWeek,
 } from "../plans/domain";
 import { phaseRanges } from "../plans/phase-planning";
 import { optionDaysLabel } from "../plans/plan-cards-support";
 import { type IifymPlan, resolveTrainingWeek } from "../plans/types";
 import { useCoach } from "../store";
+import {
+  loadSchedulableFormVersions,
+  reloadRecurring,
+  retryGenerateRule,
+  saveRecurringDays,
+} from "../../data/checkins";
 import {
   addLocalDays,
   type CardioTarget,
@@ -84,7 +94,7 @@ const daysBetween = (start: string, end: string) =>
       DAY_MS,
   );
 
-/** Single header above the client tabs: shared by every tab. */
+/** Single header above the client tabs - shared by every tab. */
 export function AthleteProfileHeader({
   client,
   onBack,
@@ -101,7 +111,6 @@ export function AthleteProfileHeader({
   const phase = currentPhase(client.phases, today);
   const unread = unreadCount(state, client.id);
   const [settings, setSettings] = useState(false);
-  const [sheetOpen, setSheetOpen] = useState(false);
   const subline = phase
     ? `${phase.name} · Week ${String(phase.week)} of ${String(phase.weeks)}`
     : [client.label, client.phase, `Week ${String(client.week)}`]
@@ -142,9 +151,6 @@ export function AthleteProfileHeader({
         >
           <ExternalLink size={15} aria-hidden="true" /> Open client app
         </Button>
-        <Button variant="secondary" onClick={() => setSheetOpen(true)}>
-          <Table2 size={15} aria-hidden="true" /> Legacy sheet
-        </Button>
         <IconButton
           label={`Open chat${unread ? ` (${String(unread)} unread)` : ""}`}
           onClick={() => navigate({ section: "messages", client: client.id })}
@@ -164,11 +170,6 @@ export function AthleteProfileHeader({
           onClose={() => setSettings(false)}
         />
       )}
-      <LegacySheetDialog
-        open={sheetOpen}
-        onOpenChange={setSheetOpen}
-        client={client}
-      />
     </header>
   );
 }
@@ -186,13 +187,50 @@ function ClientSettingsDialog({
   onAddDate: () => void;
   onClose: () => void;
 }) {
-  const { state, setState, navigate, toast } = useCoach();
+  const { state, setState, navigate, toast, workspaceId, clientProfileIdFor } =
+    useCoach();
+  const [schedSaving, setSchedSaving] = useState(false);
+  const [schedError, setSchedError] = useState("");
+  const [schedForms, setSchedForms] = useState<{ formId: string; label: string }[]>([]);
+  const [schedFormId, setSchedFormId] = useState("");
+  const [schedPending, setSchedPending] = useState<{ weekday: number; add: boolean } | null>(null);
+  const [schedRetries, setSchedRetries] = useState<string[]>([]);
+  const [schedTime, setSchedTime] = useState("");
+  const [schedTimezone, setSchedTimezone] = useState("Europe/Vienna");
+  const [schedWeekdays, setSchedWeekdays] = useState<number[] | null>(null);
   const update = (fn: (c: CoachClient) => CoachClient) =>
     setState((s) => ({
       ...s,
       clients: s.clients.map((cl) => (cl.id === client.id ? fn(cl) : cl)),
     }));
+
+  // Authoritative pressed-state on open — the canvas schedules reflect the
+  // board's last merge, not necessarily the backend. In product mode the
+  // dialog reloads rules so toggles start from the true ACTIVE set.
+  useEffect(() => {
+    let on = true;
+    (async () => {
+      if (!workspaceId) return;
+      const profileId = await clientProfileIdFor(client.name);
+      if (!profileId || !on) return;
+      try {
+        const res = await reloadRecurring(workspaceId, profileId);
+        if (on) {
+          setSchedWeekdays(res.weekdays);
+          setSchedRetries(res.ungeneratedRuleIds);
+          update((cl) => ({ ...cl, schedules: res.schedules }));
+        }
+      } catch {
+        /* stale local projection stays — the save path still refuses */
+      }
+    })();
+    return () => {
+      on = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [workspaceId, client.id]);
   const activeSchedule = client.schedules.at(-1);
+  const currentDays = schedWeekdays ?? activeSchedule?.weekdays ?? [];
   return (
     <Dialog title="Client settings" onClose={onClose} wide>
       <section className="ap-settings-section">
@@ -210,15 +248,32 @@ function ClientSettingsDialog({
               </span>
             )}
           </div>
-          <Button
-            variant="ghost"
-            onClick={() => {
-              onClose();
-              onAssign();
-            }}
-          >
-            Change
-          </Button>
+          <div className="cd-actions cd-wrap">
+            {client.assignment && (
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  onClose();
+                  navigate({
+                    section: "clients",
+                    client: client.id,
+                    tab: "Setup",
+                  });
+                }}
+              >
+                Customize setup
+              </Button>
+            )}
+            <Button
+              variant="ghost"
+              onClick={() => {
+                onClose();
+                onAssign();
+              }}
+            >
+              Change
+            </Button>
+          </div>
         </div>
         <h4>Recurring check-in</h4>
         <p className="ap-sub">Recurring check-ins · Europe/Vienna</p>
@@ -228,21 +283,101 @@ function ClientSettingsDialog({
               type="button"
               key={day}
               aria-label={day}
-              aria-pressed={activeSchedule?.weekdays.includes(index) ?? false}
-              onClick={() => {
-                const oldDays = client.schedules.at(-1)?.weekdays ?? [];
-                const weekdays = oldDays.includes(index)
-                  ? oldDays.filter((d) => d !== index)
-                  : [...oldDays, index];
-                update((cl) => ({
-                  ...cl,
-                  schedules: [
-                    ...cl.schedules.filter(
-                      (s) => s.effective !== addDays(TODAY, 1),
-                    ),
-                    { effective: addDays(TODAY, 1), weekdays },
-                  ],
-                }));
+              aria-pressed={currentDays.includes(index)}
+              disabled={schedSaving || !!schedPending}
+              onClick={async () => {
+                // Pressed state and requested operation must share the same
+                // authoritative active-rule snapshot.
+                const oldDays = currentDays;
+                const adding = !oldDays.includes(index);
+                const weekdays = adding
+                  ? [...oldDays, index]
+                  : oldDays.filter((d) => d !== index);
+                const apply = (x: typeof weekdays) =>
+                  update((cl) => ({
+                    ...cl,
+                    schedules: [
+                      ...cl.schedules.filter(
+                        (s) => s.effective !== addDays(TODAY, 1),
+                      ),
+                      { effective: addDays(TODAY, 1), weekdays: x },
+                    ],
+                  }));
+                setSchedError("");
+                const profileId = workspaceId
+                  ? await clientProfileIdFor(client.name)
+                  : null;
+                if (workspaceId && !profileId) {
+                  setSchedError(
+                    "This athlete could not be resolved on the server",
+                  );
+                  return;
+                }
+                if (workspaceId && profileId) {
+                  setSchedSaving(true);
+                  try {
+                    const res = await saveRecurringDays({
+                      workspaceId,
+                      clientProfileId: profileId,
+                      weekday: index,
+                      add: adding,
+                    });
+                    // authoritative reload — the pressed-states must mirror
+                    // the backend rules, not the locally applied intent
+                    const folded = await reloadRecurring(
+                      workspaceId,
+                      profileId,
+                      { formId: schedFormId || undefined },
+                    );
+                    setSchedWeekdays(folded.weekdays);
+                    update((cl) => ({ ...cl, schedules: folded.schedules }));
+                    if (res.status === "ungenerated") {
+                      // an outstanding incomplete generation is never
+                      // silently replaced by a later failure — keep the
+                      // first recovery target and surface both rules
+                      setSchedRetries((prev) =>
+                        prev.includes(res.ruleId) ? prev : [...prev, res.ruleId],
+                      );
+                      setSchedError(
+                        "The rule was scheduled but generation did not complete — retry to create the check-in dates.",
+                      );
+                    } else {
+                      toast(
+                        "Recurring schedule updated from tomorrow. Submitted history retained.",
+                      );
+                    }
+                  } catch (err) {
+                    const msg = err instanceof Error ? err.message : "";
+                    if (msg === "SELECT_FORM_REQUIRED" || msg === "SELECT_FORM_AMBIGUOUS") {
+                      setSchedPending({ weekday: index, add: adding });
+                      try {
+                        const v = await loadSchedulableFormVersions(
+                          workspaceId,
+                          profileId,
+                        );
+                        setSchedForms(
+                          v.options.map((o) => ({
+                            formId: o.formId,
+                            label: `${o.formName} — v${o.versionSeq}`,
+                          })),
+                        );
+                        setSchedError(
+                          msg === "SELECT_FORM_AMBIGUOUS"
+                            ? "This athlete has more than one active check-in form — pick which one to edit"
+                            : "Pick the published check-in form for this athlete",
+                        );
+                      } catch {
+                        setSchedError("The published forms could not be loaded");
+                      }
+                    } else {
+                      setSchedError(msg || "The recurring schedule could not be saved");
+                    }
+                  } finally {
+                    setSchedSaving(false);
+                  }
+                  return;
+                }
+                apply(weekdays);
                 toast(
                   "Recurring schedule updated from tomorrow. Submitted history retained.",
                 );
@@ -252,13 +387,127 @@ function ClientSettingsDialog({
             </button>
           ))}
         </div>
-        {client.schedules.some((s) => s.effective > TODAY) && (
+        {schedForms.length > 0 && (
+          <div className="cd-setting-row">
+            <Select
+              label={`Published check-in form${schedPending ? ` — ${schedPending.add ? "adding" : "removing"} ${["Mon","Tue","Wed","Thu","Fri","Sat","Sun"][schedPending.weekday]}` : ""}`}
+              value={schedFormId}
+              options={schedForms.map((f) => ({ value: f.formId, label: f.label }))}
+              onChange={setSchedFormId}
+            />
+            <label className="daily-field">
+              First schedule time
+              <input type="time" value={schedTime} onChange={(e) => setSchedTime(e.target.value)} />
+            </label>
+            <label className="daily-field">
+              Client timezone
+              <input value={schedTimezone} onChange={(e) => setSchedTimezone(e.target.value)} />
+            </label>
+            <Button
+              variant="secondary"
+              disabled={!schedFormId || schedSaving || !schedPending}
+              onClick={async () => {
+                setSchedSaving(true);
+                try {
+                  const profileId = await clientProfileIdFor(client.name);
+                  if (profileId && workspaceId) {
+                    if (!schedPending)
+                      throw new Error("No pending schedule change");
+                    const res = await saveRecurringDays({
+                      workspaceId,
+                      clientProfileId: profileId,
+                      weekday: schedPending.weekday,
+                      add: schedPending.add,
+                      formId: schedFormId,
+                      ...(schedTime
+                        ? { localTimeMinutes: Number(schedTime.slice(0, 2)) * 60 + Number(schedTime.slice(3, 5)) }
+                        : {}),
+                      ...(schedTimezone ? { timezone: schedTimezone } : {}),
+                    });
+                    setSchedForms([]);
+                    setSchedPending(null);
+                    setSchedError("");
+                    const scoped = await reloadRecurring(
+                      workspaceId,
+                      profileId,
+                      { formId: schedFormId },
+                    );
+                    setSchedWeekdays(scoped.weekdays);
+                    setSchedRetries(scoped.ungeneratedRuleIds);
+                    update((cl) => ({
+                      ...cl,
+                      schedules: scoped.schedules,
+                    }));
+                    if (res.status === "ungenerated") {
+                      setSchedRetries((prev) =>
+                        prev.includes(res.ruleId) ? prev : [...prev, res.ruleId],
+                      );
+                      setSchedError("The rule was scheduled but generation did not complete — retry to create the check-in dates.");
+                    } else toast("Recurring schedule updated.");
+                  }
+                } catch (e) {
+                  setSchedError(e instanceof Error ? e.message : "Save failed");
+                } finally {
+                  setSchedSaving(false);
+                }
+              }}
+            >
+              Apply
+            </Button>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setSchedForms([]);
+                setSchedPending(null);
+                setSchedFormId("");
+                setSchedError("");
+              }}
+            >
+              Cancel
+            </Button>
+          </div>
+        )}
+        {schedRetries.map((ruleId) => (
+          <div className="cd-setting-row" key={ruleId}>
+            <Button
+              variant="secondary"
+              disabled={schedSaving}
+              onClick={async () => {
+                setSchedSaving(true);
+                try {
+                  const profileId = await clientProfileIdFor(client.name);
+                  if (profileId && workspaceId) {
+                    await retryGenerateRule({
+                      workspaceId,
+                      clientProfileId: profileId,
+                      ruleId,
+                    });
+                    setSchedRetries((prev) => prev.filter((id) => id !== ruleId));
+                    setSchedError("");
+                    toast("Check-in dates generated.");
+                  }
+                } catch (e) {
+                  setSchedError(
+                    e instanceof Error ? e.message : "Generation failed",
+                  );
+                } finally {
+                  setSchedSaving(false);
+                }
+              }}
+            >
+              Retry generation
+            </Button>
+          </div>
+        ))}
+        {schedError && (
+          <p role="alert" className="cd-error">
+            {schedError}
+          </p>
+        )}
+        {currentDays.length > 0 && (
           <p className="ap-sub">
             From tomorrow:{" "}
-            {client.schedules
-              .at(-1)
-              ?.weekdays.map((d) => DAYS[d])
-              .join(", ") || "No recurring days"}
+            {currentDays.map((d) => DAYS[d]).join(", ") || "No recurring days"}
           </p>
         )}
         <h4>Additional dates</h4>
@@ -324,7 +573,7 @@ function ClientSettingsDialog({
 
 // ─── Shared card pieces ─────────────────────────────────────────────
 
-/** Clickable card header: every overview card links to its data home. */
+/** Clickable card header - every overview card links to its data home. */
 function CardLink({
   title,
   sub,
@@ -351,7 +600,15 @@ const open = (
   navigate: ReturnType<typeof useCoach>["navigate"],
   clientId: string,
   route: { tab?: string; plan?: string },
-) => navigate({ section: "clients", client: clientId, ...route });
+) =>
+  navigate({
+    section: "clients",
+    client: clientId,
+    tab: route.tab,
+    ...(route.tab === "Plans" && route.plan
+      ? { module: route.plan }
+      : { plan: route.plan }),
+  });
 
 // ─── Accuracy (targets vs tracked actuals) ──────────────────────────
 
@@ -533,7 +790,7 @@ function PhaseProgressCard({
   const phase = currentPhase(client.phases, today);
   const next = ranges.find((r) => r.startDate > today);
   return (
-    <Surface className="ap-card ap-w-s6">
+    <Surface className="ap-card ap-w-phase ap-w-s6">
       <CardLink title="Phase progress" onOpen={onOpen} />
       {ranges.length ? (
         <>
@@ -872,7 +1129,7 @@ function NutritionCard({
       )}
       {temp && (
         <div className="ap-nt-temp">
-          <span className="ap-nt-temp-kind">{kindLabel(temp.kind)}</span>
+          <span className="ap-nt-temp-kind">{temp.label}</span>
           <span className="ap-nt-temp-text">
             {temp.label} ·{" "}
             {formatDate(temp.startDate, { day: "numeric", month: "short" })} -{" "}
@@ -892,13 +1149,6 @@ function NutritionCard({
     </Surface>
   );
 }
-
-const kindLabel = (kind: "refeed" | "diet-break" | "custom") =>
-  kind === "refeed"
-    ? "Refeed"
-    : kind === "diet-break"
-      ? "Diet break"
-      : "Custom";
 
 type MiniBar = {
   label: string;
@@ -1392,7 +1642,7 @@ function PhysiqueCard({
   client: CoachClient;
   state: CoachState;
   onOpenReview: (submissionId: string) => void;
-  onOpenTemplate: () => void;
+  onOpenTemplate?: () => void;
 }) {
   const { physiquePhotosFor } = useCoach();
   const [remote, setRemote] = useState<Awaited<
@@ -1429,15 +1679,23 @@ function PhysiqueCard({
         photos: s.photos ?? [],
         submissionId: s.id as string | undefined,
       }));
-  const poses = [...new Set(rows.flatMap((r) => r.photos.map((p) => p.pose)))];
+  const comparison = comparisonPoses(client, rows);
+  const poses = comparison.poses;
   const [pose, setPose] = useState(poses[0] ?? "");
+  const activePose = poses.includes(pose) ? pose : (poses[0] ?? "");
   const [leftId, setLeftId] = useState(rows[0]?.key ?? "");
   const [rightId, setRightId] = useState(rows.at(-1)?.key ?? "");
-  const activePose = poses.includes(pose) ? pose : (poses[0] ?? "");
   const left = rows.find((r) => r.key === leftId) ?? rows[0];
   const right = rows.find((r) => r.key === rightId) ?? rows.at(-1);
-  const shot = (row: (typeof rows)[number] | undefined) =>
-    row?.photos.find((p) => p.pose === activePose) ?? row?.photos[0];
+  const shot = (row: (typeof rows)[number] | undefined) => {
+    if (!row) return undefined;
+    if (activePose === "Other") {
+      const known = new Set(clientPoses(client));
+      return row.photos.find((photo) => !known.has(photo.pose)) ?? row.photos[0];
+    }
+    const photos = photosForPose(row, activePose);
+    return photos.find((photo) => photo.pose === activePose) ?? photos[0];
+  };
   const options = rows.map((r) => ({
     value: r.key,
     label: formatDate(r.date, { weekday: "short" }),
@@ -1469,7 +1727,7 @@ function PhysiqueCard({
         onOpen={() =>
           right?.submissionId
             ? onOpenReview(right.submissionId)
-            : onOpenTemplate()
+            : onOpenTemplate?.()
         }
       />
       {rows.length ? (
@@ -1525,7 +1783,7 @@ function TrainingCard({
   onOpen: () => void;
 }) {
   const plan = client.plans
-    ? applicablePlan(client.plans.training, today)
+    ? trainingPlanAt(client.plans.training, today)
     : undefined;
   const week = plan ? displayWeek(plan, today) : undefined;
   const sessions =
@@ -1619,63 +1877,77 @@ function TrainingCard({
 
 // ─── Overview ───────────────────────────────────────────────────────
 
-export function AthleteOverview({ client }: { client: CoachClient }) {
+export function AthleteOverview({
+  client,
+  viewer = "coach",
+  onOpen,
+}: {
+  client: CoachClient;
+  viewer?: "coach" | "client";
+  onOpen?: (tab: string, plan?: string) => void;
+}) {
   const { state, navigate } = useCoach();
   const today = localToday();
+  const go = (tab: string, plan?: string) =>
+    onOpen ? onOpen(tab, plan) : open(navigate, client.id, { tab, plan });
   const openReview = (submissionId: string) =>
-    navigate({ section: "check-ins", review: submissionId, client: client.id });
+    onOpen
+      ? onOpen("Check-ins")
+      : navigate({
+          section: "check-ins",
+          review: submissionId,
+          client: client.id,
+        });
   return (
     <div className="ap-grid">
       <PhaseProgressCard
         client={client}
         today={today}
-        onOpen={() => open(navigate, client.id, { tab: "Timeline" })}
+        onOpen={() => go("Timeline")}
       />
       <CheckinCard
         client={client}
         state={state}
         today={today}
-        onOpenTab={() => open(navigate, client.id, { tab: "Check-ins" })}
+        onOpenTab={() => go("Check-ins")}
         onOpenReview={openReview}
       />
-      <PinnedNotesCard
-        client={client}
-        onOpen={() => open(navigate, client.id, { tab: "Notes & tasks" })}
-      />
+      {viewer === "coach" && (
+        <PinnedNotesCard client={client} onOpen={() => go("Notes & tasks")} />
+      )}
       <NutritionCard
         client={client}
         today={today}
-        onOpen={() =>
-          open(navigate, client.id, { tab: "Plans", plan: "nutrition" })
-        }
+        onOpen={() => go("Plans", "nutrition")}
       />
       <CalorieCard
         client={client}
         today={today}
-        onOpen={() => open(navigate, client.id, { tab: "Timeline" })}
+        onOpen={() => go("Timeline")}
       />
       <BodyweightCard
         client={client}
         today={today}
-        onOpen={() => open(navigate, client.id, { tab: "Timeline" })}
+        onOpen={() => go("Timeline")}
       />
       <ExpenditureCard
         client={client}
         today={today}
-        onOpen={() =>
-          open(navigate, client.id, { tab: "Plans", plan: "activity-targets" })
-        }
+        onOpen={() => go("Plans", "activity-targets")}
       />
       <PhysiqueCard
         client={client}
         state={state}
         onOpenReview={openReview}
-        onOpenTemplate={() =>
-          client.assignment &&
-          navigate({
-            section: "templates",
-            editor: client.assignment.templateId,
-          })
+        onOpenTemplate={
+          viewer === "coach"
+            ? () =>
+                client.assignment &&
+                navigate({
+                  section: "templates",
+                  editor: client.assignment.templateId,
+                })
+            : undefined
         }
       />
       <TrainingCard

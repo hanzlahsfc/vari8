@@ -17,6 +17,7 @@ import {
 import { TextArea } from "../vari8/inputs";
 import { FormGrid, Toolbar } from "../vari8/layouts";
 import { assignStaffClientTask, fetchStaffClientTasks } from "../data/clients";
+import { createExtra } from "../data/checkins";
 import {
   createCoachTask,
   deleteCoachTask,
@@ -26,6 +27,7 @@ import {
 import { AthleteOverview, AthleteProfileHeader } from "./athlete/overview";
 import { AthleteTimelineTab } from "./athlete/timeline-tab";
 import { AthleteTrackerTab } from "./athlete/tracker-tab";
+import { clientSetupCustomized } from "./client-setup";
 import {
   addDays,
   assignTemplate,
@@ -109,7 +111,7 @@ export function ClientsWorkspace() {
   if (route.client) {
     const c = state.clients.find((c) => c.id === route.client);
     return c ? (
-      <ClientProfile client={c} />
+      <ClientProfileSurface client={c} />
     ) : (
       <Empty
         title="Athlete not found"
@@ -300,7 +302,14 @@ export function ClientsWorkspace() {
     </>
   );
 }
-function ClientProfile({ client: c }: { client: CoachClient }) {
+export function ClientProfileSurface({
+  client: c,
+  initialTab,
+}: {
+  client: CoachClient;
+  /** Preview mode: keep tab selection local instead of changing the route. */
+  initialTab?: string;
+}) {
   const {
     state,
     setState,
@@ -311,12 +320,14 @@ function ClientProfile({ client: c }: { client: CoachClient }) {
     workspaceId,
     clientProfileIdFor,
   } = useCoach();
-  const tab = route.tab ?? "Overview";
+  const [localTab, setLocalTab] = useState(initialTab ?? "Overview");
+  const tab = initialTab === undefined ? (route.tab ?? "Overview") : localTab;
   const [assign, setAssign] = useState(false);
   const [templateId, setTemplate] = useState(state.templates[0]?.id ?? "");
   const [noteText, setNoteText] = useState("");
   const [notePinned, setNotePinned] = useState(false);
   const [todoText, setTodoText] = useState("");
+  const [todoDue, setTodoDue] = useState("");
   const [taskText, setTaskText] = useState("");
   const [taskDue, setTaskDue] = useState(addDays(TODAY, 7));
   const [extra, setExtra] = useState(false);
@@ -380,7 +391,9 @@ function ClientProfile({ client: c }: { client: CoachClient }) {
     .filter((s) => s.clientId === c.id)
     .sort((a, b) => b.date.localeCompare(a.date));
   const profilePanel = (
-    <>
+    <div
+      className={`cd-profile-content${tab === "Timeline" || tab === "Tracker" ? " cd-profile-content-wide" : ""}`}
+    >
       {tab === "Overview" && <AthleteOverview client={c} />}
       {tab === "Timeline" && <AthleteTimelineTab client={c} />}
       {tab === "Tracker" && <AthleteTrackerTab client={c} />}
@@ -428,12 +441,14 @@ function ClientProfile({ client: c }: { client: CoachClient }) {
               Scheduled dates will appear in the shared calendar.
             </Empty>
           )}
-          <Button
-            onClick={() => navigate({ section: "check-ins", client: c.id })}
-          >
-            <CalendarDays size={14} />
-            Open calendar
-          </Button>
+          <div className="cd-card-actions">
+            <Button
+              onClick={() => navigate({ section: "check-ins", client: c.id })}
+            >
+              <CalendarDays size={14} />
+              Open calendar
+            </Button>
+          </div>
         </Surface>
       )}
       {tab === "Notes & tasks" && (
@@ -452,27 +467,29 @@ function ClientProfile({ client: c }: { client: CoachClient }) {
               checked={notePinned}
               onChange={setNotePinned}
             />
-            <Button
-              primary
-              disabled={!noteText.trim()}
-              onClick={() => {
-                update((c) => ({
-                  ...c,
-                  internalNotes: [
-                    ...c.internalNotes,
-                    {
-                      id: uid("note"),
-                      text: noteText.trim(),
-                      ...(notePinned ? { pinned: true } : {}),
-                    },
-                  ],
-                }));
-                setNoteText("");
-                setNotePinned(false);
-              }}
-            >
-              Add note
-            </Button>
+            <div className="cd-card-actions">
+              <Button
+                primary
+                disabled={!noteText.trim()}
+                onClick={() => {
+                  update((c) => ({
+                    ...c,
+                    internalNotes: [
+                      ...c.internalNotes,
+                      {
+                        id: uid("note"),
+                        text: noteText.trim(),
+                        ...(notePinned ? { pinned: true } : {}),
+                      },
+                    ],
+                  }));
+                  setNoteText("");
+                  setNotePinned(false);
+                }}
+              >
+                Add note
+              </Button>
+            </div>
             <div className="cd-nt-list">
               {[...c.internalNotes]
                 .sort(
@@ -537,44 +554,57 @@ function ClientProfile({ client: c }: { client: CoachClient }) {
               value={todoText}
               onChange={(e) => setTodoText(e.target.value)}
             />
-            <Button
-              primary
-              disabled={!todoText.trim() || !workspaceId}
-              onClick={() => {
-                if (!workspaceId) return;
-                const title = todoText.trim();
-                const localId = uid("task");
-                update((client) => ({
-                  ...client,
-                  coachTasks: [
-                    ...client.coachTasks,
-                    { id: localId, title, complete: false },
-                  ],
-                }));
-                setTodoText("");
-                void (async () => {
-                  try {
-                    const clientProfileId = await clientProfileIdFor(c.name);
-                    if (!clientProfileId) return;
-                    const todo = await createCoachTask(
-                      workspaceId,
-                      title,
-                      clientProfileId,
-                    );
-                    update((client) => ({
-                      ...client,
-                      coachTasks: client.coachTasks.map((t) =>
-                        t.id === localId ? { ...t, id: todo.id } : t,
-                      ),
-                    }));
-                  } catch {
-                    toast("To-do could not be saved.");
-                  }
-                })();
-              }}
-            >
-              Add to-do
-            </Button>
+            <DateField
+              label="Due (optional)"
+              value={todoDue}
+              onChange={setTodoDue}
+            />
+            <div className="cd-card-actions">
+              <Button
+                primary
+                disabled={!todoText.trim() || !workspaceId}
+                onClick={() => {
+                  if (!workspaceId) return;
+                  const title = todoText.trim();
+                  const localId = uid("task");
+                  update((client) => ({
+                    ...client,
+                    coachTasks: [
+                      ...client.coachTasks,
+                      {
+                        id: localId,
+                        title,
+                        complete: false,
+                        ...(todoDue ? { deadline: todoDue } : {}),
+                      },
+                    ],
+                  }));
+                  setTodoText("");
+                  setTodoDue("");
+                  void (async () => {
+                    try {
+                      const clientProfileId = await clientProfileIdFor(c.name);
+                      if (!clientProfileId) return;
+                      const todo = await createCoachTask(
+                        workspaceId,
+                        title,
+                        clientProfileId,
+                      );
+                      update((client) => ({
+                        ...client,
+                        coachTasks: client.coachTasks.map((t) =>
+                          t.id === localId ? { ...t, id: todo.id } : t,
+                        ),
+                      }));
+                    } catch {
+                      toast("To-do could not be saved.");
+                    }
+                  })();
+                }}
+              >
+                Add to-do
+              </Button>
+            </div>
             <div className="cd-nt-list">
               {c.coachTasks.map((t) => (
                 <div className="cd-nt-row" key={t.id}>
@@ -626,38 +656,40 @@ function ClientProfile({ client: c }: { client: CoachClient }) {
               onChange={(e) => setTaskText(e.target.value)}
             />
             <DateField label="Deadline" value={taskDue} onChange={setTaskDue} />
-            <Button
-              primary
-              disabled={!taskText.trim() || !taskDue || !workspaceId}
-              onClick={() => {
-                if (!workspaceId) return;
-                const title = taskText.trim();
-                const dueDate = taskDue;
-                void (async () => {
-                  try {
-                    const clientProfileId = await clientProfileIdFor(c.name);
-                    if (!clientProfileId) return;
-                    const created = await assignStaffClientTask(
-                      workspaceId,
-                      clientProfileId,
-                      { title, dueDate },
-                    );
-                    update((client) => ({
-                      ...client,
-                      clientTasks: [
-                        ...client.clientTasks,
-                        { id: created.id, title, dueDate, status: "open" },
-                      ],
-                    }));
-                    setTaskText("");
-                  } catch {
-                    toast("Task could not be assigned.");
-                  }
-                })();
-              }}
-            >
-              Assign task
-            </Button>
+            <div className="cd-card-actions">
+              <Button
+                primary
+                disabled={!taskText.trim() || !taskDue || !workspaceId}
+                onClick={() => {
+                  if (!workspaceId) return;
+                  const title = taskText.trim();
+                  const dueDate = taskDue;
+                  void (async () => {
+                    try {
+                      const clientProfileId = await clientProfileIdFor(c.name);
+                      if (!clientProfileId) return;
+                      const created = await assignStaffClientTask(
+                        workspaceId,
+                        clientProfileId,
+                        { title, dueDate },
+                      );
+                      update((client) => ({
+                        ...client,
+                        clientTasks: [
+                          ...client.clientTasks,
+                          { id: created.id, title, dueDate, status: "open" },
+                        ],
+                      }));
+                      setTaskText("");
+                    } catch {
+                      toast("Task could not be assigned.");
+                    }
+                  })();
+                }}
+              >
+                Assign task
+              </Button>
+            </div>
             <div className="cd-nt-list">
               {c.clientTasks.map((t) => {
                 const status =
@@ -681,7 +713,7 @@ function ClientProfile({ client: c }: { client: CoachClient }) {
         </div>
       )}
       {tab === "Media" && <ClientMediaPanel client={c} />}
-    </>
+    </div>
   );
   return (
     <>
@@ -694,14 +726,18 @@ function ClientProfile({ client: c }: { client: CoachClient }) {
       <Tabs
         label="Client profile"
         value={tab}
-        onValueChange={(value) =>
+        onValueChange={(value) => {
+          if (initialTab !== undefined) {
+            setLocalTab(value);
+            return;
+          }
           navigate({
             ...route,
             section: "clients",
             client: c.id,
             tab: value === "Overview" ? undefined : value,
-          })
-        }
+          });
+        }}
         className="cd-profile-tabs"
         items={[
           "Overview",
@@ -784,9 +820,23 @@ function AssignmentInline({
   onClose: () => void;
 }) {
   const { state, setState, toast, navigate, route } = useCoach();
+  const [confirmReplace, setConfirmReplace] = useState(false);
   const t = state.templates.find((t) => t.id === templateId);
   if (!t) return null;
   const configuration = templateSetup(t, t.defaultVariant);
+  const customized = clientSetupCustomized(client, state.templates);
+  const assign = () => {
+    setState((s) => assignTemplate(s, client.id, t, t.defaultVariant));
+    toast("Template assigned; client plans and history retained");
+    onClose();
+    navigate({
+      ...route,
+      section: "clients",
+      client: client.id,
+      plan: "setup",
+      tab: "Plans",
+    });
+  };
   return (
     <div className="cd-assignment-review">
       <h3>{t.name}</h3>
@@ -819,25 +869,23 @@ function AssignmentInline({
         <strong>Habits</strong>
         <span>{configuration.habits ? "Enabled" : "Not enabled"}</span>
       </div>
+      {customized && (
+        <p className="cd-assignment-warning" role="alert">
+          This replaces {client.name}’s customized setup. Plans and history
+          stay.
+        </p>
+      )}
       <div className="cd-dialog-actions">
         <Button onClick={onClose}>Cancel</Button>
-        <Button
-          primary
-          onClick={() => {
-            setState((s) => assignTemplate(s, client.id, t, t.defaultVariant));
-            toast("Template assigned; client plans and history retained");
-            onClose();
-            navigate({
-              ...route,
-              section: "clients",
-              client: client.id,
-              plan: "setup",
-              tab: "Plans",
-            });
-          }}
-        >
-          Assign & personalize
-        </Button>
+        {customized && !confirmReplace ? (
+          <Button primary onClick={() => setConfirmReplace(true)}>
+            Continue
+          </Button>
+        ) : (
+          <Button primary onClick={assign}>
+            {customized ? "Replace & assign" : "Assign & personalize"}
+          </Button>
+        )}
       </div>
     </div>
   );
@@ -853,15 +901,63 @@ export function ExtraDateDialog({
   existing?: import("./model").Extra;
   initialDate?: string;
 }) {
-  const { state, setState, toast } = useCoach();
+  const { state, setState, toast, workspaceId, clientProfileIdFor } =
+    useCoach();
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
   const [client, setClient] = useState(
     existing?.clientId ?? clientId ?? state.clients[0]?.id ?? "",
   );
   const [date, setDate] = useState(
     existing?.date ?? initialDate ?? addDays(TODAY, 1),
   );
-  const [type, setType] = useState(existing?.type ?? "Custom");
+  const [type, setType] = useState(existing?.type ?? "Full");
+  const [fieldOpts, setFieldOpts] = useState<{ fieldId: string; label: string; required: boolean }[]>([]);
+  const [fieldVersionId, setFieldVersionId] = useState("");
+  const [fieldIds, setFieldIds] = useState<string[]>([]);
   const [note, setNote] = useState(existing?.note ?? "");
+  // Custom: load the regular form's published fields once the athlete and
+  // workspace are known — the schedule-versions options carry them.
+  useEffect(() => {
+    if (type !== "Custom" || !client || !workspaceId) return;
+    let on = true;
+    const clientName = state.clients.find((c) => c.id === client)?.name;
+    if (!clientName) return;
+    void clientProfileIdFor(clientName).then(async (profileId) => {
+      if (!profileId) return;
+      const { apiFetch } = await import("../data/http");
+      // The checklist must come from the same form createExtra pins — the
+      // client's ACTIVE schedule-rule formId, not the alphabetically first
+      // option (two published forms would otherwise swap the field set).
+      const rules = await apiFetch<{
+        items: { status: string; formId: string }[];
+      }>(
+        `/workspaces/${workspaceId}/checkins/schedule-rules?clientProfileId=${encodeURIComponent(profileId)}`,
+      );
+      const activeFormIds = [
+        ...new Set(
+          rules.items.filter((r) => r.status === "ACTIVE").map((r) => r.formId),
+        ),
+      ];
+      const v = await apiFetch<{
+        options: {
+          formId: string;
+          formVersionId: string;
+          fields?: { fieldId: string; label: string; required: boolean }[];
+        }[];
+      }>(
+        `/workspaces/${workspaceId}/checkins/schedule-versions?clientProfileId=${encodeURIComponent(profileId)}`,
+      );
+      const scoped = v.options.find((o) => o.formId === activeFormIds[0]);
+      if (on && scoped?.fields) {
+        setFieldOpts(scoped.fields);
+        setFieldVersionId(scoped.formVersionId);
+      }
+    });
+    return () => {
+      on = false;
+    };
+  }, [type, client, workspaceId, state.clients, clientProfileIdFor]);
   const duplicate = state.extras.some(
     (e) => e.clientId === client && e.date === date && e.id !== existing?.id,
   );
@@ -890,9 +986,42 @@ export function ExtraDateDialog({
         <Select
           label="Requested update"
           value={type}
-          options={["Custom", "Full"]}
+          options={["Full", "Custom"]}
           onChange={(v) => setType(v as "Full" | "Custom")}
         />
+        {type === "Custom" ? (
+          <fieldset className="cd-extra-fields">
+            <legend>Fields the athlete fills</legend>
+            {fieldOpts.length === 0 ? (
+              <p className="app-lede cd-extra-type-note">
+                Loading the regular form&apos;s fields…
+              </p>
+            ) : (
+              fieldOpts.map((f) => (
+                <label key={f.fieldId} className="cd-field-check">
+                  <input
+                    type="checkbox"
+                    checked={fieldIds.includes(f.fieldId)}
+                    onChange={(e) =>
+                      setFieldIds((prev) =>
+                        e.target.checked
+                          ? [...prev, f.fieldId]
+                          : prev.filter((id) => id !== f.fieldId),
+                      )
+                    }
+                  />
+                  {f.label}
+                  {f.required ? <span className="cd-req">*</span> : null}
+                </label>
+              ))
+            )}
+          </fieldset>
+        ) : null}
+        <p className="app-lede cd-extra-type-note">
+          {type === "Custom"
+            ? "The athlete answers only the selected fields of the regular weekly form."
+            : "An additional date uses the client's regular weekly form."}
+        </p>
         <TextArea
           label="Note to athlete"
           className="cd-dialog-note"
@@ -907,34 +1036,76 @@ export function ExtraDateDialog({
           This athlete already has an additional request on this date.
         </p>
       )}
+      {saveError && (
+        <p role="alert" className="cd-error">
+          {saveError}
+        </p>
+      )}
       <div className="cd-dialog-actions">
         <Button onClick={onClose}>Cancel</Button>
         <Button
           primary
-          disabled={!client || !date || date < TODAY || duplicate}
-          onClick={() => {
-            const x = {
-              id: existing?.id ?? uid("extra"),
-              clientId: client,
-              date,
-              type,
-              note,
-            };
-            setState((s) => ({
-              ...s,
-              extras: existing
-                ? s.extras.map((e) => (e.id === existing.id ? x : e))
-                : [...s.extras, x],
-            }));
-            toast(
-              existing
-                ? "Additional date updated"
-                : "Additional check-in scheduled",
-            );
-            onClose();
+          disabled={
+            saving || !client || !date || date < TODAY || duplicate || (type === "Custom" && fieldIds.length === 0)
+          }
+          onClick={async () => {
+            setSaving(true);
+            setSaveError("");
+            try {
+              const x = {
+                id: existing?.id ?? uid("extra"),
+                clientId: client,
+                date,
+                type,
+                note,
+              };
+              const clientName = state.clients.find(
+                (c) => c.id === client,
+              )?.name;
+              const profileId =
+                workspaceId && clientName
+                  ? await clientProfileIdFor(clientName)
+                  : undefined;
+              if (workspaceId && profileId && !existing) {
+                const created = await createExtra({
+                  workspaceId,
+                  clientProfileId: profileId,
+                  date,
+                  type,
+                  note,
+                  fieldIds: type === "Custom" ? fieldIds : undefined,
+                  formVersionId: type === "Custom" ? fieldVersionId : undefined,
+                });
+                x.id = created.instanceId;
+              } else if (workspaceId && !profileId) {
+                throw new Error(
+                  "This athlete could not be resolved on the server",
+                );
+              }
+              setState((s) => ({
+                ...s,
+                extras: existing
+                  ? s.extras.map((e) => (e.id === existing.id ? x : e))
+                  : [...s.extras, x],
+              }));
+              toast(
+                existing
+                  ? "Additional date updated"
+                  : "Additional check-in scheduled",
+              );
+              onClose();
+            } catch (err) {
+              setSaveError(
+                err instanceof Error
+                  ? err.message
+                  : "The check-in could not be scheduled",
+              );
+            } finally {
+              setSaving(false);
+            }
           }}
         >
-          Save date
+          {saving ? "Saving…" : "Save date"}
         </Button>
       </div>
     </Dialog>

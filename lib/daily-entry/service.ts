@@ -1188,56 +1188,32 @@ export async function writeStaffTrackerNote(
     typeof input.parameterKey === "string" ? input.parameterKey.trim() : null;
 
   if (parameterKey === null) {
-    await db.$transaction(
-      async (tx) => {
-        const existing = await tx.trackerDayNote.findUnique({
-          where: {
-            clientProfileId_entryDate: {
-              clientProfileId: input.clientProfileId,
-              entryDate,
-            },
-          },
-          select: { id: true, body: true },
-        });
-        if (body === "") {
-          if (!existing) return;
-          await tx.trackerDayNote.delete({ where: { id: existing.id } });
-          await writeAuditEvent(tx, ctx, {
-            action: "DELETE",
-            resourceType: "tracker_day_note",
-            resourceId: existing.id,
-            subjectClientProfileId: input.clientProfileId,
-            meta: { changed: true, date: input.entryDate },
-          });
-          return;
-        }
-        if (existing && existing.body === body) return;
-        const row = existing
-          ? await tx.trackerDayNote.update({
-              where: { id: existing.id },
-              data: { body, authorMemberId: member.id },
-              select: { id: true },
-            })
-          : await tx.trackerDayNote.create({
-              data: {
-                workspaceId: input.workspaceId,
-                clientProfileId: input.clientProfileId,
-                entryDate,
-                body,
-                authorMemberId: member.id,
-              },
-              select: { id: true },
-            });
-        await writeAuditEvent(tx, ctx, {
-          action: existing ? "UPDATE" : "CREATE",
-          resourceType: "tracker_day_note",
-          resourceId: row.id,
-          subjectClientProfileId: input.clientProfileId,
-          meta: { changed: true, date: input.entryDate },
-        });
+    if (body === "") {
+      await db.trackerDayNote.deleteMany({
+        where: {
+          workspaceId: input.workspaceId,
+          clientProfileId: input.clientProfileId,
+          entryDate,
+        },
+      });
+      return { state: "ok" };
+    }
+    await db.trackerDayNote.upsert({
+      where: {
+        clientProfileId_entryDate: {
+          clientProfileId: input.clientProfileId,
+          entryDate,
+        },
       },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-    );
+      update: { body, authorMemberId: member.id },
+      create: {
+        workspaceId: input.workspaceId,
+        clientProfileId: input.clientProfileId,
+        entryDate,
+        body,
+        authorMemberId: member.id,
+      },
+    });
     return { state: "ok" };
   }
 
@@ -1252,58 +1228,35 @@ export async function writeStaffTrackerNote(
     throw new DailyEntryError("invalid_input");
   }
 
-  await db.$transaction(
-    async (tx) => {
-      const existing = await tx.trackerComment.findUnique({
-        where: {
-          clientProfileId_entryDate_parameterId: {
-            clientProfileId: input.clientProfileId,
-            entryDate,
-            parameterId: parameter.id,
-          },
-        },
-        select: { id: true, body: true },
-      });
-      if (body === "") {
-        if (!existing) return;
-        await tx.trackerComment.delete({ where: { id: existing.id } });
-        await writeAuditEvent(tx, ctx, {
-          action: "DELETE",
-          resourceType: "tracker_comment",
-          resourceId: existing.id,
-          subjectClientProfileId: input.clientProfileId,
-          meta: { changed: true, date: input.entryDate },
-        });
-        return;
-      }
-      if (existing && existing.body === body) return;
-      const row = existing
-        ? await tx.trackerComment.update({
-            where: { id: existing.id },
-            data: { body, authorMemberId: member.id },
-            select: { id: true },
-          })
-        : await tx.trackerComment.create({
-            data: {
-              workspaceId: input.workspaceId,
-              clientProfileId: input.clientProfileId,
-              entryDate,
-              parameterId: parameter.id,
-              body,
-              authorMemberId: member.id,
-            },
-            select: { id: true },
-          });
-      await writeAuditEvent(tx, ctx, {
-        action: existing ? "UPDATE" : "CREATE",
-        resourceType: "tracker_comment",
-        resourceId: row.id,
-        subjectClientProfileId: input.clientProfileId,
-        meta: { changed: true, date: input.entryDate },
-      });
+  if (body === "") {
+    await db.trackerComment.deleteMany({
+      where: {
+        workspaceId: input.workspaceId,
+        clientProfileId: input.clientProfileId,
+        entryDate,
+        parameterId: parameter.id,
+      },
+    });
+    return { state: "ok" };
+  }
+  await db.trackerComment.upsert({
+    where: {
+      clientProfileId_entryDate_parameterId: {
+        clientProfileId: input.clientProfileId,
+        entryDate,
+        parameterId: parameter.id,
+      },
     },
-    { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-  );
+    update: { body, authorMemberId: member.id },
+    create: {
+      workspaceId: input.workspaceId,
+      clientProfileId: input.clientProfileId,
+      entryDate,
+      parameterId: parameter.id,
+      body,
+      authorMemberId: member.id,
+    },
+  });
   return { state: "ok" };
 }
 
@@ -2054,6 +2007,106 @@ export async function readDailyEntryNumericSeries(
   const profile = await db.clientProfile.findFirst({
     where: { id: input.clientProfileId, workspaceId: workspace.workspaceId },
     select: { id: true, userId: true },
+  });
+  if (!profile)
+    throw new AccessDeniedError(
+      "client_outside_workspace",
+      "dailyTracking",
+      "read",
+    );
+  if (workspace.scope === "own" && profile.userId !== viewer.userId)
+    throw new AccessDeniedError("role_denied", "dailyTracking", "read");
+
+  const parameter = await db.parameterDefinition.findFirst({
+    where: { id: input.parameterId, workspaceId: workspace.workspaceId },
+    select: {
+      id: true,
+      key: true,
+      label: true,
+      unit: true,
+      kind: true,
+      dataClassification: true,
+    },
+  });
+  if (
+    !parameter ||
+    !SERIES_NUMERIC_KINDS.has(parameter.kind) ||
+    parameter.dataClassification !== "GENERAL_HEALTH"
+  )
+    throw new DailyEntryError("not_available");
+
+  try {
+    await checkRequiredConsent(db, input.clientProfileId, registry, false);
+  } catch (error) {
+    if (error instanceof DailyEntryError) return { state: "consent_missing" };
+    throw error;
+  }
+
+  const entries = await db.dailyEntry.findMany({
+    where: {
+      workspaceId: workspace.workspaceId,
+      clientProfileId: input.clientProfileId,
+      entryDate: {
+        gte: new Date(`${range.from}T00:00:00Z`),
+        lte: new Date(`${range.to}T00:00:00Z`),
+      },
+    },
+    orderBy: { entryDate: "asc" },
+    select: { entryDate: true, currentRevisionId: true },
+  });
+  const revisionIds = entries
+    .map((e) => e.currentRevisionId)
+    .filter((id): id is string => id !== null);
+  // One bounded batched lookup for the pointed revisions' values, never a
+  // per-row query (same discipline as the staff list read).
+  const values = revisionIds.length
+    ? await db.dailyEntryRevisionValue.findMany({
+        where: {
+          revisionId: { in: revisionIds },
+          workspaceId: workspace.workspaceId,
+          parameterId: input.parameterId,
+        },
+        select: {
+          revisionId: true,
+          kind: true,
+          valueNumeric: true,
+          valueRating: true,
+        },
+      })
+    : [];
+  const valueByRevision = new Map(values.map((v) => [v.revisionId, v]));
+  const points: DailyEntryNumericSeriesPoint[] = [];
+  for (const entry of entries) {
+    if (entry.currentRevisionId === null) continue;
+    const value = seriesPointValue(
+      valueByRevision.get(entry.currentRevisionId) ?? {
+        kind: "",
+        valueNumeric: null,
+        valueRating: null,
+      },
+    );
+    if (value === null) continue;
+    points.push({
+      date: entry.entryDate.toISOString().slice(0, 10),
+      value,
+    });
+  }
+
+  return {
+    state: "ready",
+    parameter: {
+      parameterId: parameter.id,
+      key: parameter.key,
+      label: parameter.label,
+      unit: parameter.unit,
+      kind: parameter.kind,
+    },
+    from: range.from,
+    to: range.to,
+    points,
+  };
+}
+
 // ── Tracker column groups read model (w2-t14) ─────────────────────────────
 
 /** One tracker column: a pinned template parameter projected for display.

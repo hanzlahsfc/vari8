@@ -933,7 +933,7 @@
       "route": "/coach",
       "clicks": [
         "Check-ins",
-        "EA Emma Anders Recurring · Full Awaiting feedback",
+        "EA Emma Anders Recurring \u00b7 Full Awaiting feedback",
         "Open review"
       ],
       "rowsTotal": 28,
@@ -1002,6 +1002,7 @@
         "Clients",
         "EC Ethan Cole Lifestyle",
         "Edit plans",
+        "Habits",
         "Edit habits"
       ],
       "rowsTotal": 13,
@@ -1226,7 +1227,13 @@
       "surfaceName": "Nutrition plan, food database, client plan preview",
       "screen": "Meal plan editor",
       "route": "/coach",
-      "clicks": ["Clients", "CP Chloe Park Lifestyle", "Plans", "Edit plan"],
+      "clicks": [
+        "Clients",
+        "CP Chloe Park Lifestyle",
+        "Plans",
+        "Edit plans",
+        "Edit plan"
+      ],
       "rowsTotal": 29,
       "rowsMatched": 3,
       "matchedRows": [
@@ -1309,6 +1316,7 @@
         "Clients",
         "CP Chloe Park Lifestyle",
         "Edit plans",
+        "Training",
         "Set up plan",
         "Add session",
         "Add exercise",
@@ -1788,6 +1796,7 @@
         "Clients",
         "EA Emma Anders Lifestyle",
         "Edit plans",
+        "Supplements",
         "Set up plan"
       ]
     },
@@ -1799,6 +1808,7 @@
         "Clients",
         "EA Emma Anders Lifestyle",
         "Edit plans",
+        "Activity targets",
         "Set targets"
       ]
     }

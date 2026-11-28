@@ -97,7 +97,7 @@ export function habitAdherence(
   };
 }
 
-/** Mon–Sun dates where the habit is expected this week. */
+/** Mon-Sun dates where the habit is expected this week. */
 export function habitExpectedDates(
   f: HabitFrequency,
   weekStart: string,

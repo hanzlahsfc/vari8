@@ -4,35 +4,35 @@ import { ApiError, defineApiV1Route } from "@/lib/api/v1";
 import {
   createCoachTaskFromRoute,
   readCoachTasks,
-  readCoachTaskFromRoute,
   type CoachTaskSafeResult,
 } from "@/lib/coach-tasks/boundary";
 
 /**
- * GET  /api/v1/workspaces/:workspaceId/coach-tasks?clientProfileId=
- * POST /api/v1/workspaces/:workspaceId/coach-tasks
+ * /api/v1/workspaces/:workspaceId/coach-tasks — staff to-dos (D26:
+ * private coach tasks, their own entity, never ClientTask).
  *
- * W2-A4 coach to-do rows over CoachTask: staff to-dos (D26), never
- * ClientTask rows. GET without the query param reads the workspace-level
- * list; with it, that client's to-dos. POST creates either kind with a
- * server-assigned id.
+ * GET    — list every live to-do in the workspace, or one client's with
+ *          ?clientProfileId= (null client = workspace-level to-do).
+ * POST   — create { clientProfileId?, title }.
  *
- * The response keeps the { coachTasks } / { coachTask } envelopes the
- * canvas adapter reads. tasks.manage keeps client callers denied at the
- * gate: owner + coach at workspace scope, client deny.
+ * Capability `tasks.manage`: owner + coach at workspace scope, client
+ * deny — a client request fails 403 before any lookup (PR-M3
+ * acceptance).
  */
 
 export const dynamic = "force-dynamic";
 
-const paramsSchema = z.object({ workspaceId: z.string().min(1) });
+const paramsSchema = z.object({
+  workspaceId: z.string().min(1),
+});
 
-const querySchema = z.object({
+const listQuerySchema = z.object({
   clientProfileId: z.string().min(1).optional(),
 });
 
-const bodySchema = z.object({
-  title: z.string().min(1).max(120),
-  clientProfileId: z.string().min(1).max(128).nullable().optional(),
+const createBodySchema = z.object({
+  clientProfileId: z.string().min(1).optional(),
+  title: z.unknown(),
 });
 
 async function readJson(request: Request): Promise<unknown> {
@@ -43,13 +43,12 @@ async function readJson(request: Request): Promise<unknown> {
   }
 }
 
-// The workspace API never answers 404 for a missing or deleted row;
-// not_available collapses to 403 the same way daily-entries/_result.ts
-// maps it, so the error vocabulary stays uniform across routes.
+// The route helper wraps the handler's return in Response.json — handlers
+// return data and map a closed failure to a thrown ApiError.
 function unwrap<T>(result: CoachTaskSafeResult<T>): T {
   if (result.ok) return result.value;
   const status =
-    result.code === "denied" || result.code === "not_available"
+    result.code === "denied"
       ? 403
       : result.code === "invalid_input"
         ? 400
@@ -60,71 +59,37 @@ function unwrap<T>(result: CoachTaskSafeResult<T>): T {
   throw new ApiError(status, code);
 }
 
-function caller(ctx: {
-  viewer: { userId: string };
-  workspace: { workspaceId: string; scope: "workspace" | "own" };
-}) {
-  return {
-    userId: ctx.viewer.userId,
-    workspaceId: ctx.workspace.workspaceId,
-    scope: ctx.workspace.scope,
-  };
-}
-
-// The canvas envelope pins the seven-field task view; the service view
-// carries bookkeeping fields (complete, createdAt, updatedAt) the adapter
-// contract does not expose.
-function strictView(view: {
-  id: string;
-  clientProfileId: string | null;
-  title: string;
-  completedAt: Date | string | null;
-  completedByMemberId: string | null;
-  createdByMemberId: string;
-  revision: number;
-}) {
-  return {
-    id: view.id,
-    clientProfileId: view.clientProfileId,
-    title: view.title,
-    completedAt: view.completedAt,
-    completedByMemberId: view.completedByMemberId,
-    createdByMemberId: view.createdByMemberId,
-    revision: view.revision,
-  };
-}
-
 export const GET = defineApiV1Route({
   capability: "tasks.manage",
   params: paramsSchema,
-  query: querySchema,
-  handler: async (ctx) => {
-    const listed = unwrap(
-      await readCoachTasks(caller(ctx), {
-        // No query: the workspace-level list the canvas reads is
-        // clientProfileId-null rows only; a query filters to that client.
-        clientProfileId: ctx.query?.clientProfileId ?? null,
-        workspaceOnly: ctx.query?.clientProfileId == null,
-      }),
-    );
-    return { coachTasks: listed.tasks.map(strictView) };
-  },
+  query: listQuerySchema,
+  handler: async (ctx) =>
+    unwrap(
+      await readCoachTasks(
+        {
+          userId: ctx.viewer.userId,
+          workspaceId: ctx.workspace.workspaceId,
+          scope: ctx.workspace.scope,
+        },
+        { clientProfileId: ctx.query?.clientProfileId ?? null },
+      ),
+    ),
 });
 
 export const POST = defineApiV1Route({
   capability: "tasks.manage",
   params: paramsSchema,
   handler: async (ctx) => {
-    const body = bodySchema.parse(await readJson(ctx.request));
-    const created = unwrap(
-      await createCoachTaskFromRoute(caller(ctx), {
-        clientProfileId: body.clientProfileId ?? null,
-        title: body.title,
-      }),
+    const body = createBodySchema.parse(await readJson(ctx.request));
+    return unwrap(
+      await createCoachTaskFromRoute(
+        {
+          userId: ctx.viewer.userId,
+          workspaceId: ctx.workspace.workspaceId,
+          scope: ctx.workspace.scope,
+        },
+        body,
+      ),
     );
-    const view = unwrap(
-      await readCoachTaskFromRoute(caller(ctx), { taskId: created.id }),
-    );
-    return { coachTask: strictView(view) };
   },
 });

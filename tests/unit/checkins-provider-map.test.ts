@@ -172,6 +172,8 @@ describe("check-in board read (PR-W6)", () => {
         startDate: "2026-10-01",
         endDate: null,
         status: "ACTIVE",
+        localTimeMinutes: 480,
+        timezone: "Europe/Vienna",
       },
     ],
   };
@@ -354,5 +356,582 @@ describe("check-in board read (PR-W6)", () => {
       "sub-new",
       "sub-failed",
     ]);
+  });
+});
+
+describe("createExtra — additional-date write (P588)", () => {
+  const base = "/workspaces/ws-1/checkins";
+  const input = {
+    workspaceId: "ws-1",
+    clientProfileId: "cp-1",
+    date: "2026-11-04",
+    type: "Full" as const,
+    note: "knee check",
+  };
+  const rules = {
+    items: [{ formId: "form-weekly", status: "ACTIVE" }],
+  };
+  const versions = {
+    options: [
+      {
+        position: 0,
+        formName: "Renamed whatever",
+        versionSeq: 2,
+        formId: "form-weekly",
+        formVersionId: "fv-wk-2",
+      },
+      {
+        position: 1,
+        formName: "Custom update",
+        versionSeq: 9,
+        formId: "form-custom",
+        formVersionId: "fv-cu-9",
+      },
+    ],
+  };
+
+  beforeEach(() => vi.mocked(apiFetch).mockReset());
+
+  it("uses the ACTIVE rule's exact formId, not a name match", async () => {
+    vi.mocked(apiFetch)
+      .mockResolvedValueOnce(rules)
+      .mockResolvedValueOnce(versions)
+      .mockResolvedValueOnce({ status: "scheduled", instanceId: "inst-1" });
+    const { createExtra } =
+      await import("../../components/canvas/data/checkins");
+    const out = await createExtra(input);
+    expect(out).toEqual({ instanceId: "inst-1" });
+    const [url, opts] = vi.mocked(apiFetch).mock.calls[2];
+    expect(url).toBe(`${base}/instances`);
+    expect(opts?.body).toMatchObject({
+      clientProfileId: "cp-1",
+      formId: "form-weekly",
+      formVersionId: "fv-wk-2",
+      dueTz: "Europe/Vienna",
+      coachNote: "knee check",
+    });
+  });
+
+  it("refuses Custom without a field selection — zero POSTs", async () => {
+    const { createExtra } =
+      await import("../../components/canvas/data/checkins");
+    await expect(createExtra({ ...input, type: "Custom" })).rejects.toThrow(
+      /require at least one selected field/,
+    );
+    expect(vi.mocked(apiFetch)).not.toHaveBeenCalled();
+  });
+
+  it("Custom carries fieldSelection on the create body", async () => {
+    vi.mocked(apiFetch)
+      .mockResolvedValueOnce(rules)
+      .mockResolvedValueOnce(versions)
+      .mockResolvedValueOnce({ instanceId: "inst-custom" });
+    const { createExtra } =
+      await import("../../components/canvas/data/checkins");
+    await createExtra({
+      ...input,
+      type: "Custom",
+      fieldIds: ["f1", "f2"],
+      formVersionId: "fv-wk-2",
+    });
+    const [, opts] = vi.mocked(apiFetch).mock.calls.at(-1)!;
+    expect(
+      (opts as { body: { fieldSelection?: string[] } }).body.fieldSelection,
+    ).toEqual(["f1", "f2"]);
+  });
+
+  it("refuses with no ACTIVE schedule — zero POSTs", async () => {
+    vi.mocked(apiFetch).mockResolvedValueOnce({ items: [] });
+    const { createExtra } =
+      await import("../../components/canvas/data/checkins");
+    await expect(createExtra(input)).rejects.toThrow(
+      /No active check-in schedule/,
+    );
+    expect(vi.mocked(apiFetch)).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses when multiple ACTIVE forms are ambiguous — zero POSTs", async () => {
+    vi.mocked(apiFetch).mockResolvedValueOnce({
+      items: [
+        { formId: "form-weekly", status: "ACTIVE" },
+        { formId: "form-other", status: "ACTIVE" },
+      ],
+    });
+    const { createExtra } =
+      await import("../../components/canvas/data/checkins");
+    await expect(createExtra(input)).rejects.toThrow(/ambiguous/);
+    expect(vi.mocked(apiFetch)).toHaveBeenCalledTimes(1);
+  });
+
+  it("picks the selected form's LATEST version only", async () => {
+    vi.mocked(apiFetch)
+      .mockResolvedValueOnce(rules)
+      .mockResolvedValueOnce({
+        options: [
+          {
+            position: 0,
+            formName: "Weekly check-in",
+            versionSeq: 1,
+            formId: "form-weekly",
+            formVersionId: "fv-wk-1",
+          },
+          {
+            position: 1,
+            formName: "Weekly check-in",
+            versionSeq: 4,
+            formId: "form-weekly",
+            formVersionId: "fv-wk-4",
+          },
+        ],
+      })
+      .mockResolvedValueOnce({ status: "scheduled", instanceId: "inst-2" });
+    const { createExtra } =
+      await import("../../components/canvas/data/checkins");
+    await createExtra(input);
+    expect(vi.mocked(apiFetch).mock.calls[2][1]?.body).toMatchObject({
+      formVersionId: "fv-wk-4",
+    });
+  });
+});
+
+describe("saveRecurringDays — existing-schedule edits (P593)", () => {
+  const input = {
+    workspaceId: "ws-1",
+    clientProfileId: "cp-1",
+    weekday: 1,
+    add: true,
+  };
+  const rules = {
+    items: [
+      {
+        ruleId: "r-tue",
+        formId: "form-weekly",
+        weekday: "TUESDAY",
+        startDate: "2026-10-01",
+        endDate: null,
+        status: "ACTIVE",
+        localTimeMinutes: 480,
+        timezone: "Europe/Vienna",
+      },
+      {
+        ruleId: "r-wed",
+        formId: "form-weekly",
+        weekday: "WEDNESDAY",
+        startDate: "2026-10-01",
+        endDate: null,
+        status: "PAUSED",
+      },
+    ],
+  };
+
+  beforeEach(() => vi.mocked(apiFetch).mockReset());
+
+  it("creates a new weekday rule from the established formId then generates", async () => {
+    vi.mocked(apiFetch)
+      .mockResolvedValueOnce(rules)
+      .mockResolvedValueOnce({ ruleId: "r-new" })
+      .mockResolvedValueOnce({});
+    const { saveRecurringDays } =
+      await import("../../components/canvas/data/checkins");
+    await saveRecurringDays({ ...input, weekday: 2 });
+    const [u1, o1] = vi.mocked(apiFetch).mock.calls[1];
+    expect(u1).toBe("/workspaces/ws-1/checkins/schedule-rules");
+    expect(o1?.body).toMatchObject({
+      formId: "form-weekly",
+      weekday: "WEDNESDAY",
+      timezone: "Europe/Vienna",
+      replacesRuleId: "r-wed",
+    });
+    expect(vi.mocked(apiFetch).mock.calls[2][0]).toContain("r-new/generate");
+  });
+
+  it("ends an ACTIVE rule when the weekday is removed", async () => {
+    vi.mocked(apiFetch)
+      .mockResolvedValueOnce(rules)
+      .mockResolvedValueOnce({ status: "ended" });
+    const { saveRecurringDays } =
+      await import("../../components/canvas/data/checkins");
+    const out = await saveRecurringDays({ ...input, weekday: 1, add: false });
+    expect(out.ruleId).toBe("r-tue");
+    expect(vi.mocked(apiFetch).mock.calls[1][0]).toContain("r-tue/status");
+  });
+
+  it("refuses with no rules — first-create is not implemented", async () => {
+    vi.mocked(apiFetch).mockResolvedValueOnce({ items: [] });
+    const { saveRecurringDays } =
+      await import("../../components/canvas/data/checkins");
+    await expect(saveRecurringDays(input)).rejects.toThrow(
+      "SELECT_FORM_REQUIRED",
+    );
+    expect(vi.mocked(apiFetch)).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses when rules span multiple forms — zero writes", async () => {
+    vi.mocked(apiFetch).mockResolvedValueOnce({
+      items: [
+        ...rules.items,
+        { ...rules.items[0], ruleId: "r-other", formId: "form-other" },
+      ],
+    });
+    const { saveRecurringDays } =
+      await import("../../components/canvas/data/checkins");
+    await expect(saveRecurringDays(input)).rejects.toThrow(
+      "SELECT_FORM_AMBIGUOUS",
+    );
+    expect(vi.mocked(apiFetch)).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("saveRecurringDays — form-picker contract (P595)", () => {
+  const base = {
+    workspaceId: "ws-1",
+    clientProfileId: "cp-1",
+    weekday: 1,
+    add: true,
+  };
+  const active = {
+    ruleId: "r-tue",
+    formId: "form-weekly",
+    weekday: "TUESDAY",
+    startDate: "2026-10-01",
+    endDate: null,
+    status: "ACTIVE",
+    localTimeMinutes: 540,
+    timezone: "Europe/Vienna",
+  };
+  beforeEach(() => vi.mocked(apiFetch).mockReset());
+
+  it("first-create (no ACTIVE rules) requires an explicit formId", async () => {
+    vi.mocked(apiFetch).mockResolvedValueOnce({ items: [] });
+    const { saveRecurringDays } =
+      await import("../../components/canvas/data/checkins");
+    await expect(saveRecurringDays(base)).rejects.toThrow(
+      "SELECT_FORM_REQUIRED",
+    );
+  });
+
+  it("an explicit formId resolves first-create and preserves the stored time", async () => {
+    vi.mocked(apiFetch)
+      .mockResolvedValueOnce({
+        items: [
+          {
+            ruleId: "r-paused",
+            formId: "form-weekly",
+            weekday: "MONDAY",
+            startDate: "2026-10-01",
+            endDate: null,
+            status: "PAUSED",
+            localTimeMinutes: 540,
+            timezone: "Europe/Vienna",
+          },
+        ],
+      })
+      .mockResolvedValueOnce({ ruleId: "r-new" })
+      .mockResolvedValueOnce({});
+    const { saveRecurringDays } =
+      await import("../../components/canvas/data/checkins");
+    await saveRecurringDays({ ...base, formId: "form-weekly" });
+    expect(vi.mocked(apiFetch).mock.calls[1][1]?.body).toMatchObject({
+      formId: "form-weekly",
+      localTimeMinutes: 540,
+      timezone: "Europe/Vienna",
+    });
+  });
+
+  it("first-create refuses without an explicit local time and timezone", async () => {
+    vi.mocked(apiFetch).mockResolvedValueOnce({ items: [] });
+    const { saveRecurringDays } =
+      await import("../../components/canvas/data/checkins");
+    await expect(
+      saveRecurringDays({ ...base, formId: "form-weekly" }),
+    ).rejects.toThrow("SCHEDULE_TIME_REQUIRED");
+    // Rules were read, but a create POST must never use an invisible default.
+    expect(vi.mocked(apiFetch)).toHaveBeenCalledTimes(1);
+  });
+
+  it("one ACTIVE form is used for edits without a picker", async () => {
+    vi.mocked(apiFetch)
+      .mockResolvedValueOnce({ items: [active] })
+      .mockResolvedValueOnce({ status: "ended" });
+    const { saveRecurringDays } =
+      await import("../../components/canvas/data/checkins");
+    await saveRecurringDays({ ...base, add: false });
+    expect(vi.mocked(apiFetch).mock.calls[1][0]).toContain("r-tue/status");
+  });
+
+  it("multiple ACTIVE forms refuse without an explicit choice", async () => {
+    vi.mocked(apiFetch).mockResolvedValueOnce({
+      items: [active, { ...active, ruleId: "r-other", formId: "form-other" }],
+    });
+    const { saveRecurringDays } =
+      await import("../../components/canvas/data/checkins");
+    await expect(saveRecurringDays(base)).rejects.toThrow(
+      "SELECT_FORM_AMBIGUOUS",
+    );
+    expect(vi.mocked(apiFetch)).toHaveBeenCalledTimes(1);
+  });
+
+  it("a formId body carries no version pin — generation resolves latest", async () => {
+    vi.mocked(apiFetch)
+      .mockResolvedValueOnce({ items: [active] })
+      .mockResolvedValueOnce({ ruleId: "r-new" })
+      .mockResolvedValueOnce({});
+    const { saveRecurringDays } =
+      await import("../../components/canvas/data/checkins");
+    await saveRecurringDays({ ...base, weekday: 2 });
+    const body = vi.mocked(apiFetch).mock.calls[1][1]?.body as Record<
+      string,
+      unknown
+    >;
+    expect(body.formId).toBe("form-weekly");
+    expect(body).not.toHaveProperty("formVersionId");
+    expect(vi.mocked(apiFetch).mock.calls[2][0]).toContain("r-new/generate");
+  });
+});
+
+describe("saveRecurringDays — partial failure + recovery (P597)", () => {
+  const base = { workspaceId: "ws-1", clientProfileId: "cp-1", add: true };
+  const active = {
+    ruleId: "r-mon",
+    formId: "form-weekly",
+    weekday: "MONDAY",
+    startDate: "2026-10-01",
+    endDate: null,
+    status: "ACTIVE",
+    localTimeMinutes: 540,
+    timezone: "Europe/Vienna",
+  };
+  beforeEach(() => vi.mocked(apiFetch).mockReset());
+
+  it("create succeeds but generate fails → ungenerated, no rule duplicate", async () => {
+    vi.mocked(apiFetch)
+      .mockResolvedValueOnce({ items: [active] })
+      .mockResolvedValueOnce({ ruleId: "r-new" })
+      .mockRejectedValueOnce(new Error("boom"));
+    const { saveRecurringDays } =
+      await import("../../components/canvas/data/checkins");
+    const res = await saveRecurringDays({ ...base, weekday: 2 });
+    expect(res).toEqual({ ruleId: "r-new", status: "ungenerated" });
+    // retry via the dedicated helper — only a generate POST, no new rule
+    vi.mocked(apiFetch).mockResolvedValueOnce({});
+    const { retryGenerateRule } =
+      await import("../../components/canvas/data/checkins");
+    await retryGenerateRule({
+      workspaceId: "ws-1",
+      clientProfileId: "cp-1",
+      ruleId: "r-new",
+    });
+    const [url, opts] = vi.mocked(apiFetch).mock.calls[3];
+    expect(url).toBe("/workspaces/ws-1/checkins/schedule-rules/r-new/generate");
+    expect(opts?.body).toEqual({ clientProfileId: "cp-1" });
+  });
+
+  it("a second toggle failing does not undo a completed first", async () => {
+    // first toggle: add Wednesday — all three calls succeed
+    vi.mocked(apiFetch)
+      .mockResolvedValueOnce({ items: [active] })
+      .mockResolvedValueOnce({ ruleId: "r-wed" })
+      .mockResolvedValueOnce({});
+    const { saveRecurringDays } =
+      await import("../../components/canvas/data/checkins");
+    await saveRecurringDays({ ...base, weekday: 2 });
+    expect(vi.mocked(apiFetch).mock.calls.length).toBe(3);
+    // second toggle on a different weekday: its OWN calls, independent
+    vi.mocked(apiFetch)
+      .mockResolvedValueOnce({
+        items: [active, { ...active, ruleId: "r-wed", weekday: "WEDNESDAY" }],
+      })
+      .mockRejectedValueOnce(new Error("net"));
+    await expect(saveRecurringDays({ ...base, weekday: 3 })).rejects.toThrow();
+    // the failure was in ITS rules fetch — r-wed's work stays
+    expect(vi.mocked(apiFetch).mock.calls.length).toBe(5);
+  });
+
+  it("removal targets only the selected form's rule — other forms untouched", async () => {
+    vi.mocked(apiFetch)
+      .mockResolvedValueOnce({
+        items: [
+          active,
+          {
+            ...active,
+            ruleId: "r-other",
+            formId: "form-other",
+            status: "ACTIVE",
+          },
+        ],
+      })
+      .mockResolvedValueOnce({ status: "ended" });
+    const { saveRecurringDays } =
+      await import("../../components/canvas/data/checkins");
+    await saveRecurringDays({
+      ...base,
+      weekday: 0,
+      add: false,
+      formId: "form-weekly",
+    });
+    expect(vi.mocked(apiFetch).mock.calls[1][0]).toContain("r-mon/status");
+  });
+});
+
+describe("reloadRecurring — form-scoped pressed state (P598)", () => {
+  const mon = {
+    ruleId: "r-mon-a",
+    formId: "form-weekly",
+    weekday: "MONDAY",
+    startDate: "2026-10-01",
+    endDate: null,
+    status: "ACTIVE",
+  };
+  const wedOther = {
+    ruleId: "r-wed-b",
+    formId: "form-other",
+    weekday: "WEDNESDAY",
+    startDate: "2026-10-01",
+    endDate: null,
+    status: "ACTIVE",
+  };
+  beforeEach(() => vi.mocked(apiFetch).mockReset());
+
+  it("scopes weekdays to the selected form — overlapping rules stay distinct", async () => {
+    vi.mocked(apiFetch).mockResolvedValueOnce({
+      items: [mon, wedOther],
+    });
+    const { reloadRecurring } =
+      await import("../../components/canvas/data/checkins");
+    const res = await reloadRecurring("ws-1", "cp-1", {
+      formId: "form-weekly",
+    });
+    expect(res.weekdays).toEqual([0]); // MONDAY only — form-other's Wed excluded
+  });
+
+  it("the union remains when no form is selected", async () => {
+    vi.mocked(apiFetch).mockResolvedValueOnce({
+      items: [mon, wedOther],
+    });
+    const { reloadRecurring } =
+      await import("../../components/canvas/data/checkins");
+    const res = await reloadRecurring("ws-1", "cp-1");
+    expect(res.weekdays.sort()).toEqual([0, 2]);
+  });
+
+  it("a single ACTIVE form is scoped without an explicit pick", async () => {
+    vi.mocked(apiFetch).mockResolvedValueOnce({ items: [mon] });
+    const { reloadRecurring } =
+      await import("../../components/canvas/data/checkins");
+    const res = await reloadRecurring("ws-1", "cp-1");
+    expect(res.weekdays).toEqual([0]);
+  });
+});
+
+describe("createExtra — Custom version binding (P611)", () => {
+  const input = {
+    workspaceId: "ws-1",
+    clientProfileId: "cp-1",
+    date: "2026-10-20",
+    type: "Custom" as const,
+    note: "subset",
+  };
+  const rules = {
+    items: [{ status: "ACTIVE", formId: "form-weekly" }],
+  };
+  const weeklyV1 = {
+    formId: "form-weekly",
+    formVersionId: "fv-wk-1",
+    versionSeq: 1,
+  };
+  const weeklyV2 = {
+    formId: "form-weekly",
+    formVersionId: "fv-wk-2",
+    versionSeq: 2,
+  };
+  beforeEach(() => vi.mocked(apiFetch).mockReset());
+
+  it("pins the loaded version — a later publish does NOT silently rebind", async () => {
+    // checklist loaded v1; a v2 publish arrives before Save — v1 is still
+    // eligible (present in options) → the create carries fv-wk-1, never v2.
+    vi.mocked(apiFetch)
+      .mockResolvedValueOnce(rules)
+      .mockResolvedValueOnce({ options: [weeklyV1, weeklyV2] })
+      .mockResolvedValueOnce({ instanceId: "inst-pinned" });
+    const { createExtra } =
+      await import("../../components/canvas/data/checkins");
+    await createExtra({
+      ...input,
+      fieldIds: ["f1"],
+      formVersionId: "fv-wk-1",
+    });
+    const [, opts] = vi.mocked(apiFetch).mock.calls.at(-1)!;
+    expect(
+      (opts as { body: { formVersionId?: string } }).body.formVersionId,
+    ).toBe("fv-wk-1");
+  });
+
+  it("refuses a version that is no longer a published option — never substitutes latest", async () => {
+    // the checklist's version vanished from options (unpublished/replaced) →
+    // refuse visibly rather than silently re-pin the latest.
+    vi.mocked(apiFetch)
+      .mockResolvedValueOnce(rules)
+      .mockResolvedValueOnce({ options: [weeklyV2] });
+    const { createExtra } =
+      await import("../../components/canvas/data/checkins");
+    await expect(
+      createExtra({ ...input, fieldIds: ["f1"], formVersionId: "fv-wk-gone" }),
+    ).rejects.toThrow(/no longer available/);
+    // rules + options fetched, no create POST
+    expect(vi.mocked(apiFetch)).toHaveBeenCalledTimes(2);
+  });
+
+  it("a version from another form refuses — the option must belong to the resolved form", async () => {
+    vi.mocked(apiFetch)
+      .mockResolvedValueOnce(rules)
+      .mockResolvedValueOnce({
+        options: [
+          weeklyV1,
+          { formId: "form-custom", formVersionId: "fv-other" },
+        ],
+      });
+    const { createExtra } =
+      await import("../../components/canvas/data/checkins");
+    await expect(
+      createExtra({ ...input, fieldIds: ["f1"], formVersionId: "fv-other" }),
+    ).rejects.toThrow(/no longer available/);
+  });
+
+  it("Custom without a pinned version refuses before create", async () => {
+    vi.mocked(apiFetch)
+      .mockResolvedValueOnce(rules)
+      .mockResolvedValueOnce({ options: [weeklyV1] });
+    const { createExtra } =
+      await import("../../components/canvas/data/checkins");
+    await expect(createExtra({ ...input, fieldIds: ["f1"] })).rejects.toThrow(
+      /pin|version/,
+    );
+  });
+});
+
+describe("sendOwnMessage — client composer (P620)", () => {
+  beforeEach(() => vi.mocked(apiFetch).mockReset());
+
+  it("carries the caller's clientRequestId — retries stay idempotent", async () => {
+    vi.mocked(apiFetch).mockResolvedValueOnce({ message: { id: "m1" } });
+    const { sendOwnMessage } =
+      await import("../../components/canvas/data/messages");
+    await sendOwnMessage("ws-1", "hello", undefined, "req-abc");
+    const [url, opts] = vi.mocked(apiFetch).mock.calls.at(-1)!;
+    expect(url).toBe("/workspaces/ws-1/messages");
+    expect(
+      (opts as { body: { clientRequestId?: string } }).body.clientRequestId,
+    ).toBe("req-abc");
+  });
+
+  it("omits clientRequestId when not supplied — fresh sends get fresh ids", async () => {
+    vi.mocked(apiFetch).mockResolvedValueOnce({ message: { id: "m2" } });
+    const { sendOwnMessage } =
+      await import("../../components/canvas/data/messages");
+    await sendOwnMessage("ws-1", "hi");
+    const [, opts] = vi.mocked(apiFetch).mock.calls.at(-1)!;
+    expect(
+      (opts as { body: { clientRequestId?: string } }).body.clientRequestId,
+    ).toBeUndefined();
   });
 });

@@ -28,6 +28,8 @@ type TrainingData = {
   activityTargets?: Record<string, ClientPlans["activityTargets"]>;
   /** Client-logged training sessions (the client app's logbook). */
   trainingLogs?: CoachState["trainingLogs"];
+  /** Coach notes pinned to timeline weeks. */
+  trainingNotes?: CoachState["trainingNotes"];
   /** One-shot demo seeds, kept so the Amara example is adopted exactly once. */
   demoSeeds?: CoachState["demoSeeds"];
 };
@@ -47,6 +49,7 @@ export const trainingSlice: CoachSlice = {
       ),
     ),
     trainingLogs: state.trainingLogs,
+    trainingNotes: state.trainingNotes,
     demoSeeds: state.demoSeeds,
   }),
   merge: (slice, state) => {
@@ -55,6 +58,7 @@ export const trainingSlice: CoachSlice = {
     const data = slice as Partial<TrainingData>;
     if (data.exerciseLibrary) state.exerciseLibrary = data.exerciseLibrary;
     if (data.trainingLogs) state.trainingLogs = data.trainingLogs;
+    if (data.trainingNotes) state.trainingNotes = data.trainingNotes;
     if (data.demoSeeds) state.demoSeeds = data.demoSeeds;
     if (data.training && typeof data.training === "object")
       for (const client of state.clients) {

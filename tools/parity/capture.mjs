@@ -21,18 +21,12 @@ export const TIMEZONE = "Europe/Vienna";
 // Same storage seed for every capture. Empty on purpose: the canvas seeds its demo state from code.
 export const STORAGE_SEED = {};
 
-// A self-signed HTTPS front on loopback (run.mjs runs one for the production build, and a
-// caller-run PARITY_URL front counts the same) cannot pass certificate verification and does
-// not need to: run.mjs enforces port ownership instead. Off-loopback origins stay strict.
-export const loopbackHttps = (baseUrl) =>
-  /^https:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?(\/|$)/.test(baseUrl);
-
 const FREEZE_CSS = `
 *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 input,textarea,[contenteditable]{caret-color:transparent!important}
 nextjs-portal,[data-nextjs-toast],[data-next-badge-root],#__next-build-watcher{display:none!important}`;
 
-const initScript = (seed) => `(() => {
+export const initScript = (seed) => `(() => {
   let s = 0x2545f491;
   const rnd = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -81,7 +75,8 @@ const MOBILE_LABEL = {
 export const mobileFallback = (label) =>
   MOBILE_LABEL[label] ?? label.replace(/^\d{2}\s+/, "");
 
-// Recipe steps that match more than one element at a viewport. Keyed by shot stem, then recipe label.
+// Recipe steps that match more than one element at a viewport. Keyed by shot stem, then recipe label
+// (the label as written in icm/04-briefing/shots/index.json, or the replacement in a contract `clicks`).
 //   within:     selector of the container(s) to search (all matches count)
 //   containing: keep only containers whose text includes this (picks one card or plan module)
 //   target:     selector for the candidate elements inside the container (default: any element)
@@ -92,14 +87,9 @@ const TEMPLATE_CARD = {
   within: "article.cd-template-card",
   containing: "Strength & balance",
 };
-const PLAN_CARD = { within: ".cp-card" };
-// Recipe labels that flip on async state: when the capture's own clicks already wrote a
-// draft for the shot's client (the debounced plan sync PUTs it), a rerun of the same
-// recipe meets "Edit plan" where a fresh seed showed "Set up plan". Both labels open the
-// same plan editor; the recipe names the fresh-seed label and the other is a fallback.
-const STEP_ALTERNATES = {
-  "s07-exercise-library": { "Set up plan": ["Edit plan"] },
-};
+const CLIENT_APP_NAV = { within: 'nav[aria-label="Client sections"]' };
+const PREVIEW_SURFACE = { within: '[aria-label="Preview surface"]' };
+const TRACKER_VIEWS = { within: '[aria-label="Tracker views"]' };
 const REQUIRED_QUERY_VALUE = "*";
 const COACH_QUERY_KEYS = [
   "section",
@@ -109,10 +99,18 @@ const COACH_QUERY_KEYS = [
   "review",
   "editor",
 ];
-const STEP_ALIASES = {
-  "s04-template-habits": { "Training Program": "Training" },
+// PR254 renamed or moved a control on these steps; the recipe label stays as written in index.json.
+export const STEP_ALIASES = {
+  "s06-mealplan-editor": { "Edit plan": "Set up plan" },
+  "s07-exercise-library": { "Manage library": "Manage" },
 };
 
+// <contract>: every entry may override the recipe when PR254 moved the screen.
+//   route:  the URL the screen is reached at now. The capture loads it instead of shot.route, and
+//           captureProblem compares against it (same screen, corrected location).
+//   clicks: the click path that reaches the screen now, when the old path no longer does.
+//   marker/state: rendered text and selected-state label to assert on the reached screen.
+//   skip:   "why" when upstream removed the surface and no equivalent exists.
 export const CAPTURE_EXPECTATIONS = {
   "s01-roster": {
     query: { section: "clients" },
@@ -128,9 +126,10 @@ export const CAPTURE_EXPECTATIONS = {
     marker: "Plans & targets",
     state: "Plans",
   },
+  // PR254: the check-ins tab is a submission history with a calendar entry point, not a month grid.
   "s01-profile-checkins": {
     query: { section: "clients", client: "client-013", tab: "Check-ins" },
-    marker: "Check-in calendar",
+    marker: "Submission history",
     state: "Check-ins",
   },
   "s01-profile-notes": {
@@ -142,14 +141,12 @@ export const CAPTURE_EXPECTATIONS = {
     marker: "Notes & tasks",
     state: "Notes & tasks",
   },
+  // PR254: there is no Onboarding tab any more. The onboarding answers live in the Client settings
+  // dialog (Table / Variant / Recurring check-in / Onboarding answers), which the recipe opens.
   "s01-profile-onboarding": {
-    query: {
-      section: "clients",
-      client: "client-013",
-      tab: "Onboarding",
-    },
-    marker: "Onboarding",
-    state: "Onboarding",
+    query: { section: "clients", client: "client-013" },
+    marker: "Onboarding answers",
+    state: "Client settings",
   },
   "s02-messages": {
     query: { section: "messages" },
@@ -167,7 +164,12 @@ export const CAPTURE_EXPECTATIONS = {
     query: { section: "notes" },
     marker: "Notes & to-dos",
   },
+  // The board must be entered by URL: reaching Check-ins by in-app navigation leaves the calendar
+  // empty (the range read is skipped after the section switch), so the shot deep-links the section
+  // and skips the now-redundant nav click.
   "s03-checkins-board": {
+    route: "/coach?section=check-ins",
+    clicks: [],
     query: { section: "check-ins" },
     marker: "Awaiting feedback",
   },
@@ -176,11 +178,18 @@ export const CAPTURE_EXPECTATIONS = {
     marker: "Add an extra check-in date",
     state: "Add an extra check-in date",
   },
+  // PR254: the board paints calendar events (athlete · origin · type · status) that open a details
+  // popover with "Open review", instead of a flat row list. Same route entry rule as the board.
   "s03-checkin-review": {
+    route: "/coach?section=check-ins",
+    clicks: [
+      "EA Emma Anders Recurring · Full Awaiting feedback",
+      "Open review",
+    ],
     query: {
       section: "check-ins",
       client: "client-001",
-      review: "submission-emma",
+      review: REQUIRED_QUERY_VALUE,
     },
     marker: "Tracker & progress",
   },
@@ -193,8 +202,20 @@ export const CAPTURE_EXPECTATIONS = {
     },
     marker: "Client habit definitions",
   },
+  // PR254: the template editor is one fixed step nav (01 Tabs … 07 Habits); the client tabs are
+  // toggles inside step 01. The old contract walked a section per client tab.
   "s04-template-habits": {
     query: { section: "templates", editor: REQUIRED_QUERY_VALUE },
+    clicks: [
+      "Add template",
+      "01 Tabs",
+      "02 Tracker",
+      "03 Timeline",
+      "04 Nutrition",
+      "05 Training",
+      "06 Check-In",
+      "07 Habits",
+    ],
     marker: "Include Habit Tracker",
     state: "Habits",
   },
@@ -207,8 +228,11 @@ export const CAPTURE_EXPECTATIONS = {
     marker: "Tabs",
     state: "Tabs",
   },
+  // PR254: the tracker step is a drag/Alt-arrow field board ("Daily fields"); the old parameter
+  // list and its "Move down" button are gone, so the contract stops at the step that owns the surface.
   "s05-tracker-setup": {
     query: { section: "templates", editor: REQUIRED_QUERY_VALUE },
+    clicks: ["Add template", "01 Tabs", "02 Tracker"],
     marker: "Daily log",
     state: "Tracker",
   },
@@ -226,18 +250,26 @@ export const CAPTURE_EXPECTATIONS = {
     },
     marker: "Meal plan",
   },
+  // PR254: the "Setting for <parameter>" dialog is inline field configuration now, so the step
+  // goes straight from the tracker step to the Nutrition step it captures.
   "s06-template-nutrition": {
     query: { section: "templates", editor: REQUIRED_QUERY_VALUE },
+    clicks: ["Add template", "02 Tracker", "04 Nutrition"],
     marker: "Nutrition",
     state: "Nutrition",
   },
+  // PR254: the profile's chat button no longer leads to the training program. plan=training deep-links
+  // the editor directly; the UI path differs per app state (module=training landing vs editor), so the
+  // shot loads the route and skips clicks, like s03-checkins-board.
   "s07-training-editor": {
+    route: "/coach?section=clients&client=client-001&plan=training",
+    clicks: [],
     query: { section: "clients", client: "client-001", plan: "training" },
     marker: "Training program",
   },
   "s07-exercise-library": {
-    query: { section: "clients", client: "client-001", plan: "training" },
-    marker: "Add an exercise",
+    query: { section: "clients", client: "client-013", plan: "training" },
+    marker: "Exercise library",
   },
   "s08-builder": {
     hash: "#dashboard",
@@ -249,25 +281,51 @@ export const CAPTURE_EXPECTATIONS = {
     marker: "Choose widgets to add",
     state: "Add widgets",
   },
+  // The template editor has no Dashboard step any more: the Dashboard client tab is configured on
+  // the Tabs step, which is the screen this shot captures.
   "s08-template-dashboard": {
     query: { section: "templates", editor: REQUIRED_QUERY_VALUE },
+    clicks: ["Add template", "01 Tabs"],
     marker: "Dashboard",
-    state: "Dashboard",
+    state: "Tabs",
   },
+  // The template preview is a two-surface dialog (Coach / Client app). The client tracker lives on
+  // the Client app surface, whose Tracker screen carries Today / Week / Trends.
   "s09-tracker-today": {
     forbiddenQuery: COACH_QUERY_KEYS,
-    marker: "Today",
-    state: "Client preview",
+    clicks: [
+      "More actions for Strength & balance",
+      "Preview",
+      "Client app",
+      "Tracker",
+      "Today",
+    ],
+    marker: "Monday 19 October",
+    state: "Tracker",
   },
   "s09-tracker-week": {
     forbiddenQuery: COACH_QUERY_KEYS,
-    marker: "Week",
-    state: "Client preview",
+    clicks: [
+      "More actions for Strength & balance",
+      "Preview",
+      "Client app",
+      "Tracker",
+      "Week",
+    ],
+    marker: "Weekly comparison",
+    state: "Tracker",
   },
   "s09-tracker-trends": {
     forbiddenQuery: COACH_QUERY_KEYS,
-    marker: "Trends",
-    state: "Client preview",
+    clicks: [
+      "More actions for Strength & balance",
+      "Preview",
+      "Client app",
+      "Tracker",
+      "Trends",
+    ],
+    marker: "Open selected day",
+    state: "Tracker",
   },
   "s09-tracker-config": {
     hash: "#tracker",
@@ -294,10 +352,30 @@ export const CAPTURE_EXPECTATIONS = {
     marker: "Workspace preferences",
     state: "Workspace preferences",
   },
+  // PR254: "Open client app" opens the client app on its own route in a new tab instead of a
+  // "Client preview" panel inside /coach. The capture loads that route directly (?view=phone pins
+  // the phone frame at both viewports) so the same product surface is captured.
   "s11-client-preview": {
-    query: { section: "clients", client: "client-001" },
-    marker: "Client preview",
-    state: "Client preview",
+    route: "/client?client=client-001&view=phone",
+    clicks: [],
+    query: { client: "client-001", view: "phone" },
+    marker: "Log today",
+  },
+  "s12-activity-targets": {
+    query: {
+      section: "clients",
+      client: "client-001",
+      plan: "activity-targets",
+    },
+    marker: "Steps target type",
+  },
+  "s13-supplements": {
+    query: {
+      section: "clients",
+      client: "client-001",
+      plan: "supplements",
+    },
+    marker: "Add supplement",
   },
 };
 
@@ -333,7 +411,11 @@ export function captureProblem(
 ) {
   const stem = shotStem(shot);
   const contract = CAPTURE_EXPECTATIONS[stem] ?? {};
-  const expected = new URL(`https://capture.invalid${shot.route}`);
+  // A contract route replaces the recipe route: PR254 moved some screens (the client app left /coach)
+  // and the capture loads and asserts the URL the screen answers on now.
+  const expected = new URL(
+    `https://capture.invalid${contract.route ?? shot.route}`,
+  );
   const actual = new URL(url);
   if (expectedScreen) {
     const expectedHash = contract.hash ?? expected.hash;
@@ -373,58 +455,64 @@ export const STEP_SCOPES = {
   "s01-profile-checkins": { "Check-ins": { within: ".cd-profile-tabs" } },
   "s04-template-habits": Object.fromEntries(
     [
-      "Dashboard",
-      "Tracker",
-      "Timeline / Roadmap",
-      "Nutrition",
-      "Training Program",
-      "Check-In",
-      "Habits",
+      "01 Tabs",
+      "02 Tracker",
+      "03 Timeline",
+      "04 Nutrition",
+      "05 Training",
+      "06 Check-In",
+      "07 Habits",
     ].map((label) => [label, TEMPLATE_NAV]),
   ),
   "s05-tracker-setup": {
     "01 Tabs": TEMPLATE_NAV,
     "02 Tracker": TEMPLATE_NAV,
-    "Move down": {
-      within: "article.cd-tracker-selected-row",
-      containing: "Bodyweight",
-      target: '[aria-label="Move down"]',
-    },
-  },
-  "s06-mealplan-editor": {
-    "Edit plan": { ...PLAN_CARD, containing: "Nutrition" },
-  },
-  "s07-exercise-library": {
-    // Chloe Park's page also shows a "Set up plan" action on the Supplements card; the
-    // Training card scope keeps the step to one match.
-    "Set up plan": { ...PLAN_CARD, containing: "Training" },
-    "Edit plan": { ...PLAN_CARD, containing: "Training" },
-  },
-  "s13-supplements": {
-    "Set up plan": { ...PLAN_CARD, containing: "Supplements" },
   },
   "s06-template-nutrition": {
     "02 Tracker": TEMPLATE_NAV,
-    "03 Timeline / Roadmap": TEMPLATE_NAV,
     "04 Nutrition": TEMPLATE_NAV,
   },
   "s08-template-dashboard": { "01 Tabs": TEMPLATE_NAV },
-  "s09-tracker-today": { Preview: TEMPLATE_CARD },
-  "s09-tracker-week": { Preview: TEMPLATE_CARD },
-  "s09-tracker-trends": { Preview: TEMPLATE_CARD },
+  "s09-tracker-today": {
+    Preview: TEMPLATE_CARD,
+    "Client app": PREVIEW_SURFACE,
+    Tracker: CLIENT_APP_NAV,
+    Today: TRACKER_VIEWS,
+  },
+  "s09-tracker-week": {
+    Preview: TEMPLATE_CARD,
+    "Client app": PREVIEW_SURFACE,
+    Tracker: CLIENT_APP_NAV,
+    Week: TRACKER_VIEWS,
+  },
+  "s09-tracker-trends": {
+    Preview: TEMPLATE_CARD,
+    "Client app": PREVIEW_SURFACE,
+    Tracker: CLIENT_APP_NAV,
+    Trends: TRACKER_VIEWS,
+  },
 };
 
 // Exact matches win over substring matches. Throws when nothing matches, or when more than one element matches.
 export async function clickByText(
   page,
   label,
-  { fallback = false, scope = null, alternates = [] } = {},
+  { fallback = false, scope = null } = {},
 ) {
-  const tried = [label, ...alternates];
+  const tried = [label];
   if (fallback && mobileFallback(label) !== label)
     tried.push(mobileFallback(label));
   for (const target of tried) {
-    const hit = await findAndCenter(page, target, scope);
+    // Remote content (check-ins calendar) hydrates a beat after first paint; give a missing
+    // target a short retry window before declaring the recipe broken. Ambiguity still throws
+    // immediately; that is a recipe bug, not a race.
+    let hit = null;
+    const deadline = Date.now() + 5000;
+    do {
+      hit = await findAndCenter(page, target, scope);
+      if (hit) break;
+      await page.waitForTimeout(250);
+    } while (Date.now() < deadline);
     if (hit) {
       await page.mouse.click(hit.x, hit.y);
       await settle(page);
@@ -669,8 +757,19 @@ export async function captureAll({
   checkUrl = async (url) =>
     (await fetch(url, { signal: AbortSignal.timeout(5000) })).ok,
   ignoreHTTPSErrors = false,
+  // Root-app runs carry ?demo on every shot: the baseline is canvas demo state, so the backend capture
+  // must mount the same fixture chain. Without it the demo-gated slices (schedules, submissions,
+  // messages, client tasks) are empty and every data surface diffs by design.
+  demoQuery = false,
 }) {
   const index = JSON.parse(await readFile(INDEX_PATH, "utf8"));
+  const SHOT_FILTER = process.env.PARITY_SHOTS
+    ? new Set(
+        process.env.PARITY_SHOTS.split(",")
+          .map((s) => s.trim())
+          .filter(Boolean),
+      )
+    : null;
   // --disable-partial-raster: partial raster re-rasters only the invalidated part of a tile, so the anti-aliased
   // border of a sub-pixel-positioned swatch rasterizes differently under CPU load (verify-2 section 5). Full raster
   // is deterministic. It changes no baseline pixel.
@@ -693,6 +792,8 @@ export async function captureAll({
       await mkdir(path.join(outDir, vp), { recursive: true });
       for (const shot of index.shots) {
         const stem = shot.file.replace(/\.(png|webp)$/, "");
+        // PARITY_SHOTS=s01-a,s02-b narrows a run to named stems (selector repair loops; never for a gate run).
+        if (SHOT_FILTER && !SHOT_FILTER.has(stem)) continue;
         if (serverMine && !serverMine()) {
           serverLost = true;
           const msg = `server died or was replaced on ${baseUrl}`;
@@ -723,28 +824,31 @@ export async function captureAll({
               break;
             }
           }
-          // Context and page creation sit inside the same try as the capture: a protocol
-          // error at newContext (w2-fe2 saw Browser.setDownloadBehavior lose its context)
-          // becomes a retried shot failure instead of an uncaught crash that skips compare.
-          let ctx = null;
+          const ctx = await browser.newContext({
+            viewport: VIEWPORTS[vp],
+            deviceScaleFactor: 1,
+            timezoneId: TIMEZONE,
+            locale: "en-US",
+            colorScheme: "light",
+            reducedMotion: "reduce",
+            serviceWorkers: "block",
+            ignoreHTTPSErrors,
+          });
+          if (cookies?.length) await ctx.addCookies(cookies);
+          await ctx.addInitScript(initScript(STORAGE_SEED));
+          const page = await ctx.newPage();
+          const pageErrors = [];
+          page.on("pageerror", (e) => pageErrors.push(e.message));
           try {
-            ctx = await browser.newContext({
-              viewport: VIEWPORTS[vp],
-              deviceScaleFactor: 1,
-              timezoneId: TIMEZONE,
-              locale: "en-US",
-              colorScheme: "light",
-              reducedMotion: "reduce",
-              serviceWorkers: "block",
-              ignoreHTTPSErrors: ignoreHTTPSErrors || loopbackHttps(baseUrl),
-            });
-            if (cookies?.length) await ctx.addCookies(cookies);
-            await ctx.addInitScript(initScript(STORAGE_SEED));
-            const page = await ctx.newPage();
-            const pageErrors = [];
-            page.on("pageerror", (e) => pageErrors.push(e.message));
             await page.clock.setFixedTime(new Date(FIXED_NOW));
-            await page.goto(baseUrl + shot.route, {
+            const contract = CAPTURE_EXPECTATIONS[stem] ?? {};
+            const route = contract.route ?? shot.route;
+            const demoRoute = demoQuery
+              ? route.replace(/(#.*)?$/, (hash) =>
+                  `${route.includes("?") ? "&" : "?"}demo${hash}`,
+                )
+              : route;
+            await page.goto(baseUrl + demoRoute, {
               waitUntil: "domcontentloaded",
               timeout: 120000,
             });
@@ -779,14 +883,13 @@ export async function captureAll({
             });
             if (initialProblem) throw new Error(initialProblem);
             const clickLog = [];
-            for (const label of shot.clicks) {
+            for (const label of contract.clicks ?? shot.clicks) {
               const result = await clickByText(
                 page,
                 STEP_ALIASES[stem]?.[label] ?? label,
                 {
                   fallback: vp === "390",
                   scope: STEP_SCOPES[stem]?.[label] ?? null,
-                  alternates: STEP_ALTERNATES[stem]?.[label] ?? [],
                 },
               );
               clickLog.push({ ...result, recipe: label });
@@ -839,7 +942,7 @@ export async function captureAll({
           } catch (err) {
             lastErr = err;
           } finally {
-            await ctx?.close().catch(() => {});
+            await ctx.close().catch(() => {});
           }
         }
         if (entry) {

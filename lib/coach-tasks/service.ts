@@ -129,9 +129,12 @@ async function lockProfile(
     clientProfileId,
     workspaceId,
   );
-  // A client outside the caller's workspace is a missing resource, not a
-  // role denial - closed not_available, never a disclosing reason.
-  if (!rows[0]) throw new CoachTaskError("not_available");
+  if (!rows[0])
+    throw new AccessDeniedError(
+      "client_outside_workspace",
+      "coachTasks",
+      "write",
+    );
 }
 
 export function normalizeTaskTitle(input: unknown): string {
@@ -163,7 +166,6 @@ export type CoachTaskView = {
   title: string;
   complete: boolean;
   completedAt: string | null;
-  completedByMemberId: string | null;
   createdByMemberId: string;
   revision: number;
   createdAt: string;
@@ -177,7 +179,6 @@ function toView(row: TaskRow): CoachTaskView {
     title: row.title,
     complete: row.completedAt !== null,
     completedAt: row.completedAt?.toISOString() ?? null,
-    completedByMemberId: row.completedByMemberId,
     createdByMemberId: row.createdByMemberId,
     revision: row.revision,
     createdAt: row.createdAt.toISOString(),
@@ -498,7 +499,7 @@ export async function restoreCoachTask(
  */
 export async function listCoachTasks(
   caller: CoachTaskCaller,
-  input: { clientProfileId?: string | null; workspaceOnly?: boolean } = {},
+  input: { clientProfileId?: string | null } = {},
   deps: CoachTaskDeps = {},
 ): Promise<{ tasks: CoachTaskView[]; hasMore: boolean }> {
   const db = deps.db ?? prisma;
@@ -513,9 +514,7 @@ export async function listCoachTasks(
         deletedAt: null,
         ...(input.clientProfileId
           ? { clientProfileId: input.clientProfileId }
-          : input.workspaceOnly
-            ? { clientProfileId: null }
-            : {}),
+          : {}),
       },
       select: TASK_SELECT,
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
@@ -525,32 +524,5 @@ export async function listCoachTasks(
       tasks: rows.slice(0, PAGE_SIZE).map(toView),
       hasMore: rows.length > PAGE_SIZE,
     };
-  });
-}
-
-/**
- * Single live to-do view by id, staff locked in the read transaction. The
- * route adapter uses it to answer with the full row after a create, and to
- * resolve the current revision when a canvas caller cannot supply one.
- */
-export async function readCoachTask(
-  caller: CoachTaskCaller,
-  input: { taskId: string },
-  deps: CoachTaskDeps = {},
-): Promise<CoachTaskView> {
-  const db = deps.db ?? prisma;
-  requireStaff(caller);
-  return db.$transaction(async (tx) => {
-    await lockMember(tx, caller.workspaceId, caller.userId);
-    const row = (await tx.coachTask.findFirst({
-      where: {
-        id: input.taskId,
-        workspaceId: caller.workspaceId,
-        deletedAt: null,
-      },
-      select: TASK_SELECT,
-    })) as unknown as TaskRow | null;
-    if (!row) throw new CoachTaskError("not_available");
-    return toView(row);
   });
 }

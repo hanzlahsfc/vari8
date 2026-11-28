@@ -79,14 +79,14 @@
   border-left: 1px solid var(--cd-line);
 }
 .coach-root .cd-setup-editor {
-  max-width: 1100px;
+  max-width: none;
 }
 .coach-root .cd-goal-form {
   display: grid;
-  grid-template-columns: minmax(180px, 1.4fr) minmax(110px, 0.7fr) minmax(
-      110px,
-      0.7fr
-    ) minmax(150px, 0.9fr) auto;
+  grid-template-columns:
+    minmax(220px, 480px) minmax(120px, 200px) minmax(120px, 200px)
+    minmax(160px, 260px) max-content;
+  justify-content: start;
   align-items: end;
   gap: 12px;
   padding: 16px 0 20px;
@@ -498,7 +498,7 @@
 }
 .coach-root .cp-card-actions {
   margin-top: auto;
-  padding-top: 14px;
+  padding-top: 16px;
 }
 .coach-root .cp-chip-sub {
   font-size: 0.75rem;
@@ -506,4 +506,251 @@
   border: 1px solid var(--cd-line);
   border-radius: 999px;
   padding: 2px 8px;
+}
+
+/* two-column plans layout (matches client desktop plans) */
+.cp-split {
+  display: grid;
+  grid-template-columns: minmax(300px, 340px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.cp-side {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.cp-detail {
+  max-width: none;
+  min-width: 0;
+}
+/* Nutrition detail sections: the rail and the detail share the frame edge;
+   cards flow in as many ~560px columns as the detail can hold. */
+.coach-root .cp-plan-flow {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+/* Active plan and upcoming temporary plans share the detail width. Previous
+   plans stay a full-width card below them. */
+.coach-root .cp-plan-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 560px), 1fr));
+  gap: 16px;
+  align-items: start;
+  min-width: 0;
+}
+.coach-root .cp-plan-panel {
+  min-width: 0;
+}
+.coach-root .cp-plan-previous {
+  grid-column: 1 / -1;
+}
+/* mobile screens reused inside the coach detail: strip the phone shell */
+.coach-root .cp-detail.cm-app {
+  display: block;
+  height: auto;
+  min-height: 0;
+  width: auto;
+}
+/* full-width coach logbook: hide the module list, free the detail column */
+.cp-split.lb-open {
+  grid-template-columns: minmax(0, 1fr);
+}
+.cp-split.lb-open .cp-side {
+  display: none;
+}
+.cp-split.lb-open .cp-detail {
+  max-width: none;
+  width: 100%;
+}
+/* Plans rail uses the shared current-item treatment: tone fill, no border,
+   text-primary medium label. Unselected rows stay transparent. */
+.coach-root .cp-side .cm-navcard {
+  border: 0;
+  border-radius: var(--v8-radius-control);
+  background: transparent;
+  box-shadow: none;
+}
+.coach-root .cp-side .cm-navcard + .cm-navcard {
+  margin-top: 0;
+}
+.coach-root .cp-side .cm-navcard:hover {
+  background: var(--v8-surface-interactive);
+}
+.coach-root .cp-side .cm-navcard.cm-sel,
+.coach-root .cp-side .cm-navcard.cm-sel:hover {
+  background: var(--v8-surface-selected);
+}
+.coach-root .cp-side .cm-navtitle {
+  color: var(--cd-text);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+.coach-root .cp-side .cm-navline {
+  font-size: 12px;
+  line-height: 18px;
+}
+.cp-detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.cp-detail-head .cp-card-head {
+  margin-bottom: 0;
+}
+.cp-detail-head .cp-card-actions {
+  margin-top: 0;
+}
+.cp-meta {
+  margin-bottom: 16px;
+}
+
+/* S3: nutrition plans list */
+.cp-plans {
+  padding: 10px 12px;
+}
+.cp-plan-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+}
+.cp-plan-row + .cp-plan-row {
+  border-top: 1px solid var(--cd-line);
+}
+.cp-plan-row:first-child {
+  padding-top: 0;
+}
+.cp-plan-row:last-child {
+  padding-bottom: 0;
+}
+
+/* left list: keep status chips on one line; the key line wraps instead */
+.coach-root .cp-side .cm-navcard .v8-status {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+/* T1: plans-list sections + current emphasis + macro lines */
+.cp-plan-sec {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--cd-muted);
+  padding: 10px 0 4px;
+}
+.cp-plan-sec:first-child {
+  padding-top: 0;
+}
+.cp-plan-macros {
+  font-size: 12px;
+  color: var(--cd-muted);
+  font-variant-numeric: tabular-nums;
+  margin-top: 1px;
+}
+
+/* U1: nutrition cards */
+.cp-nut-card {
+  padding: 12px 14px;
+}
+.cp-nut-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.cp-nut-sub {
+  margin: 14px 0 6px;
+}
+
+.coach-root .cp-active-plan-title {
+  margin: 0;
+}
+.cp-nut-temp {
+  padding: 8px 0;
+  border-top: 1px solid var(--cd-line);
+}
+.cp-macro-table {
+  display: grid;
+  grid-template-columns: minmax(110px, max-content) repeat(
+      4,
+      minmax(46px, max-content)
+    );
+  justify-content: start;
+  column-gap: 20px;
+}
+.cp-macro-row {
+  display: grid;
+  grid-template-columns: minmax(110px, max-content) repeat(
+      4,
+      minmax(46px, max-content)
+    );
+  justify-content: start;
+  gap: 0;
+  column-gap: 20px;
+  align-items: baseline;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--cd-line);
+}
+/* Rows inside the macro table share one set of compact tracks, so labels and
+   figures stay aligned without a flexible label column pushing them apart. */
+.coach-root .cp-macro-table > .cp-macro-row {
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+.cp-macro-row:last-child {
+  border-bottom: 0;
+}
+.cp-macro-row > span:not(:first-child) {
+  text-align: right;
+  justify-self: end;
+  min-width: 0;
+}
+.cp-macro-row.cp-macro-head {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--cd-muted);
+  padding-bottom: 3px;
+}
+.cp-macro-row.cp-macro-temp,
+.cp-macro-row.cp-macro-sm {
+  font-size: 12px;
+  color: var(--cd-muted);
+}
+.cp-nut-collapse {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 10px 14px;
+  background: none;
+  border: 0;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  color: inherit;
+  text-align: left;
+}
+.cp-nut-prev {
+  padding: 10px 14px;
+  border-top: 1px solid var(--cd-line);
+}
+
+.cp-nut-prev-card {
+  margin-top: 16px;
+}
+.coach-root .cp-plan-flow .cp-nut-prev-card {
+  margin-top: 0;
 }

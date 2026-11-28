@@ -1,43 +1,75 @@
 "use client";
 
-import { Plus, Trash2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Plus, SlidersHorizontal, Trash2 } from "lucide-react";
+import { type ReactNode, useMemo, useState } from "react";
 import {
+  DropdownMenu,
   SegmentedControl,
   Input as SharedInput,
   Select as SharedSelect,
+  Tooltip,
 } from "@/components/vari8/components";
 import {
   DatePicker as SharedDatePicker,
   TextArea as SharedTextArea,
 } from "@/components/vari8/inputs";
 import { FormGrid, Section } from "@/components/vari8/layouts";
-import type { MealPlan } from "../../ethereal/mealplan/model";
+import { MobileActivity } from "../../client-app/mobile/activity";
+import { MobileMealPlan } from "../../client-app/mobile/meal-plan";
+import { MobileSupplements } from "../../client-app/mobile/supplements";
 import {
-  ALL_PARAMETERS,
+  MobileSessionOverview,
+  MobileTraining,
+} from "../../client-app/mobile/training";
+import type { ScheduledSession } from "../../client-app/training-log/model";
+import {
+  calculateVariantNutrients,
+  type MealPlan,
+} from "../../ethereal/mealplan/model";
+import {
+  applyPlanToClient,
+  draftNeedsReplace,
+  instantiateFromLibrary,
+  planRouteForKind,
+} from "../library";
+import {
+  type LibraryPlanEntry,
+  SaveAsTemplateDialog,
+  TemplatePickerDialog,
+} from "../library-ui";
+import {
+  allParameters,
   type CoachClient,
   type FieldConfig,
   formatDate,
   type HabitFrequency,
+  type LibraryKind,
   type Template,
   TODAY,
   uid,
 } from "../model";
 import { useCoach } from "../store";
+import type { SupplementPlan } from "../supplements/model";
 import {
   type ActivityMetric,
   type ActivityTargetVersion,
+  addLocalDays,
   formatActivityTarget,
   resolveActivityTarget,
 } from "../targets/model";
 import { useLocalToday } from "../targets/use-local-today";
 import { templateSetup } from "../template-setup";
-import { Button, Empty, IconButton, Status, Surface } from "../ui";
+import { Button, Dialog, Empty, IconButton, Status, Surface } from "../ui";
 import {
   applicablePlan,
+  emptyIifymPlan,
+  emptyMealPlan,
+  emptyTrainingPlan,
   lifecycleStatus,
   planTargets,
+  previousTrainingPlans,
   scheduledOption,
+  trainingPlanAt,
   trainingWeek,
 } from "./domain";
 import {
@@ -52,19 +84,23 @@ import {
   normalizePhases,
   phaseRanges,
 } from "./phase-planning";
+import { OtherTargetDialog, otherTargetLabel } from "./plan-cards-support";
+import { TrainingPrescription } from "./training/editor";
+import { TrainingLogbook } from "./training/logbook";
+import "../../client-app/mobile/mobile.css";
+import { planFoodMap } from "./domain";
 import {
-  nutritionOptions,
-  OtherTargetDialog,
-  otherTargetLabel,
-} from "./plan-cards-support";
-import { removeTemporaryNutrition } from "./temporary-nutrition";
-import { TemporaryPlanDialog, temporaryKcal } from "./temporary-plan-dialog";
+  removeTemporaryNutrition,
+  splitTemporaryNutrition,
+} from "./temporary-nutrition";
 import {
   type ClientGoal,
   type ClientPlans,
   emptyClientPlans,
+  type IifymPlan,
   type PlanLifecycle,
   resolveTrainingWeek,
+  type TrainingPlan,
 } from "./types";
 import "./setup-ui.css";
 
@@ -106,6 +142,7 @@ function nutritionScheduleSummary(
     date,
   );
   const option = choices.find((choice) => choice.id === optionId);
+  if (plan.schedule.mode === "flexible") return "Client chooses each day";
   if (!option) return undefined;
   const cadence =
     plan.schedule.mode === "manual"
@@ -346,11 +383,19 @@ export function ClientPlansSummary({
   expanded?: boolean;
   onAssign?: () => void;
 }) {
-  const { navigate, route, setState } = useCoach();
+  const { state, navigate, route, setState, toast } = useCoach();
   const activityDate = useLocalToday();
-  const [tempDialog, setTempDialog] = useState<"new" | { id: string } | null>(
-    null,
-  );
+  const [prevOpen, setPrevOpen] = useState(false);
+  const [previewPlan, setPreviewPlan] = useState<
+    | {
+        plan: MealPlan | IifymPlan;
+        title: string;
+        chip?: string;
+        editPlan?: "nutrition" | "temporary";
+        tempId?: string;
+      }
+    | undefined
+  >(undefined);
   const [targetDialog, setTargetDialog] = useState(false);
   const setup = configured(client);
   const plans = planData(client);
@@ -378,7 +423,7 @@ export function ClientPlansSummary({
     .filter(Boolean)
     .join(" · ");
   const trainingContent =
-    applicablePlan(plans.training, TODAY) ??
+    trainingPlanAt(plans.training, TODAY) ??
     plans.training.draft ??
     plans.training.active?.content;
   const currentTrainingSessions = trainingContent
@@ -435,6 +480,45 @@ export function ClientPlansSummary({
   const goals = plans.goals.length;
   const hasGoalFields =
     configuredGoalFields(client.assignment?.snapshot).length > 0;
+  const MODULE_KEYS = [
+    "nutrition",
+    "training",
+    "activity-targets",
+    "supplements",
+    "other-targets",
+    "habits",
+  ];
+  const available = MODULE_KEYS.filter(
+    (k) =>
+      (k !== "nutrition" || hasNutrition) &&
+      (k !== "training" || hasTraining) &&
+      (k !== "habits" || setup?.habits),
+  );
+  const [session, setSession] = useState<ScheduledSession | null>(null);
+  const [showLogbook, setShowLogbook] = useState(false);
+  const [trPrevOpen, setTrPrevOpen] = useState(false);
+  const [trPreview, setTrPreview] = useState<{
+    plan: TrainingPlan;
+    title: string;
+  }>();
+  const [newPlanConfirm, setNewPlanConfirm] = useState(false);
+  const [pickerKind, setPickerKind] = useState<LibraryKind | null>(null);
+  const [saveTemplate, setSaveTemplate] = useState<{
+    kind: LibraryKind;
+    plan: MealPlan | TrainingPlan | SupplementPlan;
+    name: string;
+  } | null>(null);
+  const [pendingTemplate, setPendingTemplate] = useState<{
+    kind: LibraryKind;
+    entry: LibraryPlanEntry;
+  } | null>(null);
+  const [pendingBlank, setPendingBlank] = useState<LibraryKind | null>(null);
+  const [sel, setSel] = useState(() => {
+    const want = route.module ?? route.plan;
+    return want && available.includes(want)
+      ? want
+      : (available[0] ?? "nutrition");
+  });
   if (!expanded)
     return (
       <section className="cd-plan-summary" aria-label="Plans and targets">
@@ -507,6 +591,27 @@ export function ClientPlansSummary({
             <span className="cd-plan-summary-meta">Enabled</span>
           </div>
         )}
+        {client.assignment && (
+          <div className="cd-plan-summary-row">
+            <span>
+              <strong>Client setup</strong>
+              <small>Tracker, timeline, check-ins and training options</small>
+            </span>
+            <Button
+              size="sm"
+              onClick={() =>
+                navigate({
+                  section: "clients",
+                  client: client.id,
+                  tab: "Setup",
+                })
+              }
+            >
+              <SlidersHorizontal size={14} />
+              Customize setup
+            </Button>
+          </div>
+        )}
       </section>
     );
 
@@ -519,18 +624,93 @@ export function ClientPlansSummary({
     nutritionLifecycle as PlanLifecycle<MealPlan>,
   );
   const temporary = plans.nutrition.temporary ?? [];
-  const shownTemporary = [
-    ...temporary.filter(
-      (t) => t.startDate <= activityDate && activityDate <= t.endDate,
-    ),
-    ...temporary
-      .filter((t) => t.startDate > activityDate)
-      .sort((a, b) => a.startDate.localeCompare(b.startDate)),
-    ...temporary
-      .filter((t) => t.endDate < activityDate)
-      .sort((a, b) => b.endDate.localeCompare(a.endDate))
-      .slice(0, 1),
-  ];
+  const { current: shownTemporary, past: pastTemporary } =
+    splitTemporaryNutrition(temporary, activityDate);
+  const hasActiveTemporary = shownTemporary.some(
+    (t) => t.startDate <= activityDate && activityDate <= t.endDate,
+  );
+  const previousPlans = previousTrainingPlans(plans.training);
+  const newPlanNeedsConfirm =
+    plans.training.draft !== undefined &&
+    JSON.stringify(plans.training.draft) !==
+      JSON.stringify(plans.training.active?.content);
+  const startNewPlan = () => {
+    updatePlan((current) => ({
+      ...current,
+      training: {
+        ...current.training,
+        draft: emptyTrainingPlan(client.id, TODAY),
+      },
+    }));
+    openPlan("training");
+  };
+  const startBlank = (kind: LibraryKind) => {
+    if (kind === "training") {
+      updatePlan((current) => ({
+        ...current,
+        training: {
+          ...current.training,
+          draft: emptyTrainingPlan(client.id, TODAY),
+        },
+      }));
+    } else if (kind === "nutrition") {
+      updatePlan((current) => ({
+        ...current,
+        nutrition: {
+          ...current.nutrition,
+          ...(setup?.nutrition === "IIFYM"
+            ? {
+                iifym: {
+                  ...current.nutrition.iifym,
+                  draft: emptyIifymPlan(client.id, TODAY),
+                },
+              }
+            : {
+                mealPlan: {
+                  ...current.nutrition.mealPlan,
+                  draft: emptyMealPlan(client.id, TODAY),
+                },
+              }),
+        },
+      }));
+    } else {
+      updatePlan((current) => ({ ...current, supplements: undefined }));
+    }
+    setPickerKind(null);
+    openPlan(planRouteForKind(kind));
+  };
+  const requestBlank = (kind: LibraryKind) => {
+    if (kind === "nutrition" && setup?.nutrition === "IIFYM") {
+      const life = plans.nutrition.iifym;
+      if (
+        life.draft !== undefined &&
+        JSON.stringify(life.draft) !== JSON.stringify(life.active?.content)
+      )
+        setPendingBlank(kind);
+      else startBlank(kind);
+      return;
+    }
+    if (draftNeedsReplace(state, client.id, kind)) setPendingBlank(kind);
+    else startBlank(kind);
+  };
+  const applyTemplateChoice = (kind: LibraryKind, entry: LibraryPlanEntry) => {
+    if (draftNeedsReplace(state, client.id, kind)) {
+      setPickerKind(null);
+      setPendingTemplate({ kind, entry });
+    } else applyTemplateEntry(kind, entry);
+  };
+  const applyTemplateEntry = (kind: LibraryKind, entry: LibraryPlanEntry) => {
+    const content = instantiateFromLibrary(entry, client.id, TODAY);
+    setState((current) => applyPlanToClient(current, client.id, kind, content));
+    setPendingTemplate(null);
+    setPickerKind(null);
+    openPlan(planRouteForKind(kind));
+    toast(
+      kind === "supplements"
+        ? `Supplement plan created from “${entry.name}”.`
+        : `Draft created from “${entry.name}”.`,
+    );
+  };
 
   const openPlan = (plan: string) =>
     navigate({
@@ -549,6 +729,80 @@ export function ClientPlansSummary({
       ),
     }));
 
+  const statusChip = (text: string) => <Status text={text} />;
+  const lifecycleChip = (status: string) => (
+    <Status
+      text={status === "Active with draft changes" ? "Draft changes" : status}
+    />
+  );
+  const moduleItems: {
+    key: string;
+    title: string;
+    line: string;
+    chip: ReactNode;
+  }[] = [
+    ...(hasNutrition
+      ? [
+          {
+            key: "nutrition",
+            title: "Nutrition",
+            line: nutritionDetail || "No plan saved",
+            chip: lifecycleChip(nutritionStatus),
+          },
+        ]
+      : []),
+    ...(hasTraining
+      ? [
+          {
+            key: "training",
+            title: "Training",
+            line: trainingDetail ?? "No plan saved",
+            chip: lifecycleChip(lifecycleStatus(plans.training)),
+          },
+        ]
+      : []),
+    {
+      key: "activity-targets",
+      title: "Activity targets",
+      line: activity.text,
+      chip: statusChip(activity.configured ? "Active" : "Not set"),
+    },
+    {
+      key: "supplements",
+      title: "Supplements",
+      line: supplements
+        ? `${supplementCount} product${supplementCount === 1 ? "" : "s"} prescribed`
+        : "No supplement plan saved",
+      chip: statusChip(supplements ? "Active" : "Not set"),
+    },
+    {
+      key: "other-targets",
+      title: "Other targets",
+      line: plans.otherTargets?.length
+        ? `${plans.otherTargets.length} custom target${plans.otherTargets.length === 1 ? "" : "s"}`
+        : "No custom targets",
+      chip: statusChip(
+        plans.otherTargets?.length
+          ? `${plans.otherTargets.length} set`
+          : "Not set",
+      ),
+    },
+    ...(setup?.habits
+      ? [
+          {
+            key: "habits",
+            title: "Habits",
+            line: client.habits.length
+              ? `${client.habits.length} client habits`
+              : "No habits configured",
+            chip: statusChip(
+              client.habits.length ? `${client.habits.length} set` : "Not set",
+            ),
+          },
+        ]
+      : []),
+  ];
+
   return (
     <Section
       className="cd-client-plans-summary"
@@ -557,6 +811,23 @@ export function ClientPlansSummary({
         client.assignment
           ? `Configured from ${client.assignment.snapshot.name}.`
           : "No setup assigned."
+      }
+      actions={
+        client.assignment ? (
+          <Button
+            size="sm"
+            onClick={() =>
+              navigate({
+                section: "clients",
+                client: client.id,
+                tab: "Setup",
+              })
+            }
+          >
+            <SlidersHorizontal size={14} />
+            Customize setup
+          </Button>
+        ) : undefined
       }
     >
       {!setup ? (
@@ -576,307 +847,1048 @@ export function ClientPlansSummary({
           </Empty>
         </Surface>
       ) : (
-        <div className="cp-grid">
-          {hasNutrition && (
-            <Surface className="cp-card">
-              <div className="cp-card-head">
-                <h3>Nutrition</h3>
-                <Status
-                  text={
-                    nutritionStatus === "Active with draft changes"
-                      ? "Active"
-                      : nutritionStatus
-                  }
-                />
-                {nutritionStatus === "Active with draft changes" && (
-                  <span className="cp-chip-sub">Draft changes</span>
-                )}
-              </div>
-              {nutritionContent?.name && (
-                <p className="cp-card-name">{nutritionContent.name}</p>
-              )}
-              {nutritionLifecycle.active && (
-                <p className="cp-sub">
-                  Active since{" "}
-                  {formatDate(
-                    nutritionLifecycle.active.activatedAt.slice(0, 10),
-                    { month: "short", day: "numeric" },
-                  )}
-                </p>
-              )}
-              <div className="cp-opts">
-                {nutritionOptions(nutritionContent, nutritionSource).map(
-                  (option) => (
-                    <div className="cp-opt" key={option.id}>
-                      <span className="cp-opt-head">
-                        <b>{option.label}</b>
-                        <small>{option.days}</small>
-                      </span>
-                      <span className="cp-opt-kcal">
-                        {option.calories !== undefined
-                          ? integer.format(Math.round(option.calories))
-                          : "—"}
-                        <small> kcal</small>
-                      </span>
-                      <span className="cp-sub">
-                        P {Math.round(option.protein ?? 0)} · C{" "}
-                        {Math.round(option.carbs ?? 0)} · F{" "}
-                        {Math.round(option.fat ?? 0)}
-                      </span>
-                    </div>
-                  ),
-                )}
-              </div>
-              {shownTemporary.length > 0 && (
-                <div className="cp-temps">
-                  {shownTemporary.map((temp) => {
-                    const kcal = temporaryKcal(temp);
-                    return (
-                      <div className="cp-temp" key={temp.id}>
-                        <span>
-                          <b>{temp.label}</b>
-                          <small>
-                            {formatDate(temp.startDate, {
-                              day: "numeric",
-                              month: "short",
-                            })}{" "}
-                            –{" "}
-                            {formatDate(temp.endDate, {
-                              day: "numeric",
-                              month: "short",
-                            })}
-                            {kcal !== undefined &&
-                              ` · ${integer.format(Math.round(kcal))} kcal`}
-                          </small>
-                        </span>
-                        <span className="cp-temp-actions">
+        <div
+          className={`cp-split${sel === "training" && showLogbook ? " lb-open" : ""}`}
+        >
+          <aside className="cp-side">
+            {moduleItems.map((m) => (
+              <button
+                key={m.key}
+                type="button"
+                className={`cm-card cm-navcard${sel === m.key ? " cm-sel" : ""}`}
+                aria-current={sel === m.key ? "true" : undefined}
+                onClick={() => {
+                  setSel(m.key);
+                  setSession(null);
+                  setPreviewPlan(undefined);
+                }}
+              >
+                <div
+                  className="cm-row"
+                  style={{ justifyContent: "space-between" }}
+                >
+                  <div className="cm-navcopy">
+                    <div className="cm-navtitle">{m.title}</div>
+                    <div className="cm-mut cm-navline">{m.line}</div>
+                  </div>
+                  {m.chip}
+                </div>
+              </button>
+            ))}
+          </aside>
+          <div className="cp-detail cm-app">
+            {sel === "nutrition" && (
+              <>
+                <div className="cp-detail-head">
+                  <div className="cp-card-head">
+                    <h3>Nutrition</h3>
+                    {lifecycleChip(nutritionStatus)}
+                  </div>
+                  <div className="cp-card-actions">
+                    <Button onClick={() => openPlan("nutrition")}>
+                      {nutritionLifecycle.active || nutritionLifecycle.draft
+                        ? "Edit plan"
+                        : "Set up plan"}
+                    </Button>
+                    <DropdownMenu
+                      label="New plan"
+                      items={[
+                        {
+                          id: "blank",
+                          label: "Blank plan",
+                          onSelect: () => requestBlank("nutrition"),
+                        },
+                        {
+                          id: "template",
+                          label: "From template…",
+                          onSelect: () => setPickerKind("nutrition"),
+                          disabled: setup?.nutrition === "IIFYM",
+                        },
+                      ]}
+                    />
+                    {setup?.nutrition === "IIFYM" && (
+                      <Tooltip label="This client uses IIFYM targets, so multi-variant meal-plan templates are hidden.">
+                        <span className="cd-library-tooltip-target">
                           <Button
                             variant="ghost"
+                            aria-disabled="true"
+                            onClick={() => {}}
+                          >
+                            From template
+                          </Button>
+                        </span>
+                      </Tooltip>
+                    )}
+                    {nutritionContent &&
+                      "variants" in nutritionContent &&
+                      setup?.nutrition !== "IIFYM" && (
+                        <Button
+                          variant="ghost"
+                          onClick={() =>
+                            setSaveTemplate({
+                              kind: "nutrition",
+                              plan: nutritionContent as MealPlan,
+                              name: nutritionContent.name,
+                            })
+                          }
+                        >
+                          Save as template
+                        </Button>
+                      )}
+                    <Button
+                      variant="ghost"
+                      onClick={() => openPlan("temporary:new")}
+                    >
+                      New temporary plan
+                    </Button>
+                  </div>
+                </div>
+                {previewPlan ? (
+                  <>
+                    <button
+                      type="button"
+                      className="v8-editor-header__back"
+                      style={{ marginBottom: 10 }}
+                      onClick={() => setPreviewPlan(undefined)}
+                    >
+                      Back to nutrition plans
+                    </button>
+                    <div
+                      className="cp-detail-head"
+                      style={{ marginBottom: 12 }}
+                    >
+                      <div className="cp-card-head">
+                        <h3>{previewPlan.title}</h3>
+                        {statusChip(previewPlan.chip ?? "Plan")}
+                      </div>
+                      {previewPlan.editPlan && (
+                        <div className="cp-card-actions">
+                          <Button
                             size="sm"
-                            onClick={() => setTempDialog({ id: temp.id })}
+                            onClick={() =>
+                              openPlan(
+                                previewPlan.editPlan === "temporary"
+                                  ? `temporary:${previewPlan.tempId}`
+                                  : "nutrition",
+                              )
+                            }
                           >
                             Edit
                           </Button>
-                          <IconButton
-                            label={`Remove ${temp.label}`}
-                            size="sm"
-                            onClick={() =>
-                              setState((s) => ({
-                                ...s,
-                                clients: s.clients.map((c) =>
-                                  c.id === client.id
-                                    ? {
-                                        ...c,
-                                        plans: removeTemporaryNutrition(
-                                          c.plans ?? emptyClientPlans(),
-                                          temp.id,
-                                        ),
-                                      }
-                                    : c,
-                                ),
-                              }))
-                            }
+                        </div>
+                      )}
+                    </div>
+                    <MobileMealPlan
+                      client={client}
+                      plan={previewPlan.plan}
+                      title={previewPlan.title}
+                      embedded
+                    />
+                  </>
+                ) : (
+                  <div className="cp-plan-flow">
+                    <div className="cp-plan-pair">
+                      <Surface className="cp-plan-panel cp-plan-active">
+                        <div className="cp-nut-card">
+                          {nutritionContent ? (
+                            <div className="cp-nut-head">
+                              <div>
+                                <div className="cm-row" style={{ gap: 8 }}>
+                                  <h3 className="cp-active-plan-title">
+                                    Active plan
+                                  </h3>
+                                  {statusChip(
+                                    nutritionStatus ===
+                                      "Active with draft changes"
+                                      ? "Active · draft changes"
+                                      : "Active",
+                                  )}
+                                </div>
+                                <div
+                                  className="cm-mut"
+                                  style={{ fontSize: 12.5, marginTop: 2 }}
+                                >
+                                  {nutritionContent?.name}
+                                  {nutritionLifecycle.active &&
+                                    ` · Since ${formatDate(nutritionLifecycle.active.activatedAt.slice(0, 10), { month: "short", day: "numeric" })}`}
+                                </div>
+                              </div>
+                              <div className="cp-card-actions">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() =>
+                                    nutritionContent &&
+                                    setPreviewPlan({
+                                      plan: nutritionContent as
+                                        | MealPlan
+                                        | IifymPlan,
+                                      title:
+                                        nutritionContent.name ?? "Meal plan",
+                                      chip:
+                                        nutritionStatus ===
+                                        "Active with draft changes"
+                                          ? "Active · draft changes"
+                                          : "Active",
+                                      editPlan: "nutrition",
+                                    })
+                                  }
+                                >
+                                  View
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  onClick={() => openPlan("nutrition")}
+                                >
+                                  Edit
+                                </Button>
+                              </div>
+                            </div>
+                          ) : (
+                            <p className="cp-sub" style={{ margin: 0 }}>
+                              No plan saved
+                            </p>
+                          )}
+                          {nutritionContent &&
+                            "variants" in nutritionContent && (
+                              <div className="cp-macro-table">
+                                <div className="cp-macro-row cp-macro-head">
+                                  <span>Day type</span>
+                                  <span>kcal</span>
+                                  <span>P</span>
+                                  <span>C</span>
+                                  <span>F</span>
+                                </div>
+                                {nutritionContent.variants.map((v) => {
+                                  const n = calculateVariantNutrients(
+                                    v,
+                                    planFoodMap,
+                                  );
+                                  return (
+                                    <div className="cp-macro-row" key={v.id}>
+                                      <span>{v.label}</span>
+                                      <span>
+                                        {integer.format(Math.round(n.calories))}
+                                      </span>
+                                      <span>
+                                        {integer.format(Math.round(n.protein))}
+                                      </span>
+                                      <span>
+                                        {integer.format(Math.round(n.carbs))}
+                                      </span>
+                                      <span>
+                                        {integer.format(Math.round(n.fat))}
+                                      </span>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            )}
+                        </div>
+                      </Surface>
+                      {shownTemporary.length > 0 && (
+                        <Surface className="cp-plan-panel cp-plan-temporary">
+                          <div className="cp-nut-card">
+                            <div className="cp-nut-sub v8-overline">
+                              {hasActiveTemporary
+                                ? "Temporary plans"
+                                : "Upcoming temporary plans"}
+                            </div>
+                            {shownTemporary.map((temp) => {
+                              const plan =
+                                "variants" in temp.plan
+                                  ? (temp.plan as MealPlan)
+                                  : undefined;
+                              return (
+                                <div className="cp-nut-temp" key={temp.id}>
+                                  <div
+                                    className="cm-row"
+                                    style={{
+                                      justifyContent: "space-between",
+                                      alignItems: "center",
+                                    }}
+                                  >
+                                    <div className="cm-row" style={{ gap: 8 }}>
+                                      <b style={{ fontSize: 13 }}>
+                                        {temp.label}
+                                      </b>
+                                      {statusChip("Temporary")}
+                                    </div>
+                                    <div className="cp-temp-actions">
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() =>
+                                          setPreviewPlan({
+                                            plan: temp.plan as
+                                              | MealPlan
+                                              | IifymPlan,
+                                            title: temp.label,
+                                            chip: "Temporary",
+                                            editPlan: "temporary",
+                                            tempId: temp.id,
+                                          })
+                                        }
+                                      >
+                                        View
+                                      </Button>
+                                      <Button
+                                        size="sm"
+                                        onClick={() =>
+                                          openPlan(`temporary:${temp.id}`)
+                                        }
+                                      >
+                                        Edit
+                                      </Button>
+                                      <IconButton
+                                        label={`Remove ${temp.label}`}
+                                        size="sm"
+                                        onClick={() =>
+                                          setState((s) => ({
+                                            ...s,
+                                            clients: s.clients.map((c) =>
+                                              c.id === client.id
+                                                ? {
+                                                    ...c,
+                                                    plans:
+                                                      removeTemporaryNutrition(
+                                                        c.plans ??
+                                                          emptyClientPlans(),
+                                                        temp.id,
+                                                      ),
+                                                  }
+                                                : c,
+                                            ),
+                                          }))
+                                        }
+                                      >
+                                        <Trash2 size={13} />
+                                      </IconButton>
+                                    </div>
+                                  </div>
+                                  <div
+                                    className="cm-mut"
+                                    style={{ fontSize: 12 }}
+                                  >
+                                    {formatDate(temp.startDate, {
+                                      weekday: "short",
+                                      day: "numeric",
+                                      month: "short",
+                                    })}{" "}
+                                    –{" "}
+                                    {formatDate(temp.endDate, {
+                                      weekday: "short",
+                                      day: "numeric",
+                                      month: "short",
+                                    })}
+                                  </div>
+                                  {plan?.variants.map((v) => {
+                                    const n = calculateVariantNutrients(
+                                      v,
+                                      planFoodMap,
+                                    );
+                                    return (
+                                      <div
+                                        className="cp-macro-row cp-macro-temp"
+                                        key={v.id}
+                                      >
+                                        <span>Day plan</span>
+                                        <span>
+                                          {integer.format(
+                                            Math.round(n.calories),
+                                          )}
+                                        </span>
+                                        <span>
+                                          {integer.format(
+                                            Math.round(n.protein),
+                                          )}
+                                        </span>
+                                        <span>
+                                          {integer.format(Math.round(n.carbs))}
+                                        </span>
+                                        <span>
+                                          {integer.format(Math.round(n.fat))}
+                                        </span>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </Surface>
+                      )}
+                    </div>
+                    {nutritionLifecycle.history.length > 0 && (
+                      <Surface className="cp-plan-panel cp-plan-previous cp-nut-prev-card">
+                        <button
+                          type="button"
+                          className="cp-nut-collapse"
+                          aria-expanded={prevOpen}
+                          onClick={() => setPrevOpen((o) => !o)}
+                        >
+                          <span>
+                            Previous plans ·{" "}
+                            {nutritionLifecycle.history.length +
+                              pastTemporary.length}
+                          </span>
+                          <svg
+                            aria-hidden="true"
+                            width="14"
+                            height="14"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.75"
+                            style={{
+                              transform: prevOpen
+                                ? "rotate(180deg)"
+                                : "rotate(0deg)",
+                              transition: "transform 0.15s",
+                            }}
                           >
-                            <Trash2 size={13} />
-                          </IconButton>
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-              <div className="cp-card-actions">
-                <Button onClick={() => openPlan("nutrition")}>Edit plan</Button>
-                <Button variant="ghost" onClick={() => setTempDialog("new")}>
-                  Temporary plan
-                </Button>
-              </div>
-            </Surface>
-          )}
-
-          {hasTraining && (
-            <Surface className="cp-card">
-              <div className="cp-card-head">
-                <h3>Training</h3>
-                {(() => {
-                  const status = lifecycleStatus(plans.training);
-                  return (
-                    <>
-                      <Status
-                        text={
-                          status === "Active with draft changes"
-                            ? "Active"
-                            : status
+                            <path d="m6 9 6 6 6-6" />
+                          </svg>
+                        </button>
+                        {prevOpen &&
+                          [
+                            ...nutritionLifecycle.history.map((ver) => ({
+                              kind: "version" as const,
+                              end: ver.archivedOn ?? ver.activatedAt,
+                              ver,
+                            })),
+                            ...pastTemporary.map((temp) => ({
+                              kind: "temp" as const,
+                              end: temp.endDate,
+                              temp,
+                            })),
+                          ]
+                            .sort((a, b) => b.end.localeCompare(a.end))
+                            .slice(0, 5)
+                            .map((item) =>
+                              item.kind === "temp" ? (
+                                <div className="cp-nut-prev" key={item.temp.id}>
+                                  <div className="cm-row" style={{ gap: 8 }}>
+                                    <b style={{ fontSize: 13 }}>
+                                      {item.temp.label}
+                                    </b>
+                                    {statusChip("Temporary")}
+                                  </div>
+                                  <div
+                                    className="cm-mut"
+                                    style={{ fontSize: 12 }}
+                                  >
+                                    {formatDate(item.temp.startDate, {
+                                      day: "numeric",
+                                      month: "short",
+                                    })}{" "}
+                                    –{" "}
+                                    {formatDate(item.temp.endDate, {
+                                      day: "numeric",
+                                      month: "short",
+                                    })}
+                                  </div>
+                                  {"variants" in item.temp.plan &&
+                                    (item.temp.plan as MealPlan).variants.map(
+                                      (v) => {
+                                        const n = calculateVariantNutrients(
+                                          v,
+                                          planFoodMap,
+                                        );
+                                        return (
+                                          <div
+                                            className="cp-macro-row cp-macro-sm"
+                                            key={v.id}
+                                          >
+                                            <span>Day plan</span>
+                                            <span>
+                                              {integer.format(
+                                                Math.round(n.calories),
+                                              )}
+                                            </span>
+                                            <span>
+                                              {integer.format(
+                                                Math.round(n.protein),
+                                              )}
+                                            </span>
+                                            <span>
+                                              {integer.format(
+                                                Math.round(n.carbs),
+                                              )}
+                                            </span>
+                                            <span>
+                                              {integer.format(
+                                                Math.round(n.fat),
+                                              )}
+                                            </span>
+                                          </div>
+                                        );
+                                      },
+                                    )}
+                                </div>
+                              ) : (
+                                <div className="cp-nut-prev" key={item.ver.id}>
+                                  <div className="cm-row" style={{ gap: 8 }}>
+                                    <b style={{ fontSize: 13 }}>
+                                      {item.ver.content.name}
+                                    </b>
+                                  </div>
+                                  <div
+                                    className="cm-mut"
+                                    style={{ fontSize: 12 }}
+                                  >
+                                    {formatDate(
+                                      item.ver.activatedAt.slice(0, 10),
+                                      { day: "numeric", month: "short" },
+                                    )}
+                                    {item.ver.archivedOn &&
+                                      ` – ${formatDate(addLocalDays(item.ver.archivedOn.slice(0, 10), -1), { day: "numeric", month: "short" })}`}
+                                  </div>
+                                  {"variants" in item.ver.content &&
+                                    item.ver.content.variants.map((v) => {
+                                      const n = calculateVariantNutrients(
+                                        v,
+                                        planFoodMap,
+                                      );
+                                      return (
+                                        <div
+                                          className="cp-macro-row cp-macro-sm"
+                                          key={v.id}
+                                        >
+                                          <span>{v.label}</span>
+                                          <span>
+                                            {integer.format(
+                                              Math.round(n.calories),
+                                            )}
+                                          </span>
+                                          <span>
+                                            {integer.format(
+                                              Math.round(n.protein),
+                                            )}
+                                          </span>
+                                          <span>
+                                            {integer.format(
+                                              Math.round(n.carbs),
+                                            )}
+                                          </span>
+                                          <span>
+                                            {integer.format(Math.round(n.fat))}
+                                          </span>
+                                        </div>
+                                      );
+                                    })}
+                                  <div
+                                    className="cp-temp-actions"
+                                    style={{ marginTop: 4 }}
+                                  >
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() =>
+                                        setPreviewPlan({
+                                          plan: item.ver.content as
+                                            | MealPlan
+                                            | IifymPlan,
+                                          title: item.ver.content.name,
+                                          chip: "Previous",
+                                        })
+                                      }
+                                    >
+                                      View
+                                    </Button>
+                                  </div>
+                                </div>
+                              ),
+                            )}
+                      </Surface>
+                    )}
+                  </div>
+                )}
+              </>
+            )}
+            {sel === "training" &&
+              (showLogbook ? (
+                <TrainingLogbook
+                  client={client}
+                  sessionId={session?.session.id}
+                  onBack={() => setShowLogbook(false)}
+                />
+              ) : trPreview ? (
+                <>
+                  <button
+                    type="button"
+                    className="v8-editor-header__back"
+                    style={{ marginBottom: 10 }}
+                    onClick={() => setTrPreview(undefined)}
+                  >
+                    Back to training plans
+                  </button>
+                  <div className="cp-detail-head" style={{ marginBottom: 12 }}>
+                    <div className="cp-card-head">
+                      <h3>{trPreview.title}</h3>
+                      {statusChip("Previous")}
+                    </div>
+                  </div>
+                  <TrainingPrescription
+                    value={trPreview.plan}
+                    configuration={setup}
+                  />
+                </>
+              ) : (
+                <>
+                  <div className="cp-detail-head">
+                    <div className="cp-card-head">
+                      <h3>Training</h3>
+                      {lifecycleChip(lifecycleStatus(plans.training))}
+                    </div>
+                    <div className="cp-card-actions">
+                      <Button onClick={() => openPlan("training")}>
+                        {plans.training.active || plans.training.draft
+                          ? "Edit plan"
+                          : "Set up plan"}
+                      </Button>
+                      <DropdownMenu
+                        label="New plan"
+                        items={[
+                          {
+                            id: "blank",
+                            label: "Blank plan",
+                            onSelect: () =>
+                              newPlanNeedsConfirm
+                                ? setNewPlanConfirm(true)
+                                : startNewPlan(),
+                          },
+                          {
+                            id: "template",
+                            label: "From template…",
+                            onSelect: () => setPickerKind("training"),
+                          },
+                        ]}
+                      />
+                      {trainingContent && (
+                        <Button
+                          variant="ghost"
+                          onClick={() =>
+                            setSaveTemplate({
+                              kind: "training",
+                              plan: trainingContent,
+                              name: trainingContent.name,
+                            })
+                          }
+                        >
+                          Save as template
+                        </Button>
+                      )}
+                      <Button
+                        variant="ghost"
+                        onClick={() => setShowLogbook(true)}
+                        disabled={!trainingContent}
+                      >
+                        Show logbook
+                      </Button>
+                    </div>
+                  </div>
+                  <div className="cp-meta">
+                    {trainingContent?.name && (
+                      <p className="cp-card-name">{trainingContent.name}</p>
+                    )}
+                    <p className="cp-sub">
+                      {[
+                        trainingRotationText,
+                        trainingContent &&
+                        trainingContent.program !== "Evergreen"
+                          ? `Plan week ${trainingWeek(trainingContent, activityDate)}`
+                          : undefined,
+                        !trainingContent ? "No plan saved" : undefined,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                    {trainingContent && (
+                      <SharedInput
+                        label="Focus"
+                        value={trainingContent.focus ?? ""}
+                        placeholder="e.g. Hypertrophy · lower-body priority"
+                        size="md"
+                        onChange={(event) =>
+                          updatePlan((current) => ({
+                            ...current,
+                            training: {
+                              ...current.training,
+                              ...(current.training.active
+                                ? {
+                                    active: {
+                                      ...current.training.active,
+                                      content: {
+                                        ...current.training.active.content,
+                                        focus: event.target.value,
+                                      },
+                                    },
+                                  }
+                                : {}),
+                            },
+                          }))
                         }
                       />
-                      {status === "Active with draft changes" && (
-                        <span className="cp-chip-sub">Draft changes</span>
+                    )}
+                  </div>
+                  {session ? (
+                    <>
+                      <button
+                        type="button"
+                        className="cm-back"
+                        onClick={() => setSession(null)}
+                      >
+                        Training
+                      </button>
+                      <MobileSessionOverview
+                        client={client}
+                        item={session}
+                        onStart={() => {}}
+                        readOnly
+                      />
+                    </>
+                  ) : (
+                    <>
+                      <MobileTraining
+                        client={client}
+                        readOnly
+                        embedded
+                        onOpenSession={(item) => setSession(item)}
+                      />
+                      {previousPlans.length > 0 && (
+                        <Surface className="cp-nut-prev-card">
+                          <button
+                            type="button"
+                            className="cp-nut-collapse"
+                            aria-expanded={trPrevOpen}
+                            onClick={() => setTrPrevOpen((o) => !o)}
+                          >
+                            <span>Previous plans · {previousPlans.length}</span>
+                            <svg
+                              aria-hidden="true"
+                              width="14"
+                              height="14"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="1.75"
+                              style={{
+                                transform: trPrevOpen
+                                  ? "rotate(180deg)"
+                                  : "rotate(0deg)",
+                                transition: "transform 0.15s",
+                              }}
+                            >
+                              <path d="m6 9 6 6 6-6" />
+                            </svg>
+                          </button>
+                          {trPrevOpen &&
+                            previousPlans.slice(0, 5).map((row) => (
+                              <div className="cp-nut-prev" key={row.plan.id}>
+                                <div className="cm-row" style={{ gap: 8 }}>
+                                  <b style={{ fontSize: 13 }}>
+                                    {row.plan.name}
+                                  </b>
+                                </div>
+                                <div
+                                  className="cm-mut"
+                                  style={{ fontSize: 12 }}
+                                >
+                                  {[
+                                    `Started ${formatDate(row.startedOn, { day: "numeric", month: "short" })}`,
+                                    row.endedOn &&
+                                      `Ended ${formatDate(row.endedOn, { day: "numeric", month: "short" })}`,
+                                    `${resolveTrainingWeek(row.plan, 1).length} sessions`,
+                                    row.versions > 1 &&
+                                      `${row.versions} revisions`,
+                                  ]
+                                    .filter(Boolean)
+                                    .join(" · ")}
+                                </div>
+                                <div
+                                  className="cp-temp-actions"
+                                  style={{ marginTop: 4 }}
+                                >
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() =>
+                                      setTrPreview({
+                                        plan: row.plan,
+                                        title: row.plan.name,
+                                      })
+                                    }
+                                  >
+                                    View
+                                  </Button>
+                                </div>
+                              </div>
+                            ))}
+                        </Surface>
                       )}
                     </>
-                  );
-                })()}
-              </div>
-              {trainingContent?.name && (
-                <p className="cp-card-name">{trainingContent.name}</p>
-              )}
-              {trainingRotationText && (
-                <p className="cp-sub">{trainingRotationText}</p>
-              )}
-              {trainingContent && trainingContent.program !== "Evergreen" && (
-                <p className="cp-sub">
-                  Plan week {trainingWeek(trainingContent, activityDate)}
-                </p>
-              )}
-              <p className="cp-sub">{trainingDetail ?? "No plan saved"}</p>
-              {trainingContent && (
-                <SharedInput
-                  label="Focus"
-                  value={trainingContent.focus ?? ""}
-                  placeholder="e.g. Hypertrophy · lower-body priority"
-                  size="md"
-                  onChange={(event) =>
-                    updatePlan((current) => ({
-                      ...current,
-                      training: {
-                        ...current.training,
-                        ...(current.training.active
-                          ? {
-                              active: {
-                                ...current.training.active,
-                                content: {
-                                  ...current.training.active.content,
-                                  focus: event.target.value,
-                                },
-                              },
-                            }
-                          : {}),
-                      },
-                    }))
-                  }
-                />
-              )}
-              <div className="cp-card-actions">
-                <Button onClick={() => openPlan("training")}>
-                  {plans.training.active || plans.training.draft
-                    ? "Edit plan"
-                    : "Set up plan"}
-                </Button>
-              </div>
-            </Surface>
-          )}
-
-          <Surface className="cp-card">
-            <div className="cp-card-head">
-              <h3>Activity targets</h3>
-              <Status text={activity.configured ? "Active" : "Not set"} />
-            </div>
-            <p className="cp-sub">{activity.text}</p>
-            <div className="cp-card-actions">
-              <Button onClick={() => openPlan("activity-targets")}>
-                {activity.configured ? "Edit targets" : "Set targets"}
-              </Button>
-            </div>
-          </Surface>
-
-          <Surface className="cp-card">
-            <div className="cp-card-head">
-              <h3>Supplements</h3>
-              <Status text={supplements ? "Active" : "Not set"} />
-            </div>
-            <p className="cp-sub">
-              {supplements
-                ? `${supplementCount} product${supplementCount === 1 ? "" : "s"} prescribed`
-                : "No supplement plan saved"}
-            </p>
-            <div className="cp-card-actions">
-              <Button onClick={() => openPlan("supplements")}>
-                {supplements ? "Edit plan" : "Set up plan"}
-              </Button>
-            </div>
-          </Surface>
-
-          <Surface className="cp-card">
-            <div className="cp-card-head">
-              <h3>Other targets</h3>
-              <Status
-                text={
-                  plans.otherTargets?.length
-                    ? `${plans.otherTargets.length} set`
-                    : "Not set"
-                }
-              />
-            </div>
-            {(plans.otherTargets ?? []).map((target) => (
-              <div className="cp-target-row" key={target.id}>
-                <span>{otherTargetLabel(client, target)}</span>
-                <IconButton
-                  label="Remove target"
-                  size="sm"
-                  onClick={() =>
-                    updatePlan((current) => ({
-                      ...current,
-                      otherTargets: (current.otherTargets ?? []).filter(
-                        (t) => t.id !== target.id,
-                      ),
-                    }))
-                  }
-                >
-                  <Trash2 size={13} />
-                </IconButton>
-              </div>
-            ))}
-            <div className="cp-card-actions">
-              <Button onClick={() => setTargetDialog(true)}>Add target</Button>
-            </div>
-          </Surface>
-
-          {setup.habits && (
-            <Surface className="cp-card">
-              <div className="cp-card-head">
-                <h3>Habits</h3>
-                <Status
-                  text={
-                    client.habits.length
-                      ? `${client.habits.length} set`
-                      : "Not set"
-                  }
-                />
-              </div>
-              {client.habits.map((habit) => {
-                const frequency = parseHabitFrequency(habit.frequency);
-                const adherence = habitAdherence(
-                  client,
-                  habit.id,
-                  frequency,
-                  activityDate,
-                );
-                return (
-                  <div className="cp-habit-row" key={habit.id}>
-                    <b>{habit.name}</b>
-                    <small>
-                      {habitFrequencyLabel(frequency)}
-                      {adherence.thisWeek !== undefined &&
-                        ` · ${adherence.thisWeek}% this week · ${adherence.fourWeek}% 4 wk`}
-                    </small>
+                  )}
+                  {newPlanConfirm && (
+                    <Dialog
+                      title="Start a new plan?"
+                      onClose={() => setNewPlanConfirm(false)}
+                    >
+                      <p className="cd-muted">
+                        Your saved draft will be replaced. The active plan stays
+                        in place until you activate the new one.
+                      </p>
+                      <div
+                        className="cp-card-actions"
+                        style={{ marginTop: 16, justifyContent: "flex-end" }}
+                      >
+                        <Button onClick={() => setNewPlanConfirm(false)}>
+                          Cancel
+                        </Button>
+                        <Button
+                          primary
+                          onClick={() => {
+                            setNewPlanConfirm(false);
+                            startNewPlan();
+                          }}
+                        >
+                          Start new plan
+                        </Button>
+                      </div>
+                    </Dialog>
+                  )}
+                </>
+              ))}
+            {sel === "activity-targets" && (
+              <>
+                <div className="cp-detail-head">
+                  <div className="cp-card-head">
+                    <h3>Activity targets</h3>
+                    <Status text={activity.configured ? "Active" : "Not set"} />
                   </div>
-                );
-              })}
-              <div className="cp-card-actions">
-                <Button onClick={() => openPlan("habits")}>
-                  {client.habits.length ? "Edit habits" : "Configure habits"}
-                </Button>
-              </div>
-            </Surface>
-          )}
+                  <div className="cp-card-actions">
+                    <Button onClick={() => openPlan("activity-targets")}>
+                      {activity.configured ? "Edit targets" : "Set targets"}
+                    </Button>
+                  </div>
+                </div>
+                <div className="cp-meta">
+                  <p className="cp-sub">{activity.text}</p>
+                </div>
+                <MobileActivity client={client} embedded />
+              </>
+            )}
+            {sel === "supplements" && (
+              <>
+                <div className="cp-detail-head">
+                  <div className="cp-card-head">
+                    <h3>Supplements</h3>
+                    <Status text={supplements ? "Active" : "Not set"} />
+                  </div>
+                  <div className="cp-card-actions">
+                    <Button onClick={() => openPlan("supplements")}>
+                      {supplements ? "Edit plan" : "Set up plan"}
+                    </Button>
+                    <DropdownMenu
+                      label="New plan"
+                      items={[
+                        {
+                          id: "blank",
+                          label: "Blank plan",
+                          onSelect: () => requestBlank("supplements"),
+                        },
+                        {
+                          id: "template",
+                          label: "From template…",
+                          onSelect: () => setPickerKind("supplements"),
+                        },
+                      ]}
+                    />
+                    {supplements && (
+                      <Button
+                        variant="ghost"
+                        onClick={() =>
+                          setSaveTemplate({
+                            kind: "supplements",
+                            plan: supplements,
+                            name: supplements.name,
+                          })
+                        }
+                      >
+                        Save as template
+                      </Button>
+                    )}
+                  </div>
+                </div>
+                <div className="cp-meta">
+                  <p className="cp-sub">
+                    {supplements
+                      ? `${supplementCount} product${supplementCount === 1 ? "" : "s"} prescribed`
+                      : "No supplement plan saved"}
+                  </p>
+                </div>
+                <MobileSupplements client={client} readOnly embedded />
+              </>
+            )}
+            {sel === "other-targets" && (
+              <>
+                <div className="cp-detail-head">
+                  <div className="cp-card-head">
+                    <h3>Other targets</h3>
+                    <Status
+                      text={
+                        plans.otherTargets?.length
+                          ? `${plans.otherTargets.length} set`
+                          : "Not set"
+                      }
+                    />
+                  </div>
+                  <div className="cp-card-actions">
+                    <Button onClick={() => setTargetDialog(true)}>
+                      Add target
+                    </Button>
+                  </div>
+                </div>
+                {(plans.otherTargets ?? []).map((target) => (
+                  <div className="cp-target-row" key={target.id}>
+                    <span>{otherTargetLabel(client, target)}</span>
+                    <IconButton
+                      label="Remove target"
+                      size="sm"
+                      onClick={() =>
+                        updatePlan((current) => ({
+                          ...current,
+                          otherTargets: (current.otherTargets ?? []).filter(
+                            (t) => t.id !== target.id,
+                          ),
+                        }))
+                      }
+                    >
+                      <Trash2 size={13} />
+                    </IconButton>
+                  </div>
+                ))}
+              </>
+            )}
+            {sel === "habits" && setup?.habits && (
+              <>
+                <div className="cp-detail-head">
+                  <div className="cp-card-head">
+                    <h3>Habits</h3>
+                    <Status
+                      text={
+                        client.habits.length
+                          ? `${client.habits.length} set`
+                          : "Not set"
+                      }
+                    />
+                  </div>
+                  <div className="cp-card-actions">
+                    <Button onClick={() => openPlan("habits")}>
+                      {client.habits.length
+                        ? "Edit habits"
+                        : "Configure habits"}
+                    </Button>
+                  </div>
+                </div>
+                {client.habits.map((habit) => {
+                  const frequency = parseHabitFrequency(habit.frequency);
+                  const adherence = habitAdherence(
+                    client,
+                    habit.id,
+                    frequency,
+                    activityDate,
+                  );
+                  return (
+                    <div className="cp-habit-row" key={habit.id}>
+                      <b>{habit.name}</b>
+                      <small>
+                        {habitFrequencyLabel(frequency)}
+                        {adherence.thisWeek !== undefined &&
+                          ` · ${adherence.thisWeek}% this week · ${adherence.fourWeek}% 4 wk`}
+                      </small>
+                    </div>
+                  );
+                })}
+              </>
+            )}
+          </div>
         </div>
       )}
-      {tempDialog && (
-        <TemporaryPlanDialog
-          client={client}
-          existingId={tempDialog === "new" ? undefined : tempDialog.id}
-          onClose={() => setTempDialog(null)}
+
+      {saveTemplate && (
+        <SaveAsTemplateDialog
+          kind={saveTemplate.kind}
+          plan={saveTemplate.plan}
+          clientId={client.id}
+          defaultName={saveTemplate.name}
+          open
+          onClose={() => setSaveTemplate(null)}
         />
       )}
+      {pickerKind && (
+        <TemplatePickerDialog
+          kind={pickerKind}
+          open
+          onClose={() => setPickerKind(null)}
+          onUse={(entry) => applyTemplateChoice(pickerKind, entry)}
+        />
+      )}
+      {pendingTemplate && (
+        <Dialog
+          title="Replace the current draft?"
+          onClose={() => setPendingTemplate(null)}
+        >
+          <p className="cd-muted">
+            {pendingTemplate.kind === "supplements"
+              ? `“${pendingTemplate.entry.name}” will replace ${client.name}’s saved supplement plan.`
+              : `“${pendingTemplate.entry.name}” will replace ${client.name}’s saved draft. The active plan stays in place until you activate the new one.`}
+          </p>
+          <div
+            className="cp-card-actions"
+            style={{ marginTop: 16, justifyContent: "flex-end" }}
+          >
+            <Button onClick={() => setPendingTemplate(null)}>Cancel</Button>
+            <Button
+              primary
+              onClick={() =>
+                applyTemplateEntry(pendingTemplate.kind, pendingTemplate.entry)
+              }
+            >
+              Use template
+            </Button>
+          </div>
+        </Dialog>
+      )}
+      {pendingBlank && (
+        <Dialog
+          title="Start a blank plan?"
+          onClose={() => setPendingBlank(null)}
+        >
+          <p className="cd-muted">
+            {pendingBlank === "supplements"
+              ? `The saved supplement plan will be replaced.`
+              : "Your saved draft will be replaced. The active plan stays in place until you activate the new one."}
+          </p>
+          <div
+            className="cp-card-actions"
+            style={{ marginTop: 16, justifyContent: "flex-end" }}
+          >
+            <Button onClick={() => setPendingBlank(null)}>Cancel</Button>
+            <Button
+              primary
+              onClick={() => {
+                const kind = pendingBlank;
+                setPendingBlank(null);
+                startBlank(kind);
+              }}
+            >
+              Start blank plan
+            </Button>
+          </div>
+        </Dialog>
+      )}
+
       {targetDialog && (
         <OtherTargetDialog
           client={client}
@@ -899,7 +1911,7 @@ function configuredGoalFields(
   if (!template) return [];
   const setup = templateSetup(template);
   return setup.fields.flatMap((field) => {
-    const parameter = ALL_PARAMETERS.find((item) => item.id === field.id);
+    const parameter = allParameters().find((item) => item.id === field.id);
     if (
       !parameter ||
       typeof parameter.sample !== "number" ||
@@ -1093,7 +2105,7 @@ export function ClientGoalsEditor({ client }: { client: CoachClient }) {
               <div className="cd-goal-row" key={goal.id}>
                 <span>
                   <strong>
-                    {ALL_PARAMETERS.find(
+                    {allParameters().find(
                       (parameter) => parameter.id === goal.fieldId,
                     )?.name ?? goal.fieldId}
                   </strong>

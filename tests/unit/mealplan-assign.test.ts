@@ -1,4 +1,4 @@
-// w2-t7 option-a - saved meal assign-to-client: cached roster, PUT upsert, POST assignment.
+// Saved meal assign-to-client: cached roster, PUT upsert, POST assignment.
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 

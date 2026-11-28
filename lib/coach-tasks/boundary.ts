@@ -12,7 +12,6 @@ import {
   deleteCoachTask as serviceDelete,
   restoreCoachTask as serviceRestore,
   listCoachTasks as serviceList,
-  readCoachTask as serviceReadOne,
   type CoachTaskCaller,
   type CoachTaskDeps,
   type CoachTaskView,
@@ -108,16 +107,7 @@ export const restoreCoachTaskFromRoute = (
 
 export const readCoachTasks = (
   caller: CoachTaskCaller,
-  input: { clientProfileId?: string | null; workspaceOnly?: boolean } = {},
+  input: { clientProfileId?: string | null } = {},
   deps: CoachTaskDeps = {},
 ): Promise<CoachTaskSafeResult<{ tasks: CoachTaskView[]; hasMore: boolean }>> =>
   guard(() => serviceList(caller, input, deps));
-
-export const readCoachTaskFromRoute = (
-  caller: CoachTaskCaller,
-  input: { taskId: string },
-  deps: CoachTaskDeps = {},
-): Promise<CoachTaskSafeResult<CoachTaskView>> =>
-  guard(() => serviceReadOne(caller, input, deps));
-
-export type { CoachTaskView } from "./service";

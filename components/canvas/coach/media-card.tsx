@@ -6,6 +6,8 @@ import { useEffect, useState } from "react";
 
 import type { Media } from "./model";
 import { Button } from "./ui";
+import { useActorScope } from "./voice-transcript-actor";
+import { VoiceTranscript } from "./voice-transcript-panel";
 
 /**
  * PR-MEDIA real MediaCard (D20, S02-24): the canvas `MediaCard` from
@@ -39,6 +41,9 @@ export async function uploadWorkspaceMedia(input: {
   fileName: string;
   contentType: string;
   blob: Blob;
+  /** Optional abort — cancellation removes the chip composer-side; the
+   *  media intent may still persist unlinked server-side. */
+  signal?: AbortSignal;
 }): Promise<Media> {
   const intent = await fetch(`/api/v1/media/${input.workspaceId}`, {
     method: "POST",
@@ -49,6 +54,7 @@ export async function uploadWorkspaceMedia(input: {
       byteSize: input.blob.size,
       clientProfileId: input.clientProfileId,
     }),
+    signal: input.signal,
   });
   if (!intent.ok) throw await apiError(intent);
   const body = (await intent.json()) as {
@@ -64,6 +70,7 @@ export async function uploadWorkspaceMedia(input: {
     method: "PUT",
     headers: body.upload.headers,
     body: input.blob,
+    signal: input.signal,
   });
   if (!put.ok) throw await apiError(put);
   return {
@@ -106,12 +113,16 @@ export function MediaCard({
   workspaceId,
   item,
   onRemove,
+  scope,
 }: {
   workspaceId: string;
+  /** Authenticated actor scope for the temporary transcript cache. */
+  scope?: string;
   /** Canvas Media shape; `item.id` is the media_object id. */
   item: Media;
   onRemove?: () => void;
 }) {
+  const actor = useActorScope(workspaceId);
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
@@ -129,11 +140,15 @@ export function MediaCard({
     };
   }, [workspaceId, item.id]);
 
-  const image = item.type.startsWith("image/");
-  const audio = item.type.startsWith("audio/");
-  const video = item.type.startsWith("video/");
+  const itemType = typeof item.type === "string" ? item.type : "";
+  const image = itemType.startsWith("image/");
+  const audio = itemType.startsWith("audio/");
+  const video = itemType.startsWith("video/");
   return (
-    <div className="cd-media-card">
+    <div
+      className="cd-media-card"
+      data-media-id={item.mediaObjectId ?? item.id}
+    >
       <div className="cd-media-heading">
         {video ? (
           <Video size={17} />
@@ -164,9 +179,16 @@ export function MediaCard({
             />
           </a>
         ) : audio ? (
-          <audio src={url} controls aria-label={item.name}>
-            <track kind="captions" />
-          </audio>
+          <>
+            <audio src={url} controls aria-label={item.name}>
+              <track kind="captions" />
+            </audio>
+            <VoiceTranscript
+              audioUrl={url}
+              cacheKey={item.mediaObjectId ?? item.id}
+              actor={scope ? { status: "ready" as const, scope, retry: () => {} } : actor}
+            />
+          </>
         ) : video ? (
           <video src={url} controls playsInline aria-label={item.name}>
             <track kind="captions" />

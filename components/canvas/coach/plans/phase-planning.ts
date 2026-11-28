@@ -1,7 +1,7 @@
 export type ClientPhase = {
   id: string;
   name: string;
-  /** ISO date; only the first phase's start is user-editable —
+  /** ISO date; only the first phase's start is user-editable -
    *  `normalizePhases` rewrites later starts back-to-back. */
   startDate: string;
   durationWeeks: number;

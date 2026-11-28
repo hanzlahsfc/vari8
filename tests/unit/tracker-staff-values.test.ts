@@ -283,23 +283,16 @@ describe("writeStaffTrackerNote", () => {
     const dayDeletes: unknown[] = [];
     const db = {
       ...fakeAuthDb("COACH", { id: "a1" }),
-      $transaction: async (fn: (tx: unknown) => unknown, _opts?: unknown) =>
-        fn(db),
-      auditEvent: { create: async () => ({}) },
       trackerDayNote: {
-        findUnique: async () => null,
-        create: async () => ({ id: "dn1" }),
-        update: async () => ({ id: "dn1" }),
-        delete: async (args: unknown) => {
+        upsert: async () => ({}),
+        deleteMany: async (args: unknown) => {
           dayDeletes.push(args);
           return {};
         },
       },
       trackerComment: {
-        findUnique: async () => null,
-        create: async () => ({ id: "c1" }),
-        update: async () => ({ id: "c1" }),
-        delete: async () => ({}),
+        upsert: async () => ({}),
+        deleteMany: async () => ({}),
       },
       parameterDefinition: { findFirst: async () => null },
     };
@@ -313,27 +306,20 @@ describe("writeStaffTrackerNote", () => {
     expect(dayDeletes).toHaveLength(0);
   });
 
-  it("lets an assigned coach reach the day-note create", async () => {
-    const creates: unknown[] = [];
+  it("lets an assigned coach reach the day-note upsert", async () => {
+    const upserts: unknown[] = [];
     const db = {
       ...fakeAuthDb("COACH", { id: "a1" }),
-      $transaction: async (fn: (tx: unknown) => unknown, _opts?: unknown) =>
-        fn(db),
-      auditEvent: { create: async () => ({}) },
       trackerDayNote: {
-        findUnique: async () => null,
-        create: async (args: unknown) => {
-          creates.push(args);
-          return { id: "dn1" };
+        upsert: async (args: unknown) => {
+          upserts.push(args);
+          return {};
         },
-        update: async () => ({ id: "dn1" }),
-        delete: async () => ({}),
+        deleteMany: async () => ({}),
       },
       trackerComment: {
-        findUnique: async () => null,
-        create: async () => ({ id: "c1" }),
-        update: async () => ({ id: "c1" }),
-        delete: async () => ({}),
+        upsert: async () => ({}),
+        deleteMany: async () => ({}),
       },
       parameterDefinition: { findFirst: async () => null },
     };
@@ -341,6 +327,6 @@ describe("writeStaffTrackerNote", () => {
       db: db as never,
     });
     expect(out).toEqual({ state: "ok" });
-    expect(creates).toHaveLength(1);
+    expect(upserts).toHaveLength(1);
   });
 });

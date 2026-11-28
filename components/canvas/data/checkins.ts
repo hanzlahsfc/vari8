@@ -76,6 +76,9 @@ type ScheduleRuleItem = {
   startDate: string;
   endDate: string | null;
   status: "ACTIVE" | "PAUSED" | "ENDED";
+  localTimeMinutes?: number;
+  timezone?: string;
+  generatedThrough?: string | null;
 };
 
 type InstanceItem = {
@@ -446,7 +449,7 @@ export async function loadSubmissionAnswers(
 }
 
 /* -------------------------------------------------------------------------
- * FULL-PACKAGE SLICE of #171: review-panel read (card 06 / R2-N2)
+ * FULL-PACKAGE SLICE of #171 - review-panel read (card 06 / R2-N2)
  * ---------------------------------------------------------------------- */
 
 /** One changed answer row in the panel's change summary (display values). */
@@ -506,7 +509,7 @@ export type CheckInReviewPanelWire = {
 };
 
 /**
- * GET submissions/:submissionId/review: the review-panel read. Returns
+ * GET submissions/:submissionId/review - the review-panel read. Returns
  * the raw wire payload plus the `Submission` patch the rest of the
  * review screen renders from (same mapping `loadSubmissionAnswers`
  * applies, fed by this read so the screen issues one audited call).
@@ -531,7 +534,7 @@ export async function loadCheckInReview(
         .filter((field) => field.kind !== "visual")
         .map((field) => ({ question: field.label, answer: field.display })),
       visuals: panel.fields.flatMap((field) => field.mediaIds),
-      // #176: the flagged set notes the review surface draws. The
+      // #176: the flagged set notes the review surface draws - the
       // server resolves exercise names through each log's pinned
       // version, so the label matches what the client logged against.
       flags: (panel.flaggedTrainingNotes ?? []).map((note) => ({
@@ -623,6 +626,284 @@ export async function cancelExtra(input: {
 }
 
 /**
+ * Create an additional (one-off) check-in date. The server needs a
+ * `formVersionId`; per Q10 the schedulable-version list is the source (latest
+ * published version, no picker), and the canvas "Requested update" type maps
+ * to the form by its published name — the same Custom/Full distinction the
+ * board's own projection documents (an extra date has no Full/Custom column).
+ */
+export async function createExtra(input: {
+  workspaceId: string;
+  clientProfileId: string;
+  date: string;
+  type: "Full" | "Custom";
+  note: string;
+  /** Custom: the subset of the regular form's fieldIds the athlete fills. */
+  fieldIds?: string[];
+  /** Custom: the exact published version the checklist rendered from —
+   *  required so a later publish can't silently rebind the selection. */
+  formVersionId?: string;
+}): Promise<{ instanceId: string }> {
+  const base = `/workspaces/${input.workspaceId}/checkins`;
+  // Owner ruling: Full and Custom both use the client's regular weekly
+  // check-in form by EXACT identity — the formId on the client's ACTIVE
+  // schedule rule — never by name or inference. Custom additionally
+  // carries a non-empty subset of the pinned version's fieldIds.
+  if (input.type === "Custom" && (!input.fieldIds || input.fieldIds.length === 0))
+    throw new Error("Custom check-ins require at least one selected field");
+  if (input.type !== "Full" && input.type !== "Custom")
+    throw new Error("Unsupported check-in type");
+  const rules = await apiFetch<{ items: ScheduleRuleItem[] }>(
+    `${base}/schedule-rules?clientProfileId=${encodeURIComponent(input.clientProfileId)}`,
+  );
+  const activeFormIds = [
+    ...new Set(
+      rules.items
+        .filter((rule) => rule.status === "ACTIVE")
+        .map((rule) => rule.formId),
+    ),
+  ];
+  if (activeFormIds.length === 0)
+    throw new Error(
+      "No active check-in schedule resolves the client's regular form",
+    );
+  if (activeFormIds.length > 1)
+    throw new Error(
+      "Multiple active check-in schedules; the regular form is ambiguous",
+    );
+  const formId = activeFormIds[0];
+  const versions = await apiFetch<{
+    options: {
+      position: number;
+      formName: string;
+      versionSeq: number;
+      formId: string;
+      formVersionId: string;
+      fields?: { fieldId: string; label: string; required: boolean }[];
+    }[];
+  }>(
+    `${base}/schedule-versions?clientProfileId=${encodeURIComponent(input.clientProfileId)}`,
+  );
+  if (input.type === "Custom" && !input.formVersionId)
+    throw new Error("Custom check-ins pin the checklist's published version");
+  const match =
+    input.type === "Custom"
+      ? versions.options.find(
+          (o) => o.formId === formId && o.formVersionId === input.formVersionId,
+        )
+      : [...versions.options]
+          .filter((option) => option.formId === formId)
+          .sort((a, b) => b.versionSeq - a.versionSeq)[0];
+  if (!match)
+    throw new Error(
+      input.type === "Custom"
+        ? "The check-in form version you chose is no longer available — reload and pick again"
+        : "No published version exists for the client's regular check-in form",
+    );
+  const created = await apiFetch<{ instanceId: string }>(`${base}/instances`, {
+    body: {
+      clientProfileId: input.clientProfileId,
+      formId,
+      formVersionId: match.formVersionId,
+      dueAt: viennaMidnight(input.date),
+      dueTz: "Europe/Vienna",
+      coachNote: input.note,
+      ...(input.type === "Custom" ? { fieldSelection: input.fieldIds } : {}),
+    },
+  });
+  return { instanceId: created.instanceId };
+}
+
+const WEEKDAY_NAMES = [
+  "MONDAY",
+  "TUESDAY",
+  "WEDNESDAY",
+  "THURSDAY",
+  "FRIDAY",
+  "SATURDAY",
+  "SUNDAY",
+] as const;
+
+/**
+ * Persist a weekday change on an EXISTING recurring schedule (P593 slice).
+ * Form identity comes from the client's existing rules only: exactly one
+ * distinct formId across every rule (any status) is required — zero rules is
+ * the unimplemented first-create case, and two is ambiguous; both refuse
+ * before any write. Each call writes one weekday's change then regenerates;
+ * a failure surfaces after a reload rather than claiming success.
+ */
+/** Authoritative reload of a client's recurring schedule — the folded
+ *  ACTIVE segments the board projects. The settings dialog calls this after
+ *  every product-mode save so pressed-states mirror the backend, not the
+ *  locally applied intent. */
+export async function reloadRecurring(
+  workspaceId: string,
+  clientProfileId: string,
+  input: { formId?: string } = {},
+): Promise<{ schedules: Schedule[]; weekdays: number[]; ungeneratedRuleIds: string[] }> {
+  const rules = await apiFetch<{ items: ScheduleRuleItem[] }>(
+    `/workspaces/${workspaceId}/checkins/schedule-rules?clientProfileId=${encodeURIComponent(clientProfileId)}`,
+  );
+  // The dialog's pressed-state is the UNION of ACTIVE rules' weekdays —
+  // folded segments bucket by startDate, so the latest segment alone would
+  // miss an older rule that is still ACTIVE.
+  // The pressed-state is scoped to the EDITED form's ACTIVE rules when a
+  // form was picked explicitly — the board's union across every form would
+  // mark another form's day as on and steer edits toward it. Without an
+  // explicit selection the union remains the default projection.
+  const scoped = rules.items.filter((r) => r.status === "ACTIVE");
+  const activeIds = new Set(scoped.map((r) => r.formId));
+  const target = input.formId ?? (activeIds.size === 1 ? [...activeIds][0] : undefined);
+  const weekdays = [
+    ...new Set(
+      scoped
+        .filter((r) => (target ? r.formId === target : true))
+        .map((r) => WEEKDAY_INDEX[r.weekday])
+        .filter((d): d is number => d !== undefined),
+    ),
+  ];
+  return {
+    schedules: foldScheduleRules(rules.items),
+    weekdays,
+    // A persisted ACTIVE rule without an occurrence is the durable recovery
+    // record. Generation is idempotent on the server, so re-offering this
+    // action after reload never invents a browser-local source of truth.
+    ungeneratedRuleIds: rules.items
+      .filter((r) => r.status === "ACTIVE" && r.generatedThrough === null)
+      .map((r) => r.ruleId),
+  };
+}
+
+export type ScheduleFormVersionOption = {
+  position: number;
+  formName: string;
+  versionSeq: number;
+  formId: string;
+  formVersionId: string;
+};
+
+/** The schedulable published-form versions for the picker — the same
+ *  endpoint the established staff rule-create flow uses (Q10:
+ *  latest published version per form). */
+export async function loadSchedulableFormVersions(
+  workspaceId: string,
+  clientProfileId: string,
+): Promise<{ options: ScheduleFormVersionOption[] }> {
+  return apiFetch<{ options: ScheduleFormVersionOption[] }>(
+    `/workspaces/${workspaceId}/checkins/schedule-versions?clientProfileId=${encodeURIComponent(clientProfileId)}`,
+  );
+}
+
+export async function saveRecurringDays(input: {
+  workspaceId: string;
+  clientProfileId: string;
+  weekday: number;
+  add: boolean;
+  formId?: string;
+  /** Required on the first rule for a form; later edits preserve the rule. */
+  localTimeMinutes?: number;
+  timezone?: string;
+}): Promise<{ ruleId: string; status: string }> {
+  if (input.weekday < 0 || input.weekday > 6)
+    throw new Error("Weekday out of range");
+  const base = `/workspaces/${input.workspaceId}/checkins`;
+  const rules = await apiFetch<{ items: ScheduleRuleItem[] }>(
+    `${base}/schedule-rules?clientProfileId=${encodeURIComponent(input.clientProfileId)}`,
+  );
+  // Identity comes from ACTIVE rules only — historical rules are not
+  // authoritative. When ACTIVE identity is absent or ambiguous the caller
+  // surfaces the established published-form picker and retries with an
+  // explicit formId; historical rules never supply identity on their own.
+  const activeIds = new Set(
+    rules.items.filter((r) => r.status === "ACTIVE").map((r) => r.formId),
+  );
+  let formId = input.formId;
+  if (!formId) {
+    if (activeIds.size === 0)
+      throw new Error("SELECT_FORM_REQUIRED");
+    if (activeIds.size > 1)
+      throw new Error("SELECT_FORM_AMBIGUOUS");
+    formId = [...activeIds][0];
+  }
+  const name = WEEKDAY_NAMES[input.weekday];
+  const sorted = [...rules.items].sort((a, b) =>
+    b.startDate.localeCompare(a.startDate),
+  );
+  // Only a PAUSED rule is replaceable — the service rejects
+  // replacesRuleId on ENDED rows (not_available). An ENDED rule creates a
+  // fresh rule with no link.
+  const endedSameDay = sorted.find(
+    (r) => r.weekday === name && r.status === "PAUSED" && r.formId === formId,
+  );
+  const basis =
+    sorted.find((r) => r.formId === formId && r.status === "ACTIVE") ??
+    sorted.find((r) => r.formId === formId);
+  const activeForDay = sorted.find(
+    (r) =>
+      r.weekday === name && r.status === "ACTIVE" && r.formId === formId,
+  );
+
+  if (!input.add) {
+    if (!activeForDay)
+      throw new Error(`No active ${name} rule for this form to remove`);
+    const res = await apiFetch<{ status: string }>(
+      `${base}/schedule-rules/${activeForDay.ruleId}/status`,
+      {
+        body: { clientProfileId: input.clientProfileId, action: "end" },
+      },
+    );
+    return { ruleId: activeForDay.ruleId, status: res.status };
+  }
+
+  if (activeForDay)
+    return { ruleId: activeForDay.ruleId, status: "unchanged" };
+  if (!basis && (input.localTimeMinutes === undefined || !input.timezone))
+    throw new Error("SCHEDULE_TIME_REQUIRED");
+  const created = await apiFetch<{ ruleId?: string; id?: string; status?: string }>(
+    `${base}/schedule-rules`,
+    {
+      body: {
+        clientProfileId: input.clientProfileId,
+        formId,
+        weekday: name,
+        localTimeMinutes: basis?.localTimeMinutes ?? input.localTimeMinutes,
+        timezone: basis?.timezone ?? input.timezone,
+        startDate: plusDays(viennaDate(new Date().toISOString()), 1),
+        endDate: null,
+        replacesRuleId: endedSameDay?.ruleId ?? null,
+      },
+    },
+  );
+  const ruleId = created.ruleId ?? created.id ?? "";
+  // D30: rule creation never generates — materialize explicitly. A failed
+  // generate leaves the rule persisted but ungenerated; the caller offers
+  // retryGenerateRule for the same ruleId (generation is idempotent per
+  // (originRuleId, occurrenceDate) — a retry completes rather than
+  // duplicating, and the rule must NOT be recreated).
+  try {
+    await apiFetch(`${base}/schedule-rules/${ruleId}/generate`, {
+      body: { clientProfileId: input.clientProfileId },
+    });
+    return { ruleId, status: created.status ?? "scheduled" };
+  } catch {
+    return { ruleId, status: "ungenerated" };
+  }
+}
+
+/** Retry generation on a persisted rule — idempotent per the backend's
+ *  occurrence-identity dedupe; safe to repeat after a failed create+generate. */
+export async function retryGenerateRule(input: {
+  workspaceId: string;
+  clientProfileId: string;
+  ruleId: string;
+}): Promise<void> {
+  await apiFetch(
+    `/workspaces/${input.workspaceId}/checkins/schedule-rules/${input.ruleId}/generate`,
+    { body: { clientProfileId: input.clientProfileId } },
+  );
+}
+
+/**
  * Mark reviewed then send feedback as one user action: the send is refused
  * server-side until an acknowledgement exists (#96), so the review call runs
  * first. `clientRequestId` is the idempotency anchor for a retry of the same
@@ -649,7 +930,7 @@ export async function sendFeedback(input: {
 }
 
 // ---------------------------------------------------------------------------
-// Card 05b: the client-facing own check-in surface. Three calls: the "next"
+// Card 05b: the client-facing own check-in surface. Three calls - the "next"
 // header that hands the screen its instanceId, the own detail that renders
 // the pinned definition, and the submit that carries the answers payload.
 // ---------------------------------------------------------------------------
@@ -700,6 +981,8 @@ export type OwnCheckInInstanceDetailWire = {
   late: boolean;
   submittedAt: string | null;
   definition: { title: string; fields: OwnCheckInFieldWire[] };
+  /** Custom: the field subset the coach asked for — NULL = Full. */
+  fieldSelection?: string[] | null;
   submittedAnswers: OwnCheckInSubmittedAnswerWire[] | null;
   feedback:
     | { id: string; sentAt: string; byName: string; body: string }[]
@@ -707,14 +990,14 @@ export type OwnCheckInInstanceDetailWire = {
   feedbackNextCursor: string | null;
 };
 
-/** GET checkins/instances/next: the caller's earliest unfinished check-in. */
+/** GET checkins/instances/next - the caller's earliest unfinished check-in. */
 export function fetchOwnNextCheckIn(
   workspaceId: string,
 ): Promise<{ next: OwnNextCheckInWire }> {
   return apiFetch(`/workspaces/${workspaceId}/checkins/instances/next`);
 }
 
-/** GET checkins/instances/:instanceId: own detail + pinned definition. */
+/** GET checkins/instances/:instanceId - own detail + pinned definition. */
 export function fetchOwnCheckInInstance(
   workspaceId: string,
   instanceId: string,
@@ -724,7 +1007,7 @@ export function fetchOwnCheckInInstance(
   );
 }
 
-/** POST checkins/instances/:instanceId/submit: one own submission. */
+/** POST checkins/instances/:instanceId/submit - one own submission. */
 export function submitOwnCheckIn(
   workspaceId: string,
   instanceId: string,

@@ -173,10 +173,6 @@ export const AUDIT_RESOURCE_TYPES = [
   "coach_note",
   "coach_task",
   "tracker_comment",
-  // TRK-NOTE (pair-3 port): per-day tracker note lifecycle follows the
-  // tracker comment rule: CREATE/UPDATE/DELETE on mutation, `changed`
-  // marker and declared date only, never the note body.
-  "tracker_day_note",
   // PR-M1 (D27): client-profile lifecycle — archive and restore as UPDATE
   // with an ARCHIVED/ACTIVE status marker, retention-gated delete as DELETE
   // with a REMOVED marker. IDs + structural markers only — never names,
@@ -190,25 +186,25 @@ export const AUDIT_RESOURCE_TYPES = [
   "supplement_plan",
   // Issue #169 (Stage 5 card 07): activity-target version lifecycle
   // (CREATE on a new dated version, UPDATE on a same-day confirmed
-  // replace: `changed` marker only). IDs and structural markers only,
+  // replace - `changed` marker only). IDs and structural markers only -
   // never metric, kind, bounds, sessions or minutes values.
   "activity_target",
   // Card 09 (#173): nutrition-log lifecycle (CREATE on first save, UPDATE
   // on re-save, DELETE on clear; staff list reads carry no event). IDs +
-  // structural markers only, never macro values or dates.
+  // structural markers only - never macro values or dates.
   "nutrition_log",
   // Card 10 (#175): IIFYM macro-target container lifecycle (CREATE on
-  // first draft save, UPDATE on draft saves + timezone changes,
+  // first draft save, UPDATE on draft saves + timezone changes -
   // `changed` marker only) and published-version events (CREATE +
   // staff/client detail READ). IDs and structural markers only (version,
-  // effective date, status, option count), never target values, labels,
+  // effective date, status, option count) - never target values, labels,
   // or timezone strings.
   "iifym_plan",
   "iifym_plan_version",
   // PR-M10 (#176): client training session-log lifecycle (CREATE on start,
   // UPDATE on terminal transition + set saves, READ on the resume read).
   // IDs and structural markers only (performed date, pinned version seq,
-  // booked week, terminal outcome): never set actuals, notes, or
+  // booked week, terminal outcome) - never set actuals, notes, or
   // prescription text.
   "training_session_log",
   "training_set_log",
@@ -247,7 +243,7 @@ export type AuditMeta = {
   /** TRAINING-I1B-2: pinned prescription week on booking create. */
   bookedWeek?: number;
   /** PR-M10 (#176): terminal outcome recorded on a training session log
-   * (the row's stored state: skipped and partial are states, not zeros). */
+   * (the row's stored state - skipped and partial are states, not zeros). */
   sessionOutcome?: "COMPLETED" | "PARTIAL" | "SKIPPED";
 };
 

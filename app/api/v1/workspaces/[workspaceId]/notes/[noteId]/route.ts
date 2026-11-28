@@ -47,7 +47,7 @@ async function readJson(request: Request): Promise<unknown> {
 function unwrap<T>(result: NoteSafeResult<T>): T {
   if (result.ok) return result.value;
   const status =
-    result.code === "denied" || result.code === "not_available"
+    result.code === "denied"
       ? 403
       : result.code === "invalid_input"
         ? 400

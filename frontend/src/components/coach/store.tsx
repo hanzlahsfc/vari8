@@ -14,11 +14,13 @@ import {
 import { adoptAthleteDataDemo } from "./athlete-data-demo";
 import { adoptAthleteProfileDemo } from "./athlete-profile-demo";
 import { adoptClientAppDemo } from "./client-app-demo";
+import { adoptLibraryDemo } from "./library-demo";
 import {
   type CoachState,
   isCoachState,
   type Media,
   type Route,
+  registerCustomParameters,
   STORAGE_KEY,
   seedState,
 } from "./model";
@@ -28,7 +30,7 @@ import { localToday } from "./targets/model";
 import { normalizeTemplateSetups } from "./template-setup";
 import { adoptTrainingLogDemo } from "./training-log-demo";
 
-type Store = {
+export type CoachStore = {
   state: CoachState;
   setState: Dispatch<SetStateAction<CoachState>>;
   hydrated: boolean;
@@ -41,37 +43,32 @@ type Store = {
   dismiss: () => void;
   media: Record<string, string>;
   attach: (media: Media, blob: Blob) => void;
-  /** Server workspace binding when embedded in the app; unset standalone. */
-  workspaceId?: string;
-  /** W2-A3: the client's backend progress photos as compare columns.
-   *  The standalone app has no backend, so it always resolves empty. */
-  physiquePhotosFor: (clientName: string) => Promise<
-    {
-      date: string;
-      submissionId?: string;
-      photos: { pose: string; src: string }[];
-    }[]
-  >;
 };
-const Context = createContext<Store | null>(null);
+/**
+ * Exported so read-only surfaces (the setup preview) can supply the same
+ * `useCoach()` contract without forking the store logic.
+ */
+export const CoachContext = createContext<CoachStore | null>(null);
 export function useCoach() {
-  const value = useContext(Context);
+  const value = useContext(CoachContext);
   if (!value) throw new Error("Coach provider required");
   return value;
 }
 export function routeUrl(route: Route) {
   const q = new URLSearchParams({ section: route.section });
-  for (const key of ["client", "editor", "review", "plan", "tab"] as const)
+  for (const key of [
+    "client",
+    "editor",
+    "review",
+    "plan",
+    "module",
+    "tab",
+    "week",
+  ] as const)
     if (route[key]) q.set(key, route[key]);
   return `/coach?${q.toString()}`;
 }
-export function CoachProvider({
-  workspaceId,
-  children,
-}: {
-  workspaceId?: string;
-  children: ReactNode;
-}) {
+export function CoachProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const params = useSearchParams();
   const [state, setState] = useState<CoachState>(() =>
@@ -79,7 +76,7 @@ export function CoachProvider({
   );
   const [hydrated, setHydrated] = useState(false);
   const [storageOk, setStorageOk] = useState(true);
-  const [notice, setNotice] = useState<Store["notice"]>(null);
+  const [notice, setNotice] = useState<CoachStore["notice"]>(null);
   const [media, setMedia] = useState<Record<string, string>>({});
   const preserveRaw = useRef(false);
   const urls = useRef(new Set<string>());
@@ -97,7 +94,9 @@ export function CoachProvider({
     editor: params.get("editor") ?? undefined,
     review: params.get("review") ?? undefined,
     plan: params.get("plan") ?? undefined,
+    module: params.get("module") ?? undefined,
     tab: params.get("tab") ?? undefined,
+    week: params.get("week") ?? undefined,
   };
   useEffect(() => {
     try {
@@ -106,19 +105,21 @@ export function CoachProvider({
         const parsed: unknown = migrateCoachState(JSON.parse(raw));
         if (isCoachState(parsed))
           setState(
-            normalizeTemplateSetups(
-              adoptAthleteDataDemo(
-                adoptAthleteProfileDemo(
-                  adoptTrainingLogDemo(
-                    adoptClientAppDemo(
-                      adoptAmaraTrainingExample(parsed),
+            adoptLibraryDemo(
+              normalizeTemplateSetups(
+                adoptTrainingLogDemo(
+                  adoptAthleteDataDemo(
+                    adoptAthleteProfileDemo(
+                      adoptClientAppDemo(
+                        adoptAmaraTrainingExample(parsed),
+                        localToday(),
+                      ),
                       localToday(),
                     ),
                     localToday(),
                   ),
                   localToday(),
                 ),
-                localToday(),
               ),
             ),
           );
@@ -165,7 +166,6 @@ export function CoachProvider({
     (text: string, undo?: () => void) => setNotice({ text, undo }),
     [],
   );
-  const physiquePhotosFor = useCallback(async () => [], []);
   const attach = useCallback((item: Media, blob: Blob) => {
     const url = URL.createObjectURL(blob);
     urls.current.add(url);
@@ -177,8 +177,11 @@ export function CoachProvider({
       return { ...old, [item.id]: url };
     });
   }, []);
+  // Keep the workspace-scoped parameter registry aligned with saved state
+  // before children render, so newly created fields resolve in the same pass.
+  registerCustomParameters(state.customParameters);
   return (
-    <Context.Provider
+    <CoachContext.Provider
       value={{
         state,
         setState,
@@ -192,11 +195,9 @@ export function CoachProvider({
         dismiss: () => setNotice(null),
         media,
         attach,
-        workspaceId,
-        physiquePhotosFor,
       }}
     >
       {children}
-    </Context.Provider>
+    </CoachContext.Provider>
   );
 }

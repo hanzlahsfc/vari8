@@ -61,6 +61,7 @@ export type MealPlanVariant = {
 };
 
 export type VariantSchedule =
+  | { mode: "flexible" }
   | { mode: "manual"; selectedVariantId: string }
   | {
       mode: "weekly";
@@ -71,8 +72,7 @@ export type VariantSchedule =
       mode: "cycle";
       anchorDate: string;
       steps: { variantId: string; days: number }[];
-    }
-  | { mode: "flexible" };
+    };
 
 export const MAX_CYCLE_DAYS = 365;
 
@@ -178,6 +178,7 @@ function isVariant(value: unknown): value is MealPlanVariant {
 
 function isVariantSchedule(value: unknown): value is VariantSchedule {
   if (!isRecord(value)) return false;
+  if (value.mode === "flexible") return true;
   if (value.mode === "manual")
     return typeof value.selectedVariantId === "string";
   if (value.mode === "cycle")
@@ -191,7 +192,6 @@ function isVariantSchedule(value: unknown): value is VariantSchedule {
           typeof step.days === "number",
       )
     );
-  if (value.mode === "flexible") return false;
   if (value.mode !== "weekly" || !isRecord(value.days)) return false;
   return Object.entries(value.days).every(
     ([day, variantId]) => /^[1-7]$/.test(day) && typeof variantId === "string",
@@ -342,11 +342,10 @@ export function addMealToVariant(
   variant: MealPlanVariant,
   label = `Meal ${variant.meals.length + 1}`,
 ): MealPlanVariant {
-  const lastMeal = variant.meals.at(-1);
   const meal: Meal = {
     id: makeId("meal"),
     label,
-    time: lastMeal?.time ?? "12:00",
+    time: "",
     portions: [],
   };
   return { ...variant, meals: [...variant.meals, meal] };
@@ -469,7 +468,7 @@ export function createInitialMealPlan(
     startDate: date,
     variants: [{ id: variantId, label: "TD", meals }],
     activeVariantId: variantId,
-    schedule: { mode: "manual", selectedVariantId: variantId },
+    schedule: { mode: "flexible" },
     archivedPlans: [],
     reusableMeals: [],
   };
@@ -520,7 +519,8 @@ export function getActiveVariant(
     }
     return undefined;
   }
-  if (schedule.mode === "flexible") return undefined;
+  if (schedule.mode !== "weekly")
+    return plan.variants.find((v) => v.id === plan.activeVariantId);
   const weekday = ((date.getDay() + 6) % 7) + 1;
   const scheduledId = schedule.days[weekday as 1 | 2 | 3 | 4 | 5 | 6 | 7];
   return (
@@ -576,7 +576,7 @@ export function validateMealPlan(
     for (const meal of variant.meals) {
       if (!meal.label.trim())
         errors.push(`A meal in ${variant.label} needs a label.`);
-      if (!isValidTime(meal.time))
+      if (meal.time && !isValidTime(meal.time))
         errors.push(`Enter a valid time for ${meal.label}.`);
       for (const portion of meal.portions) {
         if (!foods.has(portion.foodId))
@@ -631,8 +631,6 @@ export function validateMealPlan(
     if (schedule.steps.some((step) => !variantIds.has(step.variantId)))
       errors.push("Repeating rhythm entries must use existing variants.");
   }
-  if (schedule.mode === "flexible")
-    errors.push("A flexible schedule is not supported by this plan.");
   return errors;
 }
 

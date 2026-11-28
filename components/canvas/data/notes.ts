@@ -44,7 +44,7 @@ export async function fetchWorkspaceCoachNotes(
   workspaceId: string,
 ): Promise<RemoteWorkspaceNote[]> {
   const body = await apiFetch<{ notes: RemoteWorkspaceNote[] }>(
-    `/workspaces/${workspaceId}/notes`,
+    `/workspaces/${workspaceId}/client-detail/workspace-notes`,
   );
   return body.notes;
 }
@@ -55,20 +55,19 @@ export function putWorkspaceCoachNotes(
   notes: RemoteWorkspaceNote[],
 ): Promise<{ notes: RemoteWorkspaceNote[] }> {
   return apiFetch<{ notes: RemoteWorkspaceNote[] }>(
-    `/workspaces/${workspaceId}/notes`,
+    `/workspaces/${workspaceId}/client-detail/workspace-notes`,
     { method: "PUT", body: { notes } },
   );
 }
 
 // --- W2-A4 remote coach to-dos (coach-tasks routes) ---
 
+/** One row of the coach-tasks list (lib/coach-tasks CoachTaskView). */
 export type CoachTaskView = {
   id: string;
   clientProfileId: string | null;
   title: string;
-  completedAt: string | null;
-  completedByMemberId: string | null;
-  createdByMemberId: string;
+  complete: boolean;
   revision: number;
 };
 
@@ -85,10 +84,23 @@ export function toCoachTodo(view: CoachTaskView): CoachTodo {
   return {
     id: view.id,
     title: view.title,
-    complete: view.completedAt !== null,
+    complete: view.complete,
     clientId: view.clientProfileId ?? undefined,
     revision: view.revision,
   };
+}
+
+async function listTasks(
+  workspaceId: string,
+  clientProfileId?: string,
+): Promise<CoachTaskView[]> {
+  const suffix = clientProfileId
+    ? `?clientProfileId=${encodeURIComponent(clientProfileId)}`
+    : "";
+  const body = await apiFetch<{ tasks: CoachTaskView[] }>(
+    `/workspaces/${workspaceId}/coach-tasks${suffix}`,
+  );
+  return body.tasks;
 }
 
 /**
@@ -99,13 +111,10 @@ export async function fetchCoachTasks(
   workspaceId: string,
   clientProfileId?: string,
 ): Promise<CoachTodo[]> {
-  const suffix = clientProfileId
-    ? `?clientProfileId=${encodeURIComponent(clientProfileId)}`
-    : "";
-  const body = await apiFetch<{ coachTasks: CoachTaskView[] }>(
-    `/workspaces/${workspaceId}/coach-tasks${suffix}`,
-  );
-  return body.coachTasks.map(toCoachTodo);
+  const tasks = await listTasks(workspaceId, clientProfileId);
+  return tasks
+    .filter((t) => clientProfileId || t.clientProfileId === null)
+    .map(toCoachTodo);
 }
 
 /** POST coach-tasks - one workspace or client to-do. */
@@ -114,11 +123,24 @@ export async function createCoachTask(
   title: string,
   clientProfileId?: string,
 ): Promise<CoachTodo> {
-  const body = await apiFetch<{ coachTask: CoachTaskView }>(
+  const body = await apiFetch<{ id: string; revision: number }>(
     `/workspaces/${workspaceId}/coach-tasks`,
     { method: "POST", body: { title, clientProfileId } },
   );
-  return toCoachTodo(body.coachTask);
+  return {
+    id: body.id,
+    title,
+    complete: false,
+    clientId: clientProfileId,
+    revision: body.revision,
+  };
+}
+
+/** The task routes demand a CAS revision; read it fresh so callers need none. */
+async function revisionOf(workspaceId: string, coachTaskId: string) {
+  const row = (await listTasks(workspaceId)).find((t) => t.id === coachTaskId);
+  if (!row) throw new Error("coach task not found");
+  return row.revision;
 }
 
 /** PATCH coach-tasks/:id - complete or reopen one to-do. */
@@ -126,22 +148,27 @@ export async function setCoachTaskCompleted(
   workspaceId: string,
   coachTaskId: string,
   completed: boolean,
-): Promise<CoachTodo> {
-  const body = await apiFetch<{ coachTask: CoachTaskView }>(
+): Promise<void> {
+  await apiFetch(
     `/workspaces/${workspaceId}/coach-tasks/${encodeURIComponent(coachTaskId)}`,
-    { method: "PATCH", body: { completed } },
+    {
+      method: "PATCH",
+      body: {
+        complete: completed,
+        expectedRevision: await revisionOf(workspaceId, coachTaskId),
+      },
+    },
   );
-  return toCoachTodo(body.coachTask);
 }
 
-/** DELETE coach-tasks/:id - soft delete with a seven day restore window. */
+/** DELETE coach-tasks/:id - soft delete (undo window is server side). */
 export async function deleteCoachTask(
   workspaceId: string,
   coachTaskId: string,
-): Promise<CoachTodo> {
-  const body = await apiFetch<{ coachTask: CoachTaskView }>(
-    `/workspaces/${workspaceId}/coach-tasks/${encodeURIComponent(coachTaskId)}`,
-    { method: "DELETE", body: {} },
+): Promise<void> {
+  const rev = await revisionOf(workspaceId, coachTaskId);
+  await apiFetch(
+    `/workspaces/${workspaceId}/coach-tasks/${encodeURIComponent(coachTaskId)}?expectedRevision=${rev}`,
+    { method: "DELETE" },
   );
-  return toCoachTodo(body.coachTask);
 }

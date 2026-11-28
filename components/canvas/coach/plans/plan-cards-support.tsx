@@ -10,7 +10,7 @@ import {
   type VariantSchedule,
 } from "../../ethereal/mealplan/model";
 import { Input, Select } from "../../vari8/components";
-import { ALL_PARAMETERS, type CoachClient, uid } from "../model";
+import { allParameters, type CoachClient, uid } from "../model";
 import { useCoach } from "../store";
 import { templateSetup } from "../template-setup";
 import { Button, Dialog } from "../ui";
@@ -31,7 +31,7 @@ const compressDays = (days: string[]): string => {
   for (let i = 1; i <= days.length; i += 1) {
     if (i === days.length || index[i] !== index[i - 1] + 1) {
       runs.push(
-        start === i - 1 ? days[start] : `${days[start]}-${days[i - 1]}`,
+        start === i - 1 ? days[start] : `${days[start]}–${days[i - 1]}`,
       );
       start = i;
     }
@@ -53,13 +53,13 @@ export function optionDaysLabel(
     for (const step of schedule.steps) {
       if (step.variantId === optionId)
         spans.push(
-          step.days === 1 ? `Day ${day}` : `Days ${day}-${day + step.days - 1}`,
+          step.days === 1 ? `Day ${day}` : `Days ${day}–${day + step.days - 1}`,
         );
       day += step.days;
     }
     return spans.join(", ") || "Not scheduled";
   }
-  if (schedule.mode === "flexible") return "";
+  if (schedule.mode === "flexible") return "Client chooses";
   return (
     compressDays(
       ([1, 2, 3, 4, 5, 6, 7] as const)
@@ -128,7 +128,7 @@ function otherTargetFields(
     ? templateSetup(client.assignment.snapshot, client.assignment.variantId)
     : undefined;
   return (setup?.fields ?? []).flatMap((field) => {
-    const parameter = ALL_PARAMETERS.find((p) => p.id === field.id);
+    const parameter = allParameters().find((p) => p.id === field.id);
     if (
       !parameter ||
       typeof parameter.sample !== "number" ||
@@ -152,7 +152,7 @@ const fieldUnit = (client: CoachClient, fieldId: string): string => {
     : undefined;
   const configured = setup?.fields.find((f) => f.id === fieldId)?.unit?.trim();
   return (
-    configured || ALL_PARAMETERS.find((p) => p.id === fieldId)?.units[0] || ""
+    configured || allParameters().find((p) => p.id === fieldId)?.units[0] || ""
   );
 };
 
@@ -168,7 +168,8 @@ export function otherTargetLabel(
   target: ClientOtherTarget,
 ): string {
   const name =
-    ALL_PARAMETERS.find((p) => p.id === target.fieldId)?.name ?? target.fieldId;
+    allParameters().find((p) => p.id === target.fieldId)?.name ??
+    target.fieldId;
   const unit = fieldUnit(client, target.fieldId);
   const suffix = unit ? ` ${unit}` : "";
   switch (target.kind) {
@@ -177,7 +178,7 @@ export function otherTargetLabel(
     case "maximum":
       return `${name} ≤ ${target.value}${suffix}`;
     case "range":
-      return `${name} ${target.min}-${target.max}${suffix}`;
+      return `${name} ${target.min}–${target.max}${suffix}`;
     case "exact":
       return `${name} = ${target.value}${suffix}`;
   }

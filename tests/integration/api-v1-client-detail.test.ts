@@ -16,7 +16,7 @@ import {
 import {
   GET as getWorkspaceNotes,
   PUT as putWorkspaceNotes,
-} from "../../app/api/v1/workspaces/[workspaceId]/notes/route";
+} from "../../app/api/v1/workspaces/[workspaceId]/client-detail/workspace-notes/route";
 
 /**
  * W2-A1 route behaviour test - calls the client detail and workspace note

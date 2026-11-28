@@ -59,6 +59,8 @@ import {
   isCoachState,
   type Media,
   type Route,
+  registerCustomParameters,
+  STORAGE_KEY,
   seedState,
 } from "./model";
 import { migrateCoachState } from "./plans/domain";
@@ -516,11 +518,12 @@ async function syncClientPlans(
   return next;
 }
 
-type Store = {
+export type CoachStore = {
   state: CoachState;
   setState: Dispatch<SetStateAction<CoachState>>;
   hydrated: boolean;
   storageOk: boolean;
+  demo: boolean;
   route: Route;
   navigate: (route: Route) => void;
   guard: React.MutableRefObject<((route: Route) => boolean) | null>;
@@ -536,15 +539,27 @@ type Store = {
   /** W2-A3: the client's backend progress photos as compare columns. */
   physiquePhotosFor: (clientName: string) => Promise<PhysiqueColumn[]>;
 };
-const Context = createContext<Store | null>(null);
+/**
+ * Exported so read-only surfaces (the setup preview) can supply the same
+ * `useCoach()` contract without forking the store logic.
+ */
+export const CoachContext = createContext<CoachStore | null>(null);
 export function useCoach() {
-  const value = useContext(Context);
+  const value = useContext(CoachContext);
   if (!value) throw new Error("Coach provider required");
   return value;
 }
 export function routeUrl(route: Route) {
   const q = new URLSearchParams({ section: route.section });
-  for (const key of ["client", "editor", "review", "plan", "tab"] as const)
+  for (const key of [
+    "client",
+    "editor",
+    "review",
+    "plan",
+    "module",
+    "tab",
+    "week",
+  ] as const)
     if (route[key]) q.set(key, route[key]);
   return `/coach?${q.toString()}`;
 }
@@ -569,7 +584,7 @@ export function CoachProvider({
   );
   const [hydrated, setHydrated] = useState(false);
   const [storageOk, setStorageOk] = useState(true);
-  const [notice, setNotice] = useState<Store["notice"]>(null);
+  const [notice, setNotice] = useState<CoachStore["notice"]>(null);
   const [media, setMedia] = useState<Record<string, string>>({});
   const preserveRaw = useRef(false);
   // W2-A1: the client-detail domain (phases, internalNotes, generalNotes,
@@ -598,7 +613,9 @@ export function CoachProvider({
     editor: params.get("editor") ?? undefined,
     review: params.get("review") ?? undefined,
     plan: params.get("plan") ?? undefined,
+    module: params.get("module") ?? undefined,
     tab: params.get("tab") ?? undefined,
+    week: params.get("week") ?? undefined,
   };
   useEffect(() => {
     try {
@@ -1110,13 +1127,17 @@ export function CoachProvider({
     }, 400);
     return () => clearTimeout(timer);
   }, [state, hydrated, workspaceId, demo, route.client, clientProfileIdFor]);
+  // Keep the workspace-scoped parameter registry aligned with saved state
+  // before children render, so newly created fields resolve in the same pass.
+  registerCustomParameters(state.customParameters);
   return (
-    <Context.Provider
+    <CoachContext.Provider
       value={{
         state,
         setState,
         hydrated,
         storageOk,
+        demo,
         route,
         navigate,
         guard,
@@ -1131,6 +1152,6 @@ export function CoachProvider({
       }}
     >
       {children}
-    </Context.Provider>
+    </CoachContext.Provider>
   );
 }

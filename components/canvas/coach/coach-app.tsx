@@ -15,18 +15,22 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import pkg from "../../../package.json";
 import type { CanvasRole } from "@/lib/auth/viewer";
 import { Input as Vari8Input } from "../vari8/components";
 import { AppearanceControls } from "./appearance-controls";
 import { CheckInsWorkspace } from "./check-ins";
+import { ClientSetupPage } from "./client-setup-page";
 import { ClientsWorkspace } from "./clients";
 import { coachThemeStyle } from "./coach-theme";
+import { TemplatesPage } from "./library-ui";
 import { MessagesWorkspace } from "./messages";
+import { clearVoiceTranscriptCache } from "./voice-transcript";
 import { type Section, seedState, unreadCount } from "./model";
 import { NotesWorkspace } from "./notes";
 import { IndividualPlanWorkspace } from "./plans/workspace";
 import { CoachProvider, useCoach } from "./store";
-import { TemplateEditor, TemplateLibrary } from "./templates";
+import { TemplateEditor } from "./templates";
 import { Button, Dialog, IconButton, Toggle, Transition } from "./ui";
 import "./coach.css";
 
@@ -58,6 +62,7 @@ function Workspace({ viewer }: { viewer: CoachAccount }) {
     setState,
     hydrated,
     storageOk,
+    demo,
     route,
     navigate,
     notice,
@@ -168,7 +173,7 @@ function Workspace({ viewer }: { viewer: CoachAccount }) {
           )}
         </div>
         <div
-          className="cd-workspace-label"
+          className="cd-workspace-label v8-overline"
           title={viewer.workspaceName}
           aria-label={viewer.workspaceName}
           style={{
@@ -284,16 +289,18 @@ function Workspace({ viewer }: { viewer: CoachAccount }) {
             </div>
           ) : (
             <Transition
-              key={`${route.section}-${route.editor ?? ""}-${route.review ?? ""}-${route.section === "clients" || route.section === "check-ins" ? (route.client ?? "") : ""}`}
+              key={`${route.section}-${route.editor ?? ""}-${route.review ?? ""}-${route.section === "clients" || route.section === "check-ins" ? (route.client ?? "") : ""}-${route.section === "clients" && route.tab === "Setup" ? "setup" : ""}-${route.week ?? ""}`}
             >
               {route.section === "templates" ? (
                 route.editor ? (
                   <TemplateEditor id={route.editor} />
                 ) : (
-                  <TemplateLibrary />
+                  <TemplatesPage />
                 )
               ) : route.section === "clients" ? (
-                route.plan && route.client && selectedClient ? (
+                route.client && route.tab === "Setup" && selectedClient ? (
+                  <ClientSetupPage client={selectedClient} />
+                ) : route.plan && route.client && selectedClient ? (
                   <IndividualPlanWorkspace client={selectedClient} />
                 ) : (
                   <ClientsWorkspace />
@@ -381,6 +388,7 @@ function Workspace({ viewer }: { viewer: CoachAccount }) {
           <p className="cd-caption">
             Preferences are saved locally. System notifications are not used.
           </p>
+          <p className="cd-caption">App version {pkg.version}</p>
           <details className="cd-reset">
             <summary>Reset this mockup</summary>
             <p>Resets this coach workspace only.</p>
@@ -391,7 +399,7 @@ function Workspace({ viewer }: { viewer: CoachAccount }) {
                     "Reset this coach workspace? Local templates, messages and feedback will return to their starting examples.",
                   )
                 ) {
-                  setState(seedState());
+                  setState(seedState({ demo }));
                   setSettings(false);
                   navigate({ section: "templates" });
                 }
@@ -404,7 +412,16 @@ function Workspace({ viewer }: { viewer: CoachAccount }) {
             <Button primary onClick={() => setSettings(false)}>
               Done
             </Button>
-            <form action="/logout" method="post" style={{ order: -1 }}>
+            <form
+              action="/logout"
+              method="post"
+              style={{ order: -1 }}
+              onSubmit={() => {
+                // P696: temporary transcripts are per-actor state — drop
+                // them at the logout boundary before the session ends.
+                clearVoiceTranscriptCache();
+              }}
+            >
               <Button type="submit">Sign out</Button>
             </form>
           </div>

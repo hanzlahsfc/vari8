@@ -121,7 +121,7 @@ export function adoptAthleteProfileDemo(
     kind: "deload",
     startDate: deloadStart,
     endDate: addLocalDays(deloadStart, 6),
-    note: "Recovery week — reduce volume.",
+    note: "Recovery week - reduce volume.",
   });
   events = addEvent(events, {
     id: "demo-timeline-dietbreak",
