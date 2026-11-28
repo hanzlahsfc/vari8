@@ -81,8 +81,9 @@ describe.skipIf(!enabled)("W2-A2 staff plan routes (real PG)", () => {
       data: { workspaceId: ws.id, name: `${tag} client` },
     });
     // The integration harness forces ENABLE_CONSENT_GATES=1, so the plan
-    // services resolve their dev consent registry: grant every kind+version
-    // the three gated domains require.
+    // services resolve their dev consent registry (unlocked by the domain
+    // flags beforeAll sets): grant every kind+version the three gated
+    // domains require.
     for (const [kind, version] of [
       ["PRIVACY_NOTICE", "meal-plan-dev-privacy-v1"],
       ["HEALTH_DATA", "meal-plan-dev-health-v1"],
@@ -195,7 +196,21 @@ describe.skipIf(!enabled)("W2-A2 staff plan routes (real PG)", () => {
     progressionNotes: true,
   };
 
+  // The domain flags unlock the dev consent registries the harness's
+  // ENABLE_CONSENT_GATES=1 resolves through; without them every plan call
+  // fails closed with policy_not_configured before the consent rows matter.
+  const FLAG_KEYS = [
+    "ENABLE_MEAL_PLANS",
+    "ENABLE_TRAINING_PLANS",
+    "ENABLE_IIFYM_PLANS",
+  ] as const;
+  const savedFlags: (string | undefined)[] = [];
+
   beforeAll(async () => {
+    FLAG_KEYS.forEach((key, i) => {
+      savedFlags[i] = process.env[key];
+      process.env[key] = "1";
+    });
     execFileSync("npx", ["prisma", "migrate", "deploy"], {
       stdio: "pipe",
       env: { ...process.env, DATABASE_URL: url as string },
@@ -207,6 +222,10 @@ describe.skipIf(!enabled)("W2-A2 staff plan routes (real PG)", () => {
   });
 
   afterAll(async () => {
+    FLAG_KEYS.forEach((key, i) => {
+      if (savedFlags[i] === undefined) delete process.env[key];
+      else process.env[key] = savedFlags[i];
+    });
     await prisma?.$disconnect();
   });
 
@@ -296,6 +315,62 @@ describe.skipIf(!enabled)("W2-A2 staff plan routes (real PG)", () => {
       payload: { variants: { id: string }[] };
     };
     expect(detailBody.payload.variants[0]?.id).toBe("v1");
+  });
+
+  it("meal plan: a flexible schedule draft round-trips save, publish and version read", async () => {
+    const { ws, email, client } = await staffWorkspace("COACH");
+    const token = await signInToken(email);
+    const params = {
+      workspaceId: ws.id,
+      clientProfileId: client.id,
+    };
+    const put = await putMealPlan(
+      req(meal(ws.id, client.id), {
+        method: "PUT",
+        token,
+        body: {
+          expectedRevision: 0,
+          title: "Flexible plan",
+          timezone: "Europe/Copenhagen",
+          draft: { ...MEAL_DRAFT, schedule: { mode: "flexible" } },
+        },
+      }),
+      { params: Promise.resolve(params) },
+    );
+    expect(put.status).toBe(200);
+    const get = await getMealPlan(req(meal(ws.id, client.id), { token }), {
+      params: Promise.resolve(params),
+    });
+    expect(get.status).toBe(200);
+    const getBody = (await get.json()) as {
+      plan: { draft: { schedule?: { mode: string } } };
+    };
+    expect(getBody.plan.draft.schedule).toEqual({ mode: "flexible" });
+    const pub = await publishMealPlan(
+      req(`${meal(ws.id, client.id)}/publish`, {
+        method: "POST",
+        token,
+        body: { expectedRevision: 1, effectiveDate: "2026-10-19" },
+      }),
+      { params: Promise.resolve(params) },
+    );
+    expect(pub.status).toBe(200);
+    const pubBody = (await pub.json()) as {
+      versionId: string;
+      versionSeq: number;
+    };
+    expect(pubBody.versionSeq).toBe(1);
+    const detail = await getMealPlanVersion(
+      req(`${meal(ws.id, client.id)}/versions/${pubBody.versionId}`, { token }),
+      {
+        params: Promise.resolve({ ...params, versionId: pubBody.versionId }),
+      },
+    );
+    expect(detail.status).toBe(200);
+    const detailBody = (await detail.json()) as {
+      payload: { schedule?: { mode: string } };
+    };
+    expect(detailBody.payload.schedule).toEqual({ mode: "flexible" });
   });
 
   it("meal plan: role matrix is literal (foreign 403, client 403, unauth 401)", async () => {
