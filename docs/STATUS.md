@@ -1,3 +1,31 @@
+## 2026-11-28 — w2-fe5 real-browser pass + independent review
+
+Real-browser pass (`tools/parity/browser-pass.mjs`, prod build + TLS +
+signed-in owner on lane `app_fp_w2fe5`, `?demo`): 12 surfaces, all PASS,
+console clean — coach roster / profile plans / timeline / meal-plan
+editor / check-in review / client setup / exercise library / tracker
+today-week-trends at 1440; client app home + session-logger (preview
+Client app → Training → `RemoteTrainingLogbook`) at 390. One tolerated
+console line: the review's `tracker-context` 403 `not_available` —
+designed non-disclosing state when no `DailyEntry` exists for the
+submission date (P-025-D6, decision #103); none seeded for Emma, and the
+surface renders the intended "No tracker values" state. 403s seen in an
+earlier run traced to feature flags — the full `.env.development` flag
+set must be exported for prod-boot passes.
+
+Independent review (hermes, claude-haiku-5-5) on `cf65517a`: REPAIR with
+5 findings, all repaired in this lane — (1) the child-lane log file was
+described as empty but is a 3446-byte handoff: moved to the evidence dir
+and the record corrected; (2) the child's "concurrent writer" flag
+resolves as already covered — the merged `capture.mjs` was verified
+end-to-end by this lane's authoritative gate run after its exit, no live
+writer remains; (3) `npx tsc --noEmit` re-run at `cf65517a`, exit 0;
+(4) per-shot table for the 42 parity diffs built
+(`parity-verify-per-shot.md`, 26 remote / 14 local / 2 ruled+local);
+(5) `trends-view.css` `@container` confirmed correct — it queries
+`.ct-tracking { container-type: inline-size }`, same conversion sibling
+files took in `43b765d4`. No product-code changes were needed.
+
 ## 2026-11-28 — w2-fe5 FRONTEND `03d53eb0` (PR 254) port
 
 Integrated Lilly's FRONTEND update `03d53eb0` (PR 254: 55 added /
