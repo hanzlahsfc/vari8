@@ -319,11 +319,8 @@ function normalizeTraining(raw: unknown): SnapshotVariant["training"] {
   const o = reqClosedObject(raw, TRAINING_KEYS);
   const defaults = o.defaults;
   if (defaults !== undefined) {
-    const d = reqClosedObject(
-      defaults,
-      new Set(Object.keys(defaults as object)),
-    );
-    for (const val of Object.values(d)) reqString(val);
+    if (!isPlainObject(defaults)) invalid();
+    for (const val of Object.values(defaults)) reqString(val);
   }
   return {
     ...(o.options === undefined ? {} : { options: optContainer(o.options) }),
@@ -494,6 +491,7 @@ function collectDefinition(raw: unknown): {
     if (
       typeof sec.sectionId !== "string" ||
       typeof sec.order !== "number" ||
+      !Number.isInteger(sec.order) ||
       !Array.isArray(sec.items)
     )
       invalid();
@@ -506,7 +504,8 @@ function collectDefinition(raw: unknown): {
         typeof it.itemId !== "string" ||
         typeof it.parameterId !== "string" ||
         typeof it.required !== "boolean" ||
-        typeof it.order !== "number"
+        typeof it.order !== "number" ||
+        !Number.isInteger(it.order)
       )
         invalid();
       items.push({
@@ -522,7 +521,8 @@ function collectDefinition(raw: unknown): {
   for (const [paramId, rawParam] of Object.entries(def.parameters ?? {})) {
     if (!isPlainObject(rawParam)) invalid();
     const kind = rawParam.kind;
-    if (typeof kind !== "string" || !(kind in KIND_TO_QUESTION_TYPE)) invalid();
+    if (typeof kind !== "string" || !Object.hasOwn(KIND_TO_QUESTION_TYPE, kind))
+      invalid();
     const options = rawParam.options;
     if (options !== undefined && !Array.isArray(options)) invalid();
     parameters.set(paramId, {
@@ -607,10 +607,11 @@ export function buildPinSnapshot(input: {
  */
 export async function seedPinSnapshot(
   tx: Prisma.TransactionClient,
+  workspaceId: string,
   templateVersionId: string,
 ): Promise<Prisma.InputJsonValue> {
-  const version = await tx.coachingTemplateVersion.findUnique({
-    where: { id: templateVersionId },
+  const version = await tx.coachingTemplateVersion.findFirst({
+    where: { id: templateVersionId, workspaceId },
     select: {
       templateId: true,
       definition: true,

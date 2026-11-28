@@ -563,7 +563,11 @@ export async function createClientSetupAssignment(
         // W2-G12: the whole-template snapshot is seeded from the pin's own
         // pinned version under the same locks - a pin created without the
         // new UI still carries a complete snapshot.
-        const snapshot = await seedPinSnapshot(tx, latest.id);
+        const snapshot = await seedPinSnapshot(
+          tx,
+          input.workspaceId,
+          latest.id,
+        );
         try {
           const row = await tx.clientSetupPin.create({
             data: {

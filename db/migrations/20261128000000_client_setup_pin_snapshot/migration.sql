@@ -5,8 +5,18 @@
 -- are backfilled here with the same version-derived snapshot built from
 -- the pinned version's definition plus the template row; a bare copy of
 -- `definition` would be wrong because definition lacks the Template
--- shape. Rows whose pinned version is malformed surface as JSON nulls
--- that the service-side normaliser rejects - fail closed, never silent.
+-- shape.
+--
+-- Malformation semantics of this backfill: structurally broken pinned
+-- versions fail LOUD and abort the deploy - a non-array `sections` or
+-- `items`, or a non-integer `order`/`required`, raises a cast or
+-- jsonb_array_elements error. Only leaf fields tolerate absence: a
+-- missing parameter, label, or options list becomes a JSON null or empty
+-- string (the service-side seed rejects those same inputs outright).
+-- Versions written by publish always carry string labels and integer
+-- orders, so publish-shaped rows map exactly; the drift only reaches
+-- hand-made fixture definitions, which the runtime normaliser still
+-- rejects on any later read path.
 
 ALTER TABLE "public"."client_setup_pin"
     ADD COLUMN "snapshot" jsonb DEFAULT NULL;

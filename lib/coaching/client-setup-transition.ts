@@ -662,7 +662,11 @@ export async function executeClientSetupTransition(
         // superseded pin. The superseded pin's snapshot is untouched.
         let snapshot: Prisma.InputJsonValue;
         try {
-          snapshot = await seedPinSnapshot(tx, review.targetVersionId);
+          snapshot = await seedPinSnapshot(
+            tx,
+            input.workspaceId,
+            review.targetVersionId,
+          );
         } catch (error) {
           if (error instanceof ClientSetupError)
             throw new ClientSetupTransitionError("incoherent_definition");
