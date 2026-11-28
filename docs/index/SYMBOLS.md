@@ -4,7 +4,7 @@ Generated file. Do not edit by hand: changes are overwritten by `npm run index`.
 Verify the committed copy is current with `npm run index:check` (exit 1 = drift).
 
 Source: TypeScript compiler API over `lib/**` and `frontend/src/lib/**`.
-Counts: 186 modules with exports, 1848 exported symbols.
+Counts: 187 modules with exports, 1854 exported symbols.
 
 Signatures are one line, collapsed from source and cut at 200 characters with a trailing `...`.
 Signatures are source text only (no compiler-inferred types), so the output never depends on installed packages.
@@ -590,6 +590,15 @@ Imported type names are shown without their `import("...")` prefix.
 - `export class ClientSetupError extends Error (1 members)`
 - `export type ClientSetupErrorCode = | "invalid_input" | "assignment_not_accessible" | "assignment_not_active" | "client_not_eligible" | "template_not_eligible" | "assignment_conflict" | "serializati...`
 - `export function isClientSetupEnabled(flag: string | undefined, env: RuntimeEnv = process.env): boolean`
+
+## `lib/coaching/client-setup-snapshot.ts`
+
+- `export type ClientSetupSnapshot = { id: string; name: string; description: string; updated: string; defaultVariant: string; variants: SnapshotVariant[]; legacyConfigurations?: SnapshotVariant[]; }`
+- `export type SnapshotQuestion = { id: string; label: string; type: | "Short text" | "Long text" | "Numeric" | "Rating" | "Choice" | "Visual upload"; required: boolean; options: string; }`
+- `export type SnapshotVariant = { id: string; name: string; nutrition: "Meal plan" | "IIFYM"; cycleTrackingEnabled?: boolean; trackerHighlights?: string[]; views: string[]; habits: boolean; widgets: ...`
+- `export function buildPinSnapshot(input: { templateId: string; definition: unknown; publishedAt: Date; templateDescription: string; }): ClientSetupSnapshot`
+- `export function normalizeSnapshot(raw: unknown): ClientSetupSnapshot`
+- `export async function seedPinSnapshot(tx: Prisma.TransactionClient, templateVersionId: string): Promise<Prisma.InputJsonValue>`
 
 ## `lib/coaching/client-setup-transition-boundary.ts`
 
