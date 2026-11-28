@@ -1,3 +1,48 @@
+## 2026-11-28 — w2-g16 exercise library create and update routes
+
+Audit row G16 (W2FE6 group 5): the exercise library page creates and
+edits items while the backend served GET only. Adds `POST` on
+`app/api/v1/workspaces/[workspaceId]/exercise-library/route.ts` and
+`PATCH` on the new `exercise-library/[itemId]/route.ts`, both behind
+`library.manage` with the same scope discipline as the GET.
+
+Contract: writeable fields are the existing row columns (name, muscle,
+secondaryMuscles, notes, catalogItemId, demoMediaId, archivedAt);
+the catalog-only fields that belong to G17 (equipment,
+movementPattern, position, primaryTarget, additionalTargets) reject
+400 with the field named via the funnel's ZodError issue path.
+`createdByMemberId` resolves server-side from the caller's workspace
+membership and is never read from the body. `demoMediaId` must be a
+MediaObject in the same workspace (foreign or unknown: 400 naming the
+field); `catalogItemId` is existence-only (unknown: 400, never a 500
+from the FK). The PATCH item lookup is a single
+`where: { id, workspaceId }` query; missing or foreign is 404.
+revision stays at column default 1 on create and every successful
+PATCH applies `revision: { increment: 1 }`. Archive is PATCH
+archivedAt only; no DELETE route. The read DTO gains the writeable
+stored fields the write path echoes (catalogItemId, demoMediaId,
+createdByMemberId, revision, archivedAt); no G17 columns.
+
+Gates on cef71623 + STATUS commit sha (lane dbs on 127.0.0.1:5432
+homebrew cluster; the .env-target 5433 cluster is down): typecheck 0,
+lint 0 errors (314 baseline warnings), format:check 0, `npm test`
+153 files / 1834 pass exit 0, `npm run index`/`index:check` 0 (new
+route indexed), `npm run build` 0, `npm run test:integration` 92
+files / 1141 pass exit 0 on `app_fp_g16i_r1` (includes
+api-v1-exercise-library 4/4 + api-v1-plans 7/7),
+`check:nutrition-sources` 0, `npm run verify` composite 0,
+`seed:dev` exit 0 on `app_fp_g16s_r1` (SEED_* env lines only,
+APP_ENV=test, local media adapter + signing secret), `test:e2e` exit
+1: 22 passed / 2 delivery-gated skips, voice-messaging 1 fail (the
+documented length-probe flake class, retried standalone under load),
+`npm run parity` exit 1: server + capture pipeline ran, 23 capture
+failures all seed-vs-baseline data-state mismatches (client-013 vs
+client-001 class); no UI diff exists in this card. Added-lines dash
+scan on `git diff 501e1134..HEAD`: 0 U+2013/U+2014 via perl -CSD.
+No db/ file in the diff. Independent review via hermes
+claude-haiku-5-5 on the final sha; GATES.md + evidence at
+Vari8-evidence/w2-g16/. Lane dbs dropped with pg_database proof.
+
 ## 2026-11-03 — P721 forward-merge onto repaired Beta (#251)
 
 Merged `7e1b93e2` (Vari8-Beta post-#252) into `beta/p671-voice-recording`;
