@@ -52,6 +52,7 @@ import {
 import { writeAuditEvent } from "../audit";
 import { buildClientProfileWhere, normalizeLimit } from "../workspace/clients";
 import { CLIENT_SETUP_LIMITS, ClientSetupError } from "./client-setup-gate";
+import { seedPinSnapshot } from "./client-setup-snapshot";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -559,6 +560,14 @@ export async function createClientSetupAssignment(
           setupId,
         );
         const seq = seqRows[0]!.next;
+        // W2-G12: the whole-template snapshot is seeded from the pin's own
+        // pinned version under the same locks - a pin created without the
+        // new UI still carries a complete snapshot.
+        const snapshot = await seedPinSnapshot(
+          tx,
+          input.workspaceId,
+          latest.id,
+        );
         try {
           const row = await tx.clientSetupPin.create({
             data: {
@@ -569,6 +578,7 @@ export async function createClientSetupAssignment(
               templateId: input.templateId,
               templateVersionId: latest.id,
               assignedByMemberId: ctx.workspaceMemberId as string,
+              snapshot,
             },
             select: { id: true },
           });

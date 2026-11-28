@@ -18,7 +18,8 @@ import {
 } from "../workspace/access";
 import { writeAuditEvent } from "../audit";
 import { listClientSetupPinIds } from "./client-setup";
-import { CLIENT_SETUP_LIMITS } from "./client-setup-gate";
+import { CLIENT_SETUP_LIMITS, ClientSetupError } from "./client-setup-gate";
+import { seedPinSnapshot } from "./client-setup-snapshot";
 import { ClientSetupTransitionError } from "./client-setup-transition-gate";
 import { computeSelectionFingerprint } from "./selection-fingerprint";
 import { evaluateDailyEntryVersionEligibility } from "./daily-entry-eligibility";
@@ -656,6 +657,21 @@ export async function executeClientSetupTransition(
         // to be persisted — fails closed even though it is computed here.
         if (validateTransitionSummary(review.summary) === null)
           throw new ClientSetupTransitionError("incoherent_definition");
+        // W2-G12: the successor pin carries a fresh snapshot derived from
+        // its own pinned target version - never copied from the
+        // superseded pin. The superseded pin's snapshot is untouched.
+        let snapshot: Prisma.InputJsonValue;
+        try {
+          snapshot = await seedPinSnapshot(
+            tx,
+            input.workspaceId,
+            review.targetVersionId,
+          );
+        } catch (error) {
+          if (error instanceof ClientSetupError)
+            throw new ClientSetupTransitionError("incoherent_definition");
+          throw error;
+        }
         let created;
         try {
           created = await tx.clientSetupPin.create({
@@ -672,6 +688,7 @@ export async function executeClientSetupTransition(
               transitionKind: review.direction,
               transitionSummary:
                 review.summary as unknown as Prisma.InputJsonValue,
+              snapshot,
             },
             select: { id: true },
           });
