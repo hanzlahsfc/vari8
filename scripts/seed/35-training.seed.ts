@@ -23,9 +23,10 @@ import {
  *   Chest-supported row 3×"8 to 10"), eight week-based weeks anchored so
  *   the 2026-10-19 demo date lands on week 6.
  *
- * Muscle allocations follow the canvas PRIMARY_MUSCLE table (ported in
- * lib/training/volume.ts) so the seeded program reproduces the canvas
- * volume panel: chest 4, back 3, hamstrings 4, glutes 3, total 14.
+ * Muscle allocations use the canvas muscle-group labels (consumed by the
+ * lib/training/volume.ts port of the canvas weeklyMuscleVolume) so the
+ * seeded program reproduces the canvas volume panel: chest 4, back 3,
+ * hamstrings 4, glutes 3, total 14.
  *
  * The program is written as a draft + published version 1 with raw
  * rows: the seed must not depend on a signed-in session. Every write

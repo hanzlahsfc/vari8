@@ -348,7 +348,7 @@
             },
             {
               "id": "energy",
-              "unit": "1-10"
+              "unit": "1–10"
             },
             {
               "id": "steps",
@@ -399,7 +399,7 @@
               "Progression notes"
             ],
             "volume": true,
-            "breakdown": "Muscle groups / week",
+            "breakdown": "Primary / additional targets per week",
             "presentation": "Table"
           },
           "questions": [
@@ -415,7 +415,7 @@
               "label": "How was your training?",
               "type": "Rating",
               "required": true,
-              "options": "1-10"
+              "options": "1–10"
             },
             {
               "id": "q-note",
@@ -606,7 +606,7 @@
             },
             {
               "id": "energy",
-              "unit": "1-10"
+              "unit": "1–10"
             },
             {
               "id": "steps",
@@ -673,7 +673,7 @@
               "label": "How was your training?",
               "type": "Rating",
               "required": true,
-              "options": "1-10"
+              "options": "1–10"
             },
             {
               "id": "q-note",
@@ -732,7 +732,7 @@
       {
         "id": "seed-client-4",
         "clientId": "client-005",
-        "text": "A quick question before tomorrow’s session - could we check the rest times?",
+        "text": "A quick question before tomorrow’s session — could we check the rest times?",
         "from": "client",
         "date": "day -12T08:28:00Z",
         "read": false,

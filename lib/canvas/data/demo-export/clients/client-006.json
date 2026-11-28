@@ -352,7 +352,7 @@
             },
             {
               "id": "energy",
-              "unit": "1-10"
+              "unit": "1–10"
             },
             {
               "id": "steps",
@@ -403,7 +403,7 @@
               "Progression notes"
             ],
             "volume": true,
-            "breakdown": "Muscle groups / week",
+            "breakdown": "Primary / additional targets per week",
             "presentation": "Table"
           },
           "questions": [
@@ -419,7 +419,7 @@
               "label": "How was your training?",
               "type": "Rating",
               "required": true,
-              "options": "1-10"
+              "options": "1–10"
             },
             {
               "id": "q-note",
@@ -610,7 +610,7 @@
             },
             {
               "id": "energy",
-              "unit": "1-10"
+              "unit": "1–10"
             },
             {
               "id": "steps",
@@ -677,7 +677,7 @@
               "label": "How was your training?",
               "type": "Rating",
               "required": true,
-              "options": "1-10"
+              "options": "1–10"
             },
             {
               "id": "q-note",

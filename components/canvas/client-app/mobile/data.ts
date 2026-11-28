@@ -6,10 +6,10 @@ import {
   eventsBetween,
 } from "../../coach/model";
 import {
-  applicablePlan,
   planFoodMap,
   planTargets,
   targetNumber,
+  trainingPlanAt,
 } from "../../coach/plans/domain";
 import {
   addLocalDays,
@@ -111,7 +111,7 @@ const NUM = new Intl.NumberFormat("en", { maximumFractionDigits: 0 });
 export function stepsLabel(t: StepsTarget) {
   if (t.kind === "minimum") return `≥ ${NUM.format(t.value)}`;
   if (t.kind === "maximum") return `≤ ${NUM.format(t.value)}`;
-  if (t.kind === "range") return `${NUM.format(t.min)}-${NUM.format(t.max)}`;
+  if (t.kind === "range") return `${NUM.format(t.min)}–${NUM.format(t.max)}`;
   return NUM.format(t.value);
 }
 
@@ -192,12 +192,12 @@ export function todaySession(
   today: string,
 ): TodaySession | undefined {
   const plan = client.plans
-    ? applicablePlan(client.plans.training, today)
+    ? trainingPlanAt(client.plans.training, today)
     : undefined;
   if (!plan) return undefined;
   const week = displayWeek(plan, today);
   const items = scheduledSessions(plan, week);
-  // Only a session actually scheduled for today counts - never pull the next
+  // Only a session actually scheduled for today counts — never pull the next
   // upcoming one forward into today's card.
   const item = items.find((i) => i.date === today);
   const next =

@@ -24,6 +24,11 @@ import {
 } from "../../ethereal/mealplan/model";
 import { SegmentedControl, Status } from "../../vari8/components";
 import {
+  clientPoses,
+  comparisonPoses,
+  photosForPose,
+} from "../check-ins/photos";
+import {
   addDays,
   type CoachClient,
   type CoachState,
@@ -38,6 +43,7 @@ import {
   planFoodMap,
   scheduledOption,
   targetNumber,
+  trainingPlanAt,
   trainingWeek,
 } from "../plans/domain";
 import { phaseRanges } from "../plans/phase-planning";
@@ -242,15 +248,32 @@ function ClientSettingsDialog({
               </span>
             )}
           </div>
-          <Button
-            variant="ghost"
-            onClick={() => {
-              onClose();
-              onAssign();
-            }}
-          >
-            Change
-          </Button>
+          <div className="cd-actions cd-wrap">
+            {client.assignment && (
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  onClose();
+                  navigate({
+                    section: "clients",
+                    client: client.id,
+                    tab: "Setup",
+                  });
+                }}
+              >
+                Customize setup
+              </Button>
+            )}
+            <Button
+              variant="ghost"
+              onClick={() => {
+                onClose();
+                onAssign();
+              }}
+            >
+              Change
+            </Button>
+          </div>
         </div>
         <h4>Recurring check-in</h4>
         <p className="ap-sub">Recurring check-ins · Europe/Vienna</p>
@@ -767,7 +790,7 @@ function PhaseProgressCard({
   const phase = currentPhase(client.phases, today);
   const next = ranges.find((r) => r.startDate > today);
   return (
-    <Surface className="ap-card ap-w-s6">
+    <Surface className="ap-card ap-w-phase ap-w-s6">
       <CardLink title="Phase progress" onOpen={onOpen} />
       {ranges.length ? (
         <>
@@ -1656,15 +1679,23 @@ function PhysiqueCard({
         photos: s.photos ?? [],
         submissionId: s.id as string | undefined,
       }));
-  const poses = [...new Set(rows.flatMap((r) => r.photos.map((p) => p.pose)))];
+  const comparison = comparisonPoses(client, rows);
+  const poses = comparison.poses;
   const [pose, setPose] = useState(poses[0] ?? "");
+  const activePose = poses.includes(pose) ? pose : (poses[0] ?? "");
   const [leftId, setLeftId] = useState(rows[0]?.key ?? "");
   const [rightId, setRightId] = useState(rows.at(-1)?.key ?? "");
-  const activePose = poses.includes(pose) ? pose : (poses[0] ?? "");
   const left = rows.find((r) => r.key === leftId) ?? rows[0];
   const right = rows.find((r) => r.key === rightId) ?? rows.at(-1);
-  const shot = (row: (typeof rows)[number] | undefined) =>
-    row?.photos.find((p) => p.pose === activePose) ?? row?.photos[0];
+  const shot = (row: (typeof rows)[number] | undefined) => {
+    if (!row) return undefined;
+    if (activePose === "Other") {
+      const known = new Set(clientPoses(client));
+      return row.photos.find((photo) => !known.has(photo.pose)) ?? row.photos[0];
+    }
+    const photos = photosForPose(row, activePose);
+    return photos.find((photo) => photo.pose === activePose) ?? photos[0];
+  };
   const options = rows.map((r) => ({
     value: r.key,
     label: formatDate(r.date, { weekday: "short" }),
@@ -1752,7 +1783,7 @@ function TrainingCard({
   onOpen: () => void;
 }) {
   const plan = client.plans
-    ? applicablePlan(client.plans.training, today)
+    ? trainingPlanAt(client.plans.training, today)
     : undefined;
   const week = plan ? displayWeek(plan, today) : undefined;
   const sessions =
