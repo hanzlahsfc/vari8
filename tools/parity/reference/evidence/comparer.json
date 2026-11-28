@@ -87,7 +87,7 @@
   "locks": {
     "root": {
       "path": "package-lock.json",
-      "sha256": "636caa666f752bce7f58fafad378201b67670d60176148880dd1c54940670df9"
+      "sha256": "c07cc2b15798561f84e6a5b59544f8ac67d3b42c2a9e3cf02c585117150ae920"
     },
     "reference": {
       "path": "tools/parity/reference/package-lock.json",

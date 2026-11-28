@@ -146,6 +146,12 @@ describe("P692 — real coach conversation identity", () => {
   beforeEach(() => {
     localStorage.clear();
     sessionStorage.clear();
+    // jsdom has no matchMedia; the composer auto-height effect needs a stub.
+    vi.stubGlobal("matchMedia", () => ({
+      matches: false,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
     wireFetch();
     const seeded = canvasSeed({ demo: false });
     const client = seeded.clients[0].id;

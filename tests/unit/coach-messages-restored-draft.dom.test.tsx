@@ -96,6 +96,12 @@ async function restoredDraftLoaded() {
 describe("canvas coach messages (backend twin)", () => {
   beforeEach(() => {
     localStorage.clear();
+    // jsdom has no matchMedia; the composer auto-height effect needs a stub.
+    vi.stubGlobal("matchMedia", () => ({
+      matches: false,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
     globalThis.URL.createObjectURL = vi.fn(() => "blob:mock-session-url");
     globalThis.URL.revokeObjectURL = vi.fn();
     globalThis.fetch = vi.fn(

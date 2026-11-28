@@ -39,6 +39,9 @@ export const LIBRARY_MUSCLE_GROUPS = [
   { id: "adductors", label: "Adductors" },
   { id: "forearms", label: "Forearms" },
 ] as const;
+export const LIBRARY_MUSCLE_GROUP_ID_SET: ReadonlySet<string> = new Set(
+  LIBRARY_MUSCLE_GROUPS.map((group) => group.id),
+);
 
 /**
  * The canonical training-target rows for the weekly volume display, ordered by

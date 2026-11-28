@@ -15,7 +15,7 @@
  * fields are hidden on every client path, never purged (P4 §6).
  */
 
-import { MUSCLE_GROUP_ID_SET } from "../training/volume";
+import { LIBRARY_MUSCLE_GROUP_ID_SET } from "../training/volume";
 import { TRAINING_LIMITS } from "./limits";
 import { prescribedSetSchema, type PrescribedSet } from "./validators";
 
@@ -142,7 +142,7 @@ function normalizeMuscleList(v: unknown): string[] | undefined {
   if (!Array.isArray(v) || v.length > TRAINING_LIMITS.maxSecondaryMuscles)
     throw new TrainingError("invalid_input");
   return v.map((m) => {
-    if (typeof m !== "string" || !MUSCLE_GROUP_ID_SET.has(m))
+    if (typeof m !== "string" || !LIBRARY_MUSCLE_GROUP_ID_SET.has(m))
       throw new TrainingError("invalid_input");
     return m;
   });
@@ -345,7 +345,7 @@ export function normalizeTrainingDraft(raw: unknown): TrainingDraft {
       TRAINING_LIMITS.catalogItemIdMax,
     );
     const muscle = optText(o.muscle, 32);
-    if (muscle !== undefined && !MUSCLE_GROUP_ID_SET.has(muscle))
+    if (muscle !== undefined && !LIBRARY_MUSCLE_GROUP_ID_SET.has(muscle))
       throw new TrainingError("invalid_input");
     const secondaryMuscles = normalizeMuscleList(o.secondaryMuscles);
     const generalNotes = optText(

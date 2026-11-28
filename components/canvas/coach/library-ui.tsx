@@ -449,7 +449,7 @@ export function TemplatePickerDialog({
         onClose={onClose}
       >
         <p className="cd-muted">
-          Choose a saved template. It becomes this client's draft, with every
+          Choose a saved template. It becomes this client&apos;s draft, with every
           internal id made fresh.
         </p>
         <SearchBox

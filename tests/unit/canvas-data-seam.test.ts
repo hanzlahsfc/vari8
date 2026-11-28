@@ -155,7 +155,10 @@ describe("coach data seam", () => {
     expect(
       roundTripped.clients[0].plans?.supplements?.items[0].product.name,
     ).toBe("Vitamin D3+K2");
-    expect(roundTripped.demoSeeds).toEqual({ amaraTraining: 1 });
+    expect(roundTripped.demoSeeds).toEqual({
+      amaraTraining: 1,
+      exerciseLibrary: 1,
+    });
   });
 
   it("adopts the legacy envelope once, then serves the slices", () => {

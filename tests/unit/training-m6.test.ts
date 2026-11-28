@@ -100,7 +100,8 @@ describe("the seeded demo program reproduces the canvas volume panel", () => {
     expect(backendPanel.totalSets).toBe(14);
     const byGroup: Record<string, number> = {};
     for (const target of backendPanel.targets)
-      byGroup[target.group] = (byGroup[target.group] ?? 0) + target.direct;
+      if (target.direct > 0)
+        byGroup[target.group] = (byGroup[target.group] ?? 0) + target.direct;
     expect(byGroup).toEqual({
       chest: 4,
       back: 3,
@@ -117,7 +118,8 @@ describe("weeklyMuscleVolume: canvas demo program literals", () => {
     expect(v.unassignedSets).toBe(0);
     const byGroup: Record<string, number> = {};
     for (const target of v.targets)
-      byGroup[target.group] = (byGroup[target.group] ?? 0) + target.direct;
+      if (target.direct > 0)
+        byGroup[target.group] = (byGroup[target.group] ?? 0) + target.direct;
     expect(byGroup).toEqual({
       chest: 4,
       back: 3,
