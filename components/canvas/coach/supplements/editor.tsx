@@ -9,7 +9,16 @@ import {
   Trash2,
   Undo2,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import {
+  type Ref,
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   Input as SharedInput,
   Select as SharedSelect,
@@ -21,6 +30,7 @@ import {
   planFromView,
   saveSupplementPlanRemote,
 } from "../../data/supplements";
+import { SaveAsTemplateDialog } from "../library-ui";
 import { type CoachClient, type Route, uid } from "../model";
 import { emptyClientPlans } from "../plans/types";
 import { useCoach } from "../store";
@@ -39,6 +49,7 @@ import {
   rowErrors,
   savedItem,
 } from "./draft";
+import { groupByTiming, timingKey } from "./group-by-timing";
 import {
   dosageForQuantity,
   SUPPLEMENT_STATUSES,
@@ -55,20 +66,37 @@ const formatAmount = (amount: number) =>
 const serializeDrafts = (name: string, list: ItemDraft[]) =>
   JSON.stringify({ name: name.trim(), items: list });
 
+const TIMING_PRESETS = [
+  "On waking",
+  "With breakfast",
+  "Pre-workout",
+  "Intra-workout",
+  "Post-workout",
+  "With lunch",
+  "With dinner",
+  "Before bed",
+];
+
 function SupplementRow({
   draft,
   index,
-  count,
+  canMoveUp,
+  canMoveDown,
+  timingOptionsId,
   showErrors,
   update,
+  commitTiming,
   move,
   remove,
 }: {
   draft: ItemDraft;
   index: number;
-  count: number;
+  canMoveUp: boolean;
+  canMoveDown: boolean;
+  timingOptionsId: string;
   showErrors: boolean;
   update: (patch: Partial<ItemDraft>) => void;
+  commitTiming: (timing: string, keepFocus?: boolean) => void;
   move: (dir: -1 | 1) => void;
   remove: () => void;
 }) {
@@ -122,7 +150,7 @@ function SupplementRow({
           <IconButton
             label={`Move supplement ${index + 1} up`}
             size="sm"
-            disabled={index === 0}
+            disabled={!canMoveUp}
             onClick={() => move(-1)}
           >
             <ArrowUp size={13} />
@@ -130,7 +158,7 @@ function SupplementRow({
           <IconButton
             label={`Move supplement ${index + 1} down`}
             size="sm"
-            disabled={index === count - 1}
+            disabled={!canMoveDown}
             onClick={() => move(1)}
           >
             <ArrowDown size={13} />
@@ -230,10 +258,21 @@ function SupplementRow({
         <div className="supp-timing">
           <SharedInput
             label="Timing"
+            id={`supp-timing-${draft.id}`}
             size="sm"
+            list={timingOptionsId}
+            autoComplete="off"
             placeholder="with breakfast, before bed…"
             value={draft.timing}
             onChange={(e) => update({ timing: e.target.value })}
+            onBlur={(e) => commitTiming(e.currentTarget.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                commitTiming(e.currentTarget.value, true);
+                e.currentTarget.focus();
+              }
+            }}
           />
         </div>
         <div className="supp-status">
@@ -261,7 +300,35 @@ function SupplementRow({
   );
 }
 
-export function SupplementEditor({ client }: { client: CoachClient }) {
+/** Imperative handle so a page-level action bar can save the editor's draft. */
+export type SupplementEditorHandle = {
+  save: () => void;
+  reset: () => void;
+  dirty: boolean;
+};
+
+export function SupplementEditor({
+  client,
+  plan,
+  ref,
+  saveLabel = "Save plan",
+  onSaved,
+  onDirtyChange,
+  library = false,
+}: {
+  /** Client mode: the plan is read from and written back to this client. */
+  client?: CoachClient;
+  /** Library mode: the plan to edit, supplied by the caller. */
+  plan?: SupplementPlan;
+  ref?: Ref<SupplementEditorHandle>;
+  saveLabel?: string;
+  /** Receives the canonical plan after a successful save. */
+  onSaved?: (plan: SupplementPlan) => void;
+  /** Reports unsaved changes so a page-level bar can enable its save action. */
+  onDirtyChange?: (dirty: boolean) => void;
+  /** Template editing: no client chrome, no preview, no save-as-template. */
+  library?: boolean;
+}) {
   const {
     setState,
     toast,
@@ -270,12 +337,23 @@ export function SupplementEditor({ client }: { client: CoachClient }) {
     workspaceId,
     clientProfileIdFor,
   } = useCoach();
-  const saved = client.plans?.supplements;
+  const saved = client ? client.plans?.supplements : plan;
+  const fallbackName = library ? "" : "Supplement plan";
   const [applied, setApplied] = useState(saved);
-  const [name, setName] = useState(saved?.name ?? "Supplement plan");
+  const [name, setName] = useState(saved?.name ?? fallbackName);
   const [items, setItems] = useState<ItemDraft[]>(
     () => saved?.items.map(draftOf) ?? [],
   );
+  /** Timing the card is grouped by; updated on blur/Enter, not per keystroke. */
+  const [committedTiming, setCommittedTiming] = useState<
+    Record<string, string>
+  >(() =>
+    Object.fromEntries(
+      saved?.items.map((item) => [item.id, item.timing]) ?? [],
+    ),
+  );
+  const [focusTimingId, setFocusTimingId] = useState<string | null>(null);
+  const timingOptionsId = useId();
   const [baseline, setBaseline] = useState(() => serializeDrafts(name, items));
   const [showErrors, setShowErrors] = useState(false);
   const [leaving, setLeaving] = useState<Route | null>(null);
@@ -287,12 +365,14 @@ export function SupplementEditor({ client }: { client: CoachClient }) {
   const remote = useRef<{ clientProfileId: string; revision: number | null } | null>(
     null,
   );
+  const [saveTemplate, setSaveTemplate] = useState(false);
 
   const dirty = serializeDrafts(name, items) !== baseline;
   const dirtyRef = useRef(dirty);
   dirtyRef.current = dirty;
 
   useEffect(() => {
+    if (library) return;
     guard.current = (next) => {
       if (!dirtyRef.current) return true;
       setLeaving(next);
@@ -306,14 +386,14 @@ export function SupplementEditor({ client }: { client: CoachClient }) {
       guard.current = null;
       window.removeEventListener("beforeunload", unload);
     };
-  }, [guard]);
+  }, [guard, library]);
 
   // Issue #162 slice hydration: a successful server read is authoritative -
   // a plan replaces the local copy, an absent plan clears it. On a failed
   // read the local copy stays visible and saves still attempt the server.
   // Reads happen only here and after a save; nothing autosaves.
   useEffect(() => {
-    if (!workspaceId) return;
+    if (!client || !workspaceId) return;
     let live = true;
     void (async () => {
       const clientProfileId = await clientProfileIdFor(client.name);
@@ -342,20 +422,39 @@ export function SupplementEditor({ client }: { client: CoachClient }) {
     return () => {
       live = false;
     };
-  }, [workspaceId, clientProfileIdFor, client.id, client.name, toast]);
+  }, [workspaceId, clientProfileIdFor, client?.id, client?.name, toast]);
 
   const update = (id: string, patch: Partial<ItemDraft>) =>
     setItems((list) =>
       list.map((it) => (it.id === id ? { ...it, ...patch } : it)),
     );
 
+  const commitTiming = (id: string, timing: string) =>
+    setCommittedTiming((current) =>
+      current[id] === timing ? current : { ...current, [id]: timing },
+    );
+
+  const addSupplement = (timing = "") => {
+    const draft = { ...blankDraft(uid("supp")), timing };
+    setItems((list) => [...list, draft]);
+    setCommittedTiming((current) => ({ ...current, [draft.id]: timing }));
+  };
+
   const move = (id: string, dir: -1 | 1) =>
     setItems((list) => {
-      const index = list.findIndex((it) => it.id === id);
-      const target = index + dir;
-      if (index < 0 || target < 0 || target >= list.length) return list;
+      const current = list.find((it) => it.id === id);
+      if (!current) return list;
+      const key = timingKey(committedTiming[id] ?? "");
+      const groupIds = list
+        .filter((it) => timingKey(committedTiming[it.id] ?? "") === key)
+        .map((it) => it.id);
+      const position = groupIds.indexOf(id);
+      const targetId = groupIds[position + dir];
+      if (!targetId) return list;
+      const from = list.findIndex((it) => it.id === id);
+      const to = list.findIndex((it) => it.id === targetId);
       const next = [...list];
-      [next[index], next[target]] = [next[target], next[index]];
+      [next[from], next[to]] = [next[to], next[from]];
       return next;
     });
 
@@ -364,45 +463,64 @@ export function SupplementEditor({ client }: { client: CoachClient }) {
     const removed = items[index];
     if (!removed) return;
     setItems((list) => list.filter((it) => it.id !== id));
-    toast(`${removed.product?.name ?? "Supplement"} removed`, () =>
+    setCommittedTiming((current) => {
+      const next = { ...current };
+      delete next[id];
+      return next;
+    });
+    toast(`${removed.product?.name ?? "Supplement"} removed`, () => {
       setItems((list) => {
         const next = [...list];
         next.splice(Math.min(index, next.length), 0, removed);
         return next;
-      }),
-    );
+      });
+      setCommittedTiming((current) => ({
+        ...current,
+        [removed.id]: current[removed.id] ?? removed.timing,
+      }));
+    });
   };
 
   const reset = () => {
-    const restoredName = applied?.name ?? "Supplement plan";
+    const restoredName = applied?.name ?? fallbackName;
     const restoredRows = applied?.items.map(draftOf) ?? [];
     setName(restoredName);
     setItems(restoredRows);
+    setCommittedTiming(
+      Object.fromEntries(
+        (saved?.items ?? []).map((item) => [item.id, item.timing]),
+      ),
+    );
     setBaseline(serializeDrafts(restoredName, restoredRows));
     setShowErrors(false);
   };
 
   const applyPlan = (plan: SupplementPlan, drafts: ItemDraft[]) => {
-    setState((current) => ({
-      ...current,
-      clients: current.clients.map((entry) =>
-        entry.id === client.id
-          ? {
-              ...entry,
-              plans: {
-                ...(entry.plans ?? emptyClientPlans()),
-                supplements: plan,
-              },
-            }
-          : entry,
-      ),
-    }));
+    if (client)
+      setState((current) => ({
+        ...current,
+        clients: current.clients.map((entry) =>
+          entry.id === client.id
+            ? {
+                ...entry,
+                plans: {
+                  ...(entry.plans ?? emptyClientPlans()),
+                  supplements: plan,
+                },
+              }
+            : entry,
+        ),
+      }));
     setApplied(plan);
     setName(plan.name);
     setItems(drafts);
+    setCommittedTiming(
+      Object.fromEntries(drafts.map((row) => [row.id, row.timing])),
+    );
     setBaseline(serializeDrafts(plan.name, drafts));
     setShowErrors(false);
-    toast("Supplement plan saved.");
+    if (client) toast("Supplement plan saved.");
+    else onSaved?.(plan);
   };
 
   const save = async () => {
@@ -416,9 +534,9 @@ export function SupplementEditor({ client }: { client: CoachClient }) {
     const savedItems = items
       .map(savedItem)
       .filter((item): item is SupplementItem => item !== null);
-    const planName = name.trim() || "Supplement plan";
+    const planName = name.trim() || fallbackName || "Supplement plan";
     const target = remote.current;
-    if (workspaceId && target) {
+    if (client && workspaceId && target) {
       // Remote path: PUT the full ordered list, then read the canonical
       // view back so the plan id, savedAt and revision come from the row.
       setSaving(true);
@@ -461,7 +579,7 @@ export function SupplementEditor({ client }: { client: CoachClient }) {
     applyPlan(
       {
         id: saved?.id ?? uid("supplement-plan"),
-        clientId: client.id,
+        clientId: client?.id ?? "",
         name: planName,
         savedAt: new Date().toISOString(),
         items: savedItems,
@@ -470,25 +588,105 @@ export function SupplementEditor({ client }: { client: CoachClient }) {
     );
   };
 
+  useImperativeHandle(ref, () => ({ save, reset, dirty }));
+
+  useEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange]);
+
+  useLayoutEffect(() => {
+    if (!focusTimingId) return;
+    const input = document.getElementById(`supp-timing-${focusTimingId}`);
+    if (input instanceof HTMLInputElement) {
+      input.focus();
+      input.setSelectionRange(input.value.length, input.value.length);
+    }
+    setFocusTimingId(null);
+  }, [focusTimingId]);
+
+  const suggestions = useMemo(() => {
+    const seen = new Set<string>();
+    const result: string[] = [];
+    for (const text of [
+      ...items.map((item) => committedTiming[item.id] ?? ""),
+      ...TIMING_PRESETS,
+    ]) {
+      const key = timingKey(text);
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      result.push(text.trim());
+    }
+    return result;
+  }, [items, committedTiming]);
+
+  const groups = useMemo(
+    () =>
+      groupByTiming(
+        items.map((item) => ({
+          item,
+          timing: committedTiming[item.id] ?? "",
+        })),
+      ),
+    [items, committedTiming],
+  );
+
   return (
     <div className="supp-editor">
-      <SharedInput
-        label="Plan name"
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-      />
-      {items.map((draft, index) => (
-        <SupplementRow
-          key={draft.id}
-          draft={draft}
-          index={index}
-          count={items.length}
-          showErrors={showErrors}
-          update={(patch) => update(draft.id, patch)}
-          move={(dir) => move(draft.id, dir)}
-          remove={() => remove(draft.id)}
+      <datalist id={timingOptionsId}>
+        {suggestions.map((timing) => (
+          <option key={timing} value={timing} />
+        ))}
+      </datalist>
+      {!library && (
+        <SharedInput
+          label="Plan name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
         />
-      ))}
+      )}
+      {groups.map((group) => {
+        const groupIds = group.items.map((entry) => entry.item.id);
+        return (
+          <section className="supp-group" key={group.key || "no-timing"}>
+            <header className="supp-group-head">
+              <h2>
+                {group.label}
+                <span>{group.items.length}</span>
+              </h2>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => addSupplement(group.key ? group.label : "")}
+              >
+                <Plus size={14} />
+                Add supplement
+              </Button>
+            </header>
+            <div className="supp-grid">
+              {group.items.map(({ item: draft }) => {
+                const groupPosition = groupIds.indexOf(draft.id);
+                const index = items.findIndex((item) => item.id === draft.id);
+                return (
+                  <SupplementRow
+                    key={draft.id}
+                    draft={draft}
+                    index={index}
+                    canMoveUp={groupPosition > 0}
+                    canMoveDown={groupPosition < groupIds.length - 1}
+                    timingOptionsId={timingOptionsId}
+                    showErrors={showErrors}
+                    update={(patch) => update(draft.id, patch)}
+                    commitTiming={(timing, keepFocus) => {
+                      commitTiming(draft.id, timing);
+                      if (keepFocus) setFocusTimingId(draft.id);
+                    }}
+                    move={(dir) => move(draft.id, dir)}
+                    remove={() => remove(draft.id)}
+                  />
+                );
+              })}
+            </div>
+          </section>
+        );
+      })}
       {!items.length && (
         <Surface>
           <p className="supp-empty">
@@ -497,24 +695,36 @@ export function SupplementEditor({ client }: { client: CoachClient }) {
         </Surface>
       )}
       <div className="supp-actions">
-        <Button
-          onClick={() => setItems((list) => [...list, blankDraft(uid("supp"))])}
-        >
+        <Button onClick={() => addSupplement()}>
           <Plus size={14} />
           Add supplement
         </Button>
         <Button primary onClick={() => void save()} disabled={!dirty || saving}>
           <Save size={14} />
-          Save plan
+          {saveLabel}
         </Button>
-        <Button onClick={reset} disabled={!dirty}>
-          <Undo2 size={14} />
-          Cancel
-        </Button>
-        <Button onClick={() => setPreview(true)}>
-          <Eye size={14} />
-          Preview client plan
-        </Button>
+        {library ? (
+          <Button onClick={reset} disabled={!dirty}>
+            <Undo2 size={14} />
+            Discard
+          </Button>
+        ) : (
+          <Button onClick={reset} disabled={!dirty}>
+            <Undo2 size={14} />
+            Cancel
+          </Button>
+        )}
+        {!library && (
+          <>
+            <Button onClick={() => setPreview(true)}>
+              <Eye size={14} />
+              Preview client plan
+            </Button>
+            <Button onClick={() => setSaveTemplate(true)} disabled={!saved}>
+              Save as template
+            </Button>
+          </>
+        )}
       </div>
       {leaving && (
         <Dialog
@@ -536,7 +746,7 @@ export function SupplementEditor({ client }: { client: CoachClient }) {
           </div>
         </Dialog>
       )}
-      {preview && (
+      {preview && client && (
         <Dialog title="Client plan preview" onClose={() => setPreview(false)}>
           <p className="supp-meta">
             Shows the saved plan. Unsaved draft changes are not visible to the
@@ -544,6 +754,16 @@ export function SupplementEditor({ client }: { client: CoachClient }) {
           </p>
           <SupplementPlanView plan={applied} clientName={client.name} />
         </Dialog>
+      )}
+      {saveTemplate && saved && client && (
+        <SaveAsTemplateDialog
+          kind="supplements"
+          plan={saved}
+          clientId={client.id}
+          defaultName={saved.name}
+          open
+          onClose={() => setSaveTemplate(false)}
+        />
       )}
     </div>
   );

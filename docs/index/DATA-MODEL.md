@@ -4,7 +4,7 @@ Generated file. Do not edit by hand: changes are overwritten by `npm run index`.
 Verify the committed copy is current with `npm run index:check` (exit 1 = drift).
 
 Source: `db/schema.prisma`.
-Counts: 83 models, 42 enums, 844 scalar fields, 510 relation fields.
+Counts: 78 models, 40 enums, 792 scalar fields, 472 relation fields.
 
 `Kind` is derived from the field type: `scalar` (Prisma scalar), `enum` (schema enum), `relation`
 (another model's name; a field carrying `@relation(fields: ...)` is the foreign-key side, one
@@ -14,132 +14,125 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 | Model | Fields | Relations | Source |
 |---|---|---|---|
-| [`AccessToken`](#accesstoken) | 16 | 3 | `db/schema.prisma:674` |
+| [`AccessToken`](#accesstoken) | 16 | 3 | `db/schema.prisma:655` |
 | [`Account`](#account) | 14 | 1 | `db/schema.prisma:234` |
-| [`ActivityTarget`](#activitytarget) | 18 | 3 | `db/schema.prisma:2640` |
-| [`AuditEvent`](#auditevent) | 19 | 4 | `db/schema.prisma:629` |
-| [`CheckInAnswerMedia`](#checkinanswermedia) | 7 | 3 | `db/schema.prisma:2938` |
-| [`CheckInFeedback`](#checkinfeedback) | 13 | 4 | `db/schema.prisma:1769` |
-| [`CheckInForm`](#checkinform) | 20 | 7 | `db/schema.prisma:1539` |
-| [`CheckInFormVersion`](#checkinformversion) | 13 | 5 | `db/schema.prisma:1571` |
-| [`CheckInInstance`](#checkininstance) | 26 | 8 | `db/schema.prisma:1608` |
-| [`CheckInReview`](#checkinreview) | 11 | 4 | `db/schema.prisma:1740` |
-| [`CheckInScheduleRule`](#checkinschedulerule) | 27 | 9 | `db/schema.prisma:1820` |
-| [`CheckInSubmission`](#checkinsubmission) | 21 | 11 | `db/schema.prisma:1667` |
-| [`CheckInSubmissionAnswer`](#checkinsubmissionanswer) | 15 | 4 | `db/schema.prisma:1707` |
-| [`ClientAssignment`](#clientassignment) | 11 | 2 | `db/schema.prisma:586` |
-| [`ClientDashboardLayout`](#clientdashboardlayout) | 12 | 3 | `db/schema.prisma:1866` |
-| [`ClientGoal`](#clientgoal) | 14 | 4 | `db/schema.prisma:2603` |
-| [`ClientPhase`](#clientphase) | 10 | 2 | `db/schema.prisma:2490` |
-| [`ClientPlan`](#clientplan) | 17 | 3 | `db/schema.prisma:2736` |
-| [`ClientProfile`](#clientprofile) | 59 | 47 | `db/schema.prisma:508` |
-| [`ClientSetup`](#clientsetup) | 8 | 3 | `db/schema.prisma:1189` |
-| [`ClientSetupPin`](#clientsetuppin) | 27 | 10 | `db/schema.prisma:1211` |
-| [`ClientTask`](#clienttask) | 20 | 5 | `db/schema.prisma:1896` |
-| [`ClientWeekNote`](#clientweeknote) | 11 | 3 | `db/schema.prisma:2511` |
-| [`CoachNote`](#coachnote) | 15 | 3 | `db/schema.prisma:2461` |
-| [`CoachProfile`](#coachprofile) | 6 | 1 | `db/schema.prisma:496` |
-| [`CoachTask`](#coachtask) | 16 | 4 | `db/schema.prisma:2533` |
-| [`CoachingTemplate`](#coachingtemplate) | 22 | 6 | `db/schema.prisma:1084` |
-| [`CoachingTemplateVersion`](#coachingtemplateversion) | 14 | 6 | `db/schema.prisma:1119` |
-| [`CoachingTemplateVersionParameter`](#coachingtemplateversionparameter) | 8 | 4 | `db/schema.prisma:1148` |
-| [`ConsentRecord`](#consentrecord) | 10 | 2 | `db/schema.prisma:609` |
-| [`Conversation`](#conversation) | 10 | 4 | `db/schema.prisma:2828` |
-| [`DailyEntry`](#dailyentry) | 13 | 5 | `db/schema.prisma:1273` |
-| [`DailyEntryRevision`](#dailyentryrevision) | 16 | 5 | `db/schema.prisma:1305` |
-| [`DailyEntryRevisionValue`](#dailyentryrevisionvalue) | 14 | 2 | `db/schema.prisma:1342` |
-| [`ExerciseCatalogItem`](#exercisecatalogitem) | 15 | 1 | `db/schema.prisma:805` |
-| [`ExerciseImportRowOutcome`](#exerciseimportrowoutcome) | 8 | 1 | `db/schema.prisma:864` |
-| [`ExerciseImportRun`](#exerciseimportrun) | 16 | 1 | `db/schema.prisma:838` |
-| [`ExerciseLibraryItem`](#exerciselibraryitem) | 17 | 4 | `db/schema.prisma:2708` |
-| [`Habit`](#habit) | 14 | 4 | `db/schema.prisma:1939` |
-| [`HabitLog`](#habitlog) | 8 | 2 | `db/schema.prisma:1987` |
-| [`HabitSchedule`](#habitschedule) | 6 | 1 | `db/schema.prisma:1971` |
-| [`IifymPlan`](#iifymplan) | 20 | 6 | `db/schema.prisma:2764` |
-| [`IifymPlanVersion`](#iifymplanversion) | 16 | 4 | `db/schema.prisma:2793` |
-| [`MealPlan`](#mealplan) | 20 | 6 | `db/schema.prisma:2012` |
-| [`MealPlanVersion`](#mealplanversion) | 16 | 4 | `db/schema.prisma:2046` |
-| [`MediaAssignment`](#mediaassignment) | 10 | 4 | `db/schema.prisma:2413` |
-| [`MediaObject`](#mediaobject) | 21 | 10 | `db/schema.prisma:2376` |
-| [`MemberPreference`](#memberpreference) | 9 | 2 | `db/schema.prisma:479` |
-| [`Message`](#message) | 16 | 5 | `db/schema.prisma:2848` |
-| [`MessageAttachment`](#messageattachment) | 7 | 3 | `db/schema.prisma:2874` |
-| [`MessageDraft`](#messagedraft) | 13 | 4 | `db/schema.prisma:2888` |
-| [`MessageDraftAttachment`](#messagedraftattachment) | 7 | 3 | `db/schema.prisma:2910` |
-| [`MessageRead`](#messageread) | 5 | 2 | `db/schema.prisma:2924` |
-| [`NutritionCatalogItem`](#nutritioncatalogitem) | 14 | 0 | `db/schema.prisma:727` |
-| [`NutritionImportRowOutcome`](#nutritionimportrowoutcome) | 8 | 1 | `db/schema.prisma:781` |
-| [`NutritionImportRun`](#nutritionimportrun) | 16 | 1 | `db/schema.prisma:755` |
-| [`NutritionLog`](#nutritionlog) | 20 | 5 | `db/schema.prisma:1376` |
-| [`OnboardingForm`](#onboardingform) | 19 | 6 | `db/schema.prisma:889` |
-| [`OnboardingFormAssignment`](#onboardingformassignment) | 19 | 7 | `db/schema.prisma:952` |
-| [`OnboardingFormVersion`](#onboardingformversion) | 11 | 4 | `db/schema.prisma:917` |
-| [`OnboardingSubmission`](#onboardingsubmission) | 20 | 9 | `db/schema.prisma:1423` |
-| [`OnboardingSubmissionAnswer`](#onboardingsubmissionanswer) | 11 | 2 | `db/schema.prisma:1463` |
-| [`OnboardingSubmissionReview`](#onboardingsubmissionreview) | 11 | 4 | `db/schema.prisma:1489` |
-| [`ParameterDefinition`](#parameterdefinition) | 31 | 8 | `db/schema.prisma:1031` |
-| [`ProgressPhotoEntry`](#progressphotoentry) | 13 | 4 | `db/schema.prisma:2436` |
+| [`ActivityTarget`](#activitytarget) | 18 | 3 | `db/schema.prisma:2467` |
+| [`AuditEvent`](#auditevent) | 19 | 4 | `db/schema.prisma:610` |
+| [`CheckInAnswerMedia`](#checkinanswermedia) | 7 | 3 | `db/schema.prisma:2752` |
+| [`CheckInFeedback`](#checkinfeedback) | 13 | 4 | `db/schema.prisma:1736` |
+| [`CheckInForm`](#checkinform) | 20 | 7 | `db/schema.prisma:1509` |
+| [`CheckInFormVersion`](#checkinformversion) | 13 | 5 | `db/schema.prisma:1541` |
+| [`CheckInInstance`](#checkininstance) | 25 | 8 | `db/schema.prisma:1578` |
+| [`CheckInReview`](#checkinreview) | 11 | 4 | `db/schema.prisma:1707` |
+| [`CheckInScheduleRule`](#checkinschedulerule) | 27 | 9 | `db/schema.prisma:1787` |
+| [`CheckInSubmission`](#checkinsubmission) | 21 | 11 | `db/schema.prisma:1634` |
+| [`CheckInSubmissionAnswer`](#checkinsubmissionanswer) | 15 | 4 | `db/schema.prisma:1674` |
+| [`ClientAssignment`](#clientassignment) | 11 | 2 | `db/schema.prisma:567` |
+| [`ClientDashboardLayout`](#clientdashboardlayout) | 12 | 3 | `db/schema.prisma:1833` |
+| [`ClientGoal`](#clientgoal) | 14 | 4 | `db/schema.prisma:2430` |
+| [`ClientPlan`](#clientplan) | 17 | 3 | `db/schema.prisma:2550` |
+| [`ClientProfile`](#clientprofile) | 52 | 40 | `db/schema.prisma:497` |
+| [`ClientSetup`](#clientsetup) | 8 | 3 | `db/schema.prisma:1165` |
+| [`ClientSetupPin`](#clientsetuppin) | 27 | 10 | `db/schema.prisma:1187` |
+| [`ClientTask`](#clienttask) | 20 | 5 | `db/schema.prisma:1863` |
+| [`CoachNote`](#coachnote) | 14 | 3 | `db/schema.prisma:2358` |
+| [`CoachProfile`](#coachprofile) | 6 | 1 | `db/schema.prisma:485` |
+| [`CoachTask`](#coachtask) | 16 | 4 | `db/schema.prisma:2382` |
+| [`CoachingTemplate`](#coachingtemplate) | 22 | 6 | `db/schema.prisma:1060` |
+| [`CoachingTemplateVersion`](#coachingtemplateversion) | 14 | 6 | `db/schema.prisma:1095` |
+| [`CoachingTemplateVersionParameter`](#coachingtemplateversionparameter) | 8 | 4 | `db/schema.prisma:1124` |
+| [`ConsentRecord`](#consentrecord) | 10 | 2 | `db/schema.prisma:590` |
+| [`Conversation`](#conversation) | 10 | 4 | `db/schema.prisma:2642` |
+| [`DailyEntry`](#dailyentry) | 13 | 5 | `db/schema.prisma:1249` |
+| [`DailyEntryRevision`](#dailyentryrevision) | 16 | 5 | `db/schema.prisma:1281` |
+| [`DailyEntryRevisionValue`](#dailyentryrevisionvalue) | 14 | 2 | `db/schema.prisma:1318` |
+| [`ExerciseCatalogItem`](#exercisecatalogitem) | 15 | 1 | `db/schema.prisma:786` |
+| [`ExerciseImportRowOutcome`](#exerciseimportrowoutcome) | 8 | 1 | `db/schema.prisma:845` |
+| [`ExerciseImportRun`](#exerciseimportrun) | 16 | 1 | `db/schema.prisma:819` |
+| [`ExerciseLibraryItem`](#exerciselibraryitem) | 17 | 4 | `db/schema.prisma:2522` |
+| [`Habit`](#habit) | 14 | 4 | `db/schema.prisma:1906` |
+| [`HabitLog`](#habitlog) | 8 | 2 | `db/schema.prisma:1954` |
+| [`HabitSchedule`](#habitschedule) | 6 | 1 | `db/schema.prisma:1938` |
+| [`IifymPlan`](#iifymplan) | 20 | 6 | `db/schema.prisma:2578` |
+| [`IifymPlanVersion`](#iifymplanversion) | 16 | 4 | `db/schema.prisma:2607` |
+| [`MealPlan`](#mealplan) | 20 | 6 | `db/schema.prisma:1979` |
+| [`MealPlanVersion`](#mealplanversion) | 16 | 4 | `db/schema.prisma:2013` |
+| [`MediaObject`](#mediaobject) | 18 | 8 | `db/schema.prisma:2303` |
+| [`MemberPreference`](#memberpreference) | 9 | 2 | `db/schema.prisma:468` |
+| [`Message`](#message) | 16 | 5 | `db/schema.prisma:2662` |
+| [`MessageAttachment`](#messageattachment) | 7 | 3 | `db/schema.prisma:2688` |
+| [`MessageDraft`](#messagedraft) | 13 | 4 | `db/schema.prisma:2702` |
+| [`MessageDraftAttachment`](#messagedraftattachment) | 7 | 3 | `db/schema.prisma:2724` |
+| [`MessageRead`](#messageread) | 5 | 2 | `db/schema.prisma:2738` |
+| [`NutritionCatalogItem`](#nutritioncatalogitem) | 14 | 0 | `db/schema.prisma:708` |
+| [`NutritionImportRowOutcome`](#nutritionimportrowoutcome) | 8 | 1 | `db/schema.prisma:762` |
+| [`NutritionImportRun`](#nutritionimportrun) | 16 | 1 | `db/schema.prisma:736` |
+| [`NutritionLog`](#nutritionlog) | 17 | 5 | `db/schema.prisma:1351` |
+| [`OnboardingForm`](#onboardingform) | 19 | 6 | `db/schema.prisma:870` |
+| [`OnboardingFormAssignment`](#onboardingformassignment) | 19 | 7 | `db/schema.prisma:933` |
+| [`OnboardingFormVersion`](#onboardingformversion) | 11 | 4 | `db/schema.prisma:898` |
+| [`OnboardingSubmission`](#onboardingsubmission) | 20 | 9 | `db/schema.prisma:1393` |
+| [`OnboardingSubmissionAnswer`](#onboardingsubmissionanswer) | 11 | 2 | `db/schema.prisma:1433` |
+| [`OnboardingSubmissionReview`](#onboardingsubmissionreview) | 11 | 4 | `db/schema.prisma:1459` |
+| [`ParameterDefinition`](#parameterdefinition) | 29 | 8 | `db/schema.prisma:1012` |
+| [`ProgressPhotoEntry`](#progressphotoentry) | 13 | 4 | `db/schema.prisma:2333` |
 | [`RateLimit`](#ratelimit) | 4 | 0 | `db/schema.prisma:272` |
-| [`SavedMeal`](#savedmeal) | 21 | 6 | `db/schema.prisma:2671` |
+| [`SavedMeal`](#savedmeal) | 13 | 2 | `db/schema.prisma:2498` |
 | [`Session`](#session) | 10 | 1 | `db/schema.prisma:193` |
 | [`SpentRefreshToken`](#spentrefreshtoken) | 5 | 0 | `db/schema.prisma:221` |
-| [`SupplementPlan`](#supplementplan) | 15 | 5 | `db/schema.prisma:2957` |
-| [`SupplementPlanItem`](#supplementplanitem) | 23 | 3 | `db/schema.prisma:2988` |
-| [`TemporaryNutritionPlan`](#temporarynutritionplan) | 15 | 3 | `db/schema.prisma:2094` |
-| [`TrackerComment`](#trackercomment) | 13 | 4 | `db/schema.prisma:2558` |
-| [`TrackerDayNote`](#trackerdaynote) | 11 | 3 | `db/schema.prisma:2582` |
-| [`TrainingProgram`](#trainingprogram) | 32 | 9 | `db/schema.prisma:2130` |
-| [`TrainingProgramVersion`](#trainingprogramversion) | 19 | 6 | `db/schema.prisma:2189` |
-| [`TrainingSessionBooking`](#trainingsessionbooking) | 19 | 6 | `db/schema.prisma:2225` |
-| [`TrainingSessionLog`](#trainingsessionlog) | 18 | 5 | `db/schema.prisma:2265` |
-| [`TrainingSetLog`](#trainingsetlog) | 13 | 3 | `db/schema.prisma:2301` |
+| [`SupplementPlan`](#supplementplan) | 15 | 5 | `db/schema.prisma:2771` |
+| [`SupplementPlanItem`](#supplementplanitem) | 23 | 3 | `db/schema.prisma:2802` |
+| [`TrackerComment`](#trackercomment) | 13 | 4 | `db/schema.prisma:2407` |
+| [`TrainingProgram`](#trainingprogram) | 32 | 9 | `db/schema.prisma:2057` |
+| [`TrainingProgramVersion`](#trainingprogramversion) | 19 | 6 | `db/schema.prisma:2116` |
+| [`TrainingSessionBooking`](#trainingsessionbooking) | 19 | 6 | `db/schema.prisma:2152` |
+| [`TrainingSessionLog`](#trainingsessionlog) | 18 | 5 | `db/schema.prisma:2192` |
+| [`TrainingSetLog`](#trainingsetlog) | 13 | 3 | `db/schema.prisma:2228` |
 | [`User`](#user) | 28 | 17 | `db/schema.prisma:133` |
 | [`Verification`](#verification) | 6 | 0 | `db/schema.prisma:259` |
-| [`Workspace`](#workspace) | 79 | 62 | `db/schema.prisma:281` |
-| [`WorkspaceMember`](#workspacemember) | 78 | 69 | `db/schema.prisma:370` |
+| [`Workspace`](#workspace) | 74 | 57 | `db/schema.prisma:281` |
+| [`WorkspaceMember`](#workspacemember) | 73 | 64 | `db/schema.prisma:365` |
 
 ## Enums
 
 - `AccessTokenPurpose` (`db/schema.prisma:116`): WORKSPACE_INVITE, PASSWORD_RESET
-- `ActivityTargetKind` (`db/schema.prisma:2625`): MINIMUM, MAXIMUM, RANGE, FIXED, CARDIO
-- `AppearanceDensity` (`db/schema.prisma:2346`): COMFORTABLE, COMPACT
-- `AppearanceFont` (`db/schema.prisma:2338`): SANS, SERIF, CONDENSED, MONO, ROUNDED
-- `AppearanceMode` (`db/schema.prisma:2333`): LIGHT, DARK
+- `ActivityTargetKind` (`db/schema.prisma:2452`): MINIMUM, MAXIMUM, RANGE, FIXED, CARDIO
+- `AppearanceDensity` (`db/schema.prisma:2273`): COMFORTABLE, COMPACT
+- `AppearanceFont` (`db/schema.prisma:2265`): SANS, SERIF, CONDENSED, MONO, ROUNDED
+- `AppearanceMode` (`db/schema.prisma:2260`): LIGHT, DARK
 - `AssignmentRole` (`db/schema.prisma:44`): PRIMARY, COACH
 - `AssignmentStatus` (`db/schema.prisma:49`): ACTIVE, REMOVED
 - `AuditAction` (`db/schema.prisma:91`): READ, CREATE, UPDATE, DELETE, EXPORT, GRANT, REVOKE, INVITE, ASSIGN, DENY, LOGIN, PASSWORD_RESET
 - `AuditResult` (`db/schema.prisma:111`): ALLOW, DENY
 - `AuditScope` (`db/schema.prisma:106`): WORKSPACE, ACCOUNT
-- `CheckInAnswerKind` (`db/schema.prisma:1527`): SHORT_TEXT, LONG_TEXT, NUMBER, DATE, SINGLE_CHOICE, MULTI_CHOICE, RATING, VISUAL
-- `CheckInFormStatus` (`db/schema.prisma:1519`): ACTIVE, ARCHIVED
-- `CheckInScheduleRuleStatus` (`db/schema.prisma:1795`): ACTIVE, PAUSED, ENDED
-- `CheckInWeekday` (`db/schema.prisma:1801`): MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY
-- `ClientSetupPinStatus` (`db/schema.prisma:1176`): ACTIVE, CANCELLED
+- `CheckInAnswerKind` (`db/schema.prisma:1497`): SHORT_TEXT, LONG_TEXT, NUMBER, DATE, SINGLE_CHOICE, MULTI_CHOICE, RATING, VISUAL
+- `CheckInFormStatus` (`db/schema.prisma:1489`): ACTIVE, ARCHIVED
+- `CheckInScheduleRuleStatus` (`db/schema.prisma:1762`): ACTIVE, PAUSED, ENDED
+- `CheckInWeekday` (`db/schema.prisma:1768`): MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY
+- `ClientSetupPinStatus` (`db/schema.prisma:1152`): ACTIVE, CANCELLED
 - `ClientTaskStatus` (`db/schema.prisma:54`): OPEN, COMPLETED, CANCELLED
-- `CoachNoteVisibility` (`db/schema.prisma:2352`): PRIVATE, GENERAL
-- `CoachingTemplateStatus` (`db/schema.prisma:1026`): ACTIVE, ARCHIVED
+- `CoachNoteVisibility` (`db/schema.prisma:2279`): PRIVATE, GENERAL
+- `CoachingTemplateStatus` (`db/schema.prisma:1007`): ACTIVE, ARCHIVED
 - `ConsentKind` (`db/schema.prisma:77`): PRIVACY_NOTICE, HEALTH_DATA, CYCLE, PHOTOS, BLOODWORK, PED_HRT
 - `ConsentSource` (`db/schema.prisma:86`): CLIENT_SELF, COACH_ATTESTED
 - `ExerciseImportOutcome` (`db/schema.prisma:127`): IMPORTED, REJECTED, DUPLICATE
 - `HabitLogStatus` (`db/schema.prisma:63`): DONE, SKIPPED
-- `MediaKind` (`db/schema.prisma:2362`): IMAGE, VIDEO, AUDIO, DOCUMENT
+- `MediaKind` (`db/schema.prisma:2289`): IMAGE, VIDEO, AUDIO, DOCUMENT
 - `MemberRole` (`db/schema.prisma:29`): WORKSPACE_OWNER, COACH, ASSISTANT_COACH, SUPPORT, CLIENT
 - `MemberStatus` (`db/schema.prisma:37`): INVITED, ACTIVE, SUSPENDED, REMOVED
-- `MessageSenderKind` (`db/schema.prisma:2357`): CLIENT, STAFF
+- `MessageSenderKind` (`db/schema.prisma:2284`): CLIENT, STAFF
 - `NutritionImportOutcome` (`db/schema.prisma:121`): IMPORTED, REJECTED, DUPLICATE
-- `OnboardingAnswerKind` (`db/schema.prisma:1414`): SHORT_TEXT, LONG_TEXT, NUMBER, DATE, SINGLE_CHOICE, MULTI_CHOICE
-- `OnboardingAssignmentStatus` (`db/schema.prisma:945`): ACTIVE, SUPERSEDED, CANCELLED
-- `OnboardingFormStatus` (`db/schema.prisma:884`): ACTIVE, ARCHIVED
-- `ParameterDataClassification` (`db/schema.prisma:1019`): GENERAL_HEALTH, CYCLE, BLOODWORK, PED_HRT
-- `ParameterKind` (`db/schema.prisma:994`): MEASUREMENT, RATING, TIME, DURATION, OPTION, TEXT, BLOOD_PRESSURE, LOCATION_RATING, CONTEXT, MULTI_CHOICE
-- `ParameterStatus` (`db/schema.prisma:1014`): ACTIVE, ARCHIVED
-- `PinTransitionKind` (`db/schema.prisma:1184`): UPGRADE, ROLLBACK
-- `PlanNutritionVariant` (`db/schema.prisma:2369`): TRAINING_DAY, REST_DAY
+- `OnboardingAnswerKind` (`db/schema.prisma:1384`): SHORT_TEXT, LONG_TEXT, NUMBER, DATE, SINGLE_CHOICE, MULTI_CHOICE
+- `OnboardingAssignmentStatus` (`db/schema.prisma:926`): ACTIVE, SUPERSEDED, CANCELLED
+- `OnboardingFormStatus` (`db/schema.prisma:865`): ACTIVE, ARCHIVED
+- `ParameterDataClassification` (`db/schema.prisma:1000`): GENERAL_HEALTH, CYCLE, BLOODWORK, PED_HRT
+- `ParameterKind` (`db/schema.prisma:975`): MEASUREMENT, RATING, TIME, DURATION, OPTION, TEXT, BLOOD_PRESSURE, LOCATION_RATING, CONTEXT, MULTI_CHOICE
+- `ParameterStatus` (`db/schema.prisma:995`): ACTIVE, ARCHIVED
+- `PinTransitionKind` (`db/schema.prisma:1160`): UPGRADE, ROLLBACK
+- `PlanNutritionVariant` (`db/schema.prisma:2296`): TRAINING_DAY, REST_DAY
 - `PlatformRole` (`db/schema.prisma:13`): USER, PLATFORM_ADMIN
-- `RatingScheme` (`db/schema.prisma:1008`): SCALE_1_10, SCALE_1_5, WORD_LABELS
+- `RatingScheme` (`db/schema.prisma:989`): SCALE_1_10, SCALE_1_5, WORD_LABELS
 - `SupplementItemStatus` (`db/schema.prisma:71`): MUST_HAVE, OPTIONAL, NONE
-- `TemporaryNutritionKind` (`db/schema.prisma:2083`): REFEED, DIET_BREAK, CUSTOM
-- `TemporaryNutritionSource` (`db/schema.prisma:2089`): MEAL_PLAN, IIFYM
 - `UserStatus` (`db/schema.prisma:18`): ACTIVE, DEACTIVATED, INVITED
 - `WorkspaceStatus` (`db/schema.prisma:24`): ACTIVE, SUSPENDED
 
@@ -147,7 +140,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### AccessToken
 
-`db/schema.prisma:674` - 16 fields, 3 relations. Constraints: `@@index([workspaceId, purpose, targetEmail, intendedRole], map: "access_token_invite_target_idx")`, `@@index([userId, purpose], map: "access_token_user_id_purpose_idx")`, `@@index([expiresAt], map: "access_token_expires_at_idx")`, `@@index([workspaceId, purpose, id], map: "access_token_ws_invite_list_idx")`, `@@map("access_token")`.
+`db/schema.prisma:655` - 16 fields, 3 relations. Constraints: `@@index([workspaceId, purpose, targetEmail, intendedRole], map: "access_token_invite_target_idx")`, `@@index([userId, purpose], map: "access_token_user_id_purpose_idx")`, `@@index([expiresAt], map: "access_token_expires_at_idx")`, `@@index([workspaceId, purpose, id], map: "access_token_ws_invite_list_idx")`, `@@map("access_token")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -191,7 +184,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### ActivityTarget
 
-`db/schema.prisma:2640` - 18 fields, 3 relations. Constraints: `@@unique([clientProfileId, metric, effectiveFrom], map: "activity_target_client_metric_day_key")`, `@@unique([id, workspaceId], map: "activity_target_id_workspace_id_key")`, `@@index([workspaceId, clientProfileId, metric, effectiveFrom], map: "activity_target_workspace_client_idx")`, `@@map("activity_target")`.
+`db/schema.prisma:2467` - 18 fields, 3 relations. Constraints: `@@unique([clientProfileId, metric, effectiveFrom], map: "activity_target_client_metric_day_key")`, `@@unique([id, workspaceId], map: "activity_target_id_workspace_id_key")`, `@@index([workspaceId, clientProfileId, metric, effectiveFrom], map: "activity_target_workspace_client_idx")`, `@@map("activity_target")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -216,7 +209,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### AuditEvent
 
-`db/schema.prisma:629` - 19 fields, 4 relations. Constraints: `@@index([workspaceId, at])`, `@@index([workspaceId, id])`, `@@index([subjectUserId, at])`, `@@index([subjectUserId, id], map: "audit_event_subject_user_id_id_idx")`, `@@map("audit_event")`.
+`db/schema.prisma:610` - 19 fields, 4 relations. Constraints: `@@index([workspaceId, at])`, `@@index([workspaceId, id])`, `@@index([subjectUserId, at])`, `@@index([subjectUserId, id], map: "audit_event_subject_user_id_id_idx")`, `@@map("audit_event")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -242,7 +235,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### CheckInAnswerMedia
 
-`db/schema.prisma:2938` - 7 fields, 3 relations. Constraints: `@@id([answerId, mediaObjectId])`, `@@map("checkin_answer_media")`.
+`db/schema.prisma:2752` - 7 fields, 3 relations. Constraints: `@@id([answerId, mediaObjectId])`, `@@map("checkin_answer_media")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -256,7 +249,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### CheckInFeedback
 
-`db/schema.prisma:1769` - 13 fields, 4 relations. Constraints: `@@unique([submissionId, clientRequestId])`, `@@index([submissionId, sentAt, id])`, `@@index([workspaceId, clientProfileId])`, `@@map("checkin_feedback")`.
+`db/schema.prisma:1736` - 13 fields, 4 relations. Constraints: `@@unique([submissionId, clientRequestId])`, `@@index([submissionId, sentAt, id])`, `@@index([workspaceId, clientProfileId])`, `@@map("checkin_feedback")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -276,7 +269,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### CheckInForm
 
-`db/schema.prisma:1539` - 20 fields, 7 relations. Constraints: `@@unique([id, workspaceId])`, `@@index([workspaceId, status])`, `@@map("checkin_form")`.
+`db/schema.prisma:1509` - 20 fields, 7 relations. Constraints: `@@unique([id, workspaceId])`, `@@index([workspaceId, status])`, `@@map("checkin_form")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -303,7 +296,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### CheckInFormVersion
 
-`db/schema.prisma:1571` - 13 fields, 5 relations. Constraints: `@@unique([formId, versionSeq])`, `@@unique([id, workspaceId, formId])`, `@@unique([formId, publishOriginRevision], map: "checkin_form_version_publish_origin_key")`, `@@map("checkin_form_version")`.
+`db/schema.prisma:1541` - 13 fields, 5 relations. Constraints: `@@unique([formId, versionSeq])`, `@@unique([id, workspaceId, formId])`, `@@unique([formId, publishOriginRevision], map: "checkin_form_version_publish_origin_key")`, `@@map("checkin_form_version")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -323,7 +316,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### CheckInInstance
 
-`db/schema.prisma:1608` - 26 fields, 8 relations. Constraints: `@@unique([id, workspaceId, clientProfileId, formId, formVersionId], map: "checkin_instance_wide_coherence_key")`, `@@unique([workspaceId, clientProfileId, formId, dueAt], map: "checkin_instance_duplicate_schedule_key")`, `@@unique([originRuleId, occurrenceDate], map: "checkin_instance_occurrence_key")`, `@@index([workspaceId, clientProfileId, dueAt])`, `@@index([workspaceId, id])`, `@@index([formVersionId])`, `@@index([originRuleId])`, `@@map("checkin_instance")`.
+`db/schema.prisma:1578` - 25 fields, 8 relations. Constraints: `@@unique([id, workspaceId, clientProfileId, formId, formVersionId], map: "checkin_instance_wide_coherence_key")`, `@@unique([workspaceId, clientProfileId, formId, dueAt], map: "checkin_instance_duplicate_schedule_key")`, `@@unique([originRuleId, occurrenceDate], map: "checkin_instance_occurrence_key")`, `@@index([workspaceId, clientProfileId, dueAt])`, `@@index([workspaceId, id])`, `@@index([formVersionId])`, `@@index([originRuleId])`, `@@map("checkin_instance")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -341,7 +334,6 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 | `cancelledByMemberId` | `String?` | scalar | `@map("cancelled_by_member_id")` |
 | `cancelledAt` | `DateTime?` | scalar | `@map("cancelled_at") @db.Timestamptz(6)` |
 | `coachNote` | `String?` | scalar | `@map("coach_note")` |
-| `fieldSelection` | `Json?` | scalar | `@map("field_selection")` |
 | `cancelRestoreUntil` | `DateTime?` | scalar | `@map("cancel_restore_until") @db.Timestamptz(6)` |
 | `createdAt` | `DateTime` | scalar | `@default(now()) @map("created_at") @db.Timestamptz(6)` |
 | `updatedAt` | `DateTime` | scalar | `@updatedAt @map("updated_at") @db.Timestamptz(6)` |
@@ -356,7 +348,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### CheckInReview
 
-`db/schema.prisma:1740` - 11 fields, 4 relations. Constraints: `@@unique([submissionId])`, `@@index([workspaceId, clientProfileId])`, `@@map("checkin_review")`.
+`db/schema.prisma:1707` - 11 fields, 4 relations. Constraints: `@@unique([submissionId])`, `@@index([workspaceId, clientProfileId])`, `@@map("checkin_review")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -374,7 +366,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### CheckInScheduleRule
 
-`db/schema.prisma:1820` - 27 fields, 9 relations. Constraints: `@@unique([id, workspaceId, clientProfileId], map: "checkin_schedule_rule_coherence_key")`, `@@index([workspaceId, clientProfileId, status])`, `@@map("checkin_schedule_rule")`.
+`db/schema.prisma:1787` - 27 fields, 9 relations. Constraints: `@@unique([id, workspaceId, clientProfileId], map: "checkin_schedule_rule_coherence_key")`, `@@index([workspaceId, clientProfileId, status])`, `@@map("checkin_schedule_rule")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -408,7 +400,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### CheckInSubmission
 
-`db/schema.prisma:1667` - 21 fields, 11 relations. Constraints: `@@unique([instanceId])`, `@@unique([id, workspaceId, clientProfileId], map: "checkin_submission_coherence_key")`, `@@index([workspaceId, clientProfileId])`, `@@index([workspaceId, id])`, `@@index([workspaceId, submittedAt, id])`, `@@map("checkin_submission")`.
+`db/schema.prisma:1634` - 21 fields, 11 relations. Constraints: `@@unique([instanceId])`, `@@unique([id, workspaceId, clientProfileId], map: "checkin_submission_coherence_key")`, `@@index([workspaceId, clientProfileId])`, `@@index([workspaceId, id])`, `@@index([workspaceId, submittedAt, id])`, `@@map("checkin_submission")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -436,7 +428,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### CheckInSubmissionAnswer
 
-`db/schema.prisma:1707` - 15 fields, 4 relations. Constraints: `@@unique([submissionId, fieldId])`, `@@unique([id, workspaceId])`, `@@index([workspaceId])`, `@@map("checkin_submission_answer")`.
+`db/schema.prisma:1674` - 15 fields, 4 relations. Constraints: `@@unique([submissionId, fieldId])`, `@@unique([id, workspaceId])`, `@@index([workspaceId])`, `@@map("checkin_submission_answer")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -458,7 +450,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### ClientAssignment
 
-`db/schema.prisma:586` - 11 fields, 2 relations. Constraints: `@@unique([clientProfileId, coachMemberId])`, `@@index([workspaceId])`, `@@index([coachMemberId, status])`, `@@index([clientProfileId, status])`, `@@map("client_assignment")`.
+`db/schema.prisma:567` - 11 fields, 2 relations. Constraints: `@@unique([clientProfileId, coachMemberId])`, `@@index([workspaceId])`, `@@index([coachMemberId, status])`, `@@index([clientProfileId, status])`, `@@map("client_assignment")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -476,7 +468,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### ClientDashboardLayout
 
-`db/schema.prisma:1866` - 12 fields, 3 relations. Constraints: `@@unique([workspaceId, clientProfileId])`, `@@unique([id, workspaceId])`, `@@index([clientProfileId])`, `@@map("client_dashboard_layout")`.
+`db/schema.prisma:1833` - 12 fields, 3 relations. Constraints: `@@unique([workspaceId, clientProfileId])`, `@@unique([id, workspaceId])`, `@@index([clientProfileId])`, `@@map("client_dashboard_layout")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -495,7 +487,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### ClientGoal
 
-`db/schema.prisma:2603` - 14 fields, 4 relations. Constraints: `@@unique([id, workspaceId])`, `@@index([clientProfileId, parameterId, targetDate])`, `@@map("client_goal")`.
+`db/schema.prisma:2430` - 14 fields, 4 relations. Constraints: `@@unique([id, workspaceId])`, `@@index([clientProfileId, parameterId, targetDate])`, `@@map("client_goal")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -514,26 +506,9 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 | `parameter` | `ParameterDefinition` | relation | `@relation("ClientGoalParameter", fields: [parameterId], references: [id], onDelete: Restrict)` |
 | `createdByMember` | `WorkspaceMember` | relation | `@relation("ClientGoalCreator", fields: [createdByMemberId], references: [id], onDelete: Restrict)` |
 
-### ClientPhase
-
-`db/schema.prisma:2490` - 10 fields, 2 relations. Constraints: `@@unique([id, workspaceId])`, `@@index([workspaceId, clientProfileId])`, `@@map("client_phase")`.
-
-| Field | Type | Kind | Attributes |
-|---|---|---|---|
-| `id` | `String` | scalar | `@id @default(cuid())` |
-| `workspaceId` | `String` | scalar | `@map("workspace_id")` |
-| `clientProfileId` | `String` | scalar | `@map("client_profile_id")` |
-| `name` | `String` | scalar | - |
-| `startDate` | `DateTime` | scalar | `@map("start_date") @db.Date` |
-| `durationWeeks` | `Int` | scalar | `@map("duration_weeks")` |
-| `createdAt` | `DateTime` | scalar | `@default(now()) @map("created_at") @db.Timestamptz(6)` |
-| `updatedAt` | `DateTime` | scalar | `@updatedAt @map("updated_at") @db.Timestamptz(6)` |
-| `workspace` | `Workspace` | relation | `@relation(fields: [workspaceId], references: [id], onDelete: Restrict)` |
-| `clientProfile` | `ClientProfile` | relation | `@relation("ClientPhaseClient", fields: [clientProfileId], references: [id], onDelete: Restrict)` |
-
 ### ClientPlan
 
-`db/schema.prisma:2736` - 17 fields, 3 relations. Constraints: `@@unique([id, workspaceId])`, `@@map("client_plan")`.
+`db/schema.prisma:2550` - 17 fields, 3 relations. Constraints: `@@unique([id, workspaceId])`, `@@map("client_plan")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -557,7 +532,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### ClientProfile
 
-`db/schema.prisma:508` - 59 fields, 47 relations. Constraints: `@@unique([workspaceId, userId])`, `@@unique([id, workspaceId])`, `@@index([workspaceId])`, `@@index([workspaceId, archivedAt])`, `@@map("client_profile")`.
+`db/schema.prisma:497` - 52 fields, 40 relations. Constraints: `@@unique([workspaceId, userId])`, `@@unique([id, workspaceId])`, `@@index([workspaceId])`, `@@index([workspaceId, archivedAt])`, `@@map("client_profile")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -606,24 +581,17 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 | `trainingSetLogs` | `TrainingSetLog[]` | relation | `@relation("TrainingSetLogClient")` |
 | `coachNotes` | `CoachNote[]` | relation | `@relation("CoachNoteClient")` |
 | `coachTasks` | `CoachTask[]` | relation | `@relation("CoachTaskClient")` |
-| `clientPhases` | `ClientPhase[]` | relation | `@relation("ClientPhaseClient")` |
-| `clientWeekNotes` | `ClientWeekNote[]` | relation | `@relation("ClientWeekNoteClient")` |
 | `trackerComments` | `TrackerComment[]` | relation | `@relation("TrackerCommentClient")` |
-| `trackerDayNotes` | `TrackerDayNote[]` | relation | `@relation("TrackerDayNoteClient")` |
 | `clientGoals` | `ClientGoal[]` | relation | `@relation("ClientGoalClient")` |
 | `activityTargets` | `ActivityTarget[]` | relation | `@relation("ActivityTargetClient")` |
 | `clientPlan` | `ClientPlan?` | relation | `@relation("ClientPlanClient")` |
 | `iifymPlan` | `IifymPlan?` | relation | `@relation("IifymPlanClient")` |
 | `iifymPlanVersions` | `IifymPlanVersion[]` | relation | `@relation("IifymPlanVersionClient")` |
 | `conversations` | `Conversation[]` | relation | `@relation("ConversationClient")` |
-| `mediaObjects` | `MediaObject[]` | relation | `@relation("MediaObjectClient")` |
-| `mediaAssignments` | `MediaAssignment[]` | relation | `@relation("MediaAssignmentClient")` |
-| `savedMeals` | `SavedMeal[]` | relation | `@relation("SavedMealClient")` |
-| `temporaryNutritionPlans` | `TemporaryNutritionPlan[]` | relation | `@relation("TemporaryNutritionClient")` |
 
 ### ClientSetup
 
-`db/schema.prisma:1189` - 8 fields, 3 relations. Constraints: `@@unique([workspaceId, clientProfileId])`, `@@unique([id, workspaceId])`, `@@unique([id, clientProfileId])`, `@@index([clientProfileId])`, `@@map("client_setup")`.
+`db/schema.prisma:1165` - 8 fields, 3 relations. Constraints: `@@unique([workspaceId, clientProfileId])`, `@@unique([id, workspaceId])`, `@@unique([id, clientProfileId])`, `@@index([clientProfileId])`, `@@map("client_setup")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -638,7 +606,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### ClientSetupPin
 
-`db/schema.prisma:1211` - 27 fields, 10 relations. Constraints: `@@unique([clientSetupId, seq])`, `@@unique([id, clientSetupId])`, `@@unique([id, workspaceId, templateVersionId])`, `@@unique([id, clientProfileId])`, `@@index([workspaceId, id])`, `@@index([clientProfileId, status])`, `@@index([templateId, status])`, `@@index([templateVersionId])`, `@@map("client_setup_pin")`.
+`db/schema.prisma:1187` - 27 fields, 10 relations. Constraints: `@@unique([clientSetupId, seq])`, `@@unique([id, clientSetupId])`, `@@unique([id, workspaceId, templateVersionId])`, `@@unique([id, clientProfileId])`, `@@index([workspaceId, id])`, `@@index([clientProfileId, status])`, `@@index([templateId, status])`, `@@index([templateVersionId])`, `@@map("client_setup_pin")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -672,7 +640,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### ClientTask
 
-`db/schema.prisma:1896` - 20 fields, 5 relations. Constraints: `@@unique([id, workspaceId])`, `@@index([workspaceId, clientProfileId, dueDate])`, `@@index([workspaceId, clientProfileId, status])`, `@@map("client_task")`.
+`db/schema.prisma:1863` - 20 fields, 5 relations. Constraints: `@@unique([id, workspaceId])`, `@@index([workspaceId, clientProfileId, dueDate])`, `@@index([workspaceId, clientProfileId, status])`, `@@map("client_task")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -697,27 +665,9 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 | `completedBy` | `User?` | relation | `@relation("ClientTaskCompleter", fields: [completedByUserId], references: [id], onDelete: SetNull)` |
 | `cancelledByMember` | `WorkspaceMember?` | relation | `@relation("ClientTaskCanceller", fields: [cancelledByMemberId], references: [id], onDelete: Restrict)` |
 
-### ClientWeekNote
-
-`db/schema.prisma:2511` - 11 fields, 3 relations. Constraints: `@@unique([clientProfileId, weekStart])`, `@@unique([id, workspaceId])`, `@@index([workspaceId, clientProfileId])`, `@@map("client_week_note")`.
-
-| Field | Type | Kind | Attributes |
-|---|---|---|---|
-| `id` | `String` | scalar | `@id @default(cuid())` |
-| `workspaceId` | `String` | scalar | `@map("workspace_id")` |
-| `clientProfileId` | `String` | scalar | `@map("client_profile_id")` |
-| `weekStart` | `DateTime` | scalar | `@map("week_start") @db.Date` |
-| `body` | `String` | scalar | - |
-| `authorMemberId` | `String` | scalar | `@map("author_member_id")` |
-| `createdAt` | `DateTime` | scalar | `@default(now()) @map("created_at") @db.Timestamptz(6)` |
-| `updatedAt` | `DateTime` | scalar | `@updatedAt @map("updated_at") @db.Timestamptz(6)` |
-| `workspace` | `Workspace` | relation | `@relation(fields: [workspaceId], references: [id], onDelete: Restrict)` |
-| `clientProfile` | `ClientProfile` | relation | `@relation("ClientWeekNoteClient", fields: [clientProfileId], references: [id], onDelete: Restrict)` |
-| `authorMember` | `WorkspaceMember` | relation | `@relation("ClientWeekNoteAuthor", fields: [authorMemberId], references: [id], onDelete: Restrict)` |
-
 ### CoachNote
 
-`db/schema.prisma:2461` - 15 fields, 3 relations. Constraints: `@@unique([id, workspaceId])`, `@@index([workspaceId, clientProfileId])`, `@@map("coach_note")`.
+`db/schema.prisma:2358` - 14 fields, 3 relations. Constraints: `@@unique([id, workspaceId])`, `@@index([workspaceId, clientProfileId])`, `@@map("coach_note")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -727,7 +677,6 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 | `visibility` | `CoachNoteVisibility` | enum | `@default(PRIVATE)` |
 | `body` | `String` | scalar | - |
 | `authorMemberId` | `String` | scalar | `@map("author_member_id")` |
-| `pinned` | `Boolean` | scalar | `@default(false)` |
 | `revision` | `Int` | scalar | `@default(1)` |
 | `deletedAt` | `DateTime?` | scalar | `@map("deleted_at") @db.Timestamptz(6)` |
 | `restoreUntil` | `DateTime?` | scalar | `@map("restore_until") @db.Timestamptz(6)` |
@@ -739,7 +688,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### CoachProfile
 
-`db/schema.prisma:496` - 6 fields, 1 relations. Constraints: `@@map("coach_profile")`.
+`db/schema.prisma:485` - 6 fields, 1 relations. Constraints: `@@map("coach_profile")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -752,7 +701,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### CoachTask
 
-`db/schema.prisma:2533` - 16 fields, 4 relations. Constraints: `@@unique([id, workspaceId])`, `@@index([workspaceId, clientProfileId])`, `@@map("coach_task")`.
+`db/schema.prisma:2382` - 16 fields, 4 relations. Constraints: `@@unique([id, workspaceId])`, `@@index([workspaceId, clientProfileId])`, `@@map("coach_task")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -775,7 +724,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### CoachingTemplate
 
-`db/schema.prisma:1084` - 22 fields, 6 relations. Constraints: `@@unique([id, workspaceId])`, `@@index([workspaceId, status])`, `@@map("coaching_template")`.
+`db/schema.prisma:1060` - 22 fields, 6 relations. Constraints: `@@unique([id, workspaceId])`, `@@index([workspaceId, status])`, `@@map("coaching_template")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -804,7 +753,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### CoachingTemplateVersion
 
-`db/schema.prisma:1119` - 14 fields, 6 relations. Constraints: `@@unique([templateId, versionSeq])`, `@@unique([templateId, publishOriginRevision])`, `@@unique([id, workspaceId])`, `@@unique([id, templateId, workspaceId])`, `@@map("coaching_template_version")`.
+`db/schema.prisma:1095` - 14 fields, 6 relations. Constraints: `@@unique([templateId, versionSeq])`, `@@unique([templateId, publishOriginRevision])`, `@@unique([id, workspaceId])`, `@@unique([id, templateId, workspaceId])`, `@@map("coaching_template_version")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -825,7 +774,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### CoachingTemplateVersionParameter
 
-`db/schema.prisma:1148` - 8 fields, 4 relations. Constraints: `@@id([versionId, parameterId])`, `@@index([parameterId])`, `@@map("coaching_template_version_parameter")`.
+`db/schema.prisma:1124` - 8 fields, 4 relations. Constraints: `@@id([versionId, parameterId])`, `@@index([parameterId])`, `@@map("coaching_template_version_parameter")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -840,7 +789,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### ConsentRecord
 
-`db/schema.prisma:609` - 10 fields, 2 relations. Constraints: `@@index([clientProfileId, kind, version, revokedAt])`, `@@map("consent_record")`.
+`db/schema.prisma:590` - 10 fields, 2 relations. Constraints: `@@index([clientProfileId, kind, version, revokedAt])`, `@@map("consent_record")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -857,7 +806,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### Conversation
 
-`db/schema.prisma:2828` - 10 fields, 4 relations. Constraints: `@@unique([workspaceId, clientProfileId])`, `@@unique([id, workspaceId])`, `@@index([workspaceId, lastMessageAt])`, `@@map("conversation")`.
+`db/schema.prisma:2642` - 10 fields, 4 relations. Constraints: `@@unique([workspaceId, clientProfileId])`, `@@unique([id, workspaceId])`, `@@index([workspaceId, lastMessageAt])`, `@@map("conversation")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -874,7 +823,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### DailyEntry
 
-`db/schema.prisma:1273` - 13 fields, 5 relations. Constraints: `@@unique([workspaceId, clientProfileId, entryDate])`, `@@unique([id, workspaceId])`, `@@unique([id, clientProfileId])`, `@@unique([id, workspaceId, clientProfileId])`, `@@index([clientProfileId, entryDate])`, `@@map("daily_entry")`.
+`db/schema.prisma:1249` - 13 fields, 5 relations. Constraints: `@@unique([workspaceId, clientProfileId, entryDate])`, `@@unique([id, workspaceId])`, `@@unique([id, clientProfileId])`, `@@unique([id, workspaceId, clientProfileId])`, `@@index([clientProfileId, entryDate])`, `@@map("daily_entry")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -894,7 +843,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### DailyEntryRevision
 
-`db/schema.prisma:1305` - 16 fields, 5 relations. Constraints: `@@unique([dailyEntryId, seq])`, `@@unique([id, dailyEntryId])`, `@@unique([id, workspaceId])`, `@@unique([id, clientProfileId])`, `@@index([clientSetupPinId])`, `@@index([clientProfileId])`, `@@index([dailyEntryId, declaredAt])`, `@@map("daily_entry_revision")`.
+`db/schema.prisma:1281` - 16 fields, 5 relations. Constraints: `@@unique([dailyEntryId, seq])`, `@@unique([id, dailyEntryId])`, `@@unique([id, workspaceId])`, `@@unique([id, clientProfileId])`, `@@index([clientSetupPinId])`, `@@index([clientProfileId])`, `@@index([dailyEntryId, declaredAt])`, `@@map("daily_entry_revision")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -917,7 +866,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### DailyEntryRevisionValue
 
-`db/schema.prisma:1342` - 14 fields, 2 relations. Constraints: `@@id([revisionId, parameterId])`, `@@index([parameterId])`, `@@map("daily_entry_revision_value")`.
+`db/schema.prisma:1318` - 14 fields, 2 relations. Constraints: `@@id([revisionId, parameterId])`, `@@index([parameterId])`, `@@map("daily_entry_revision_value")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -938,7 +887,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### ExerciseCatalogItem
 
-`db/schema.prisma:805` - 15 fields, 1 relations. Constraints: `@@index([muscleGroup])`, `@@index([equipment])`, `@@map("exercise_catalog_item")`.
+`db/schema.prisma:786` - 15 fields, 1 relations. Constraints: `@@index([muscleGroup])`, `@@index([equipment])`, `@@map("exercise_catalog_item")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -960,7 +909,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### ExerciseImportRowOutcome
 
-`db/schema.prisma:864` - 8 fields, 1 relations. Constraints: `@@unique([importRunId, sourceRow])`, `@@index([importRunId, outcome])`, `@@map("exercise_import_row_outcome")`.
+`db/schema.prisma:845` - 8 fields, 1 relations. Constraints: `@@unique([importRunId, sourceRow])`, `@@index([importRunId, outcome])`, `@@map("exercise_import_row_outcome")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -975,7 +924,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### ExerciseImportRun
 
-`db/schema.prisma:838` - 16 fields, 1 relations. Constraints: `@@index([sourceFingerprint])`, `@@map("exercise_import_run")`.
+`db/schema.prisma:819` - 16 fields, 1 relations. Constraints: `@@index([sourceFingerprint])`, `@@map("exercise_import_run")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -998,7 +947,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### ExerciseLibraryItem
 
-`db/schema.prisma:2708` - 17 fields, 4 relations. Constraints: `@@unique([id, workspaceId])`, `@@index([workspaceId, archivedAt])`, `@@map("exercise_library_item")`.
+`db/schema.prisma:2522` - 17 fields, 4 relations. Constraints: `@@unique([id, workspaceId])`, `@@index([workspaceId, archivedAt])`, `@@map("exercise_library_item")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -1022,7 +971,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### Habit
 
-`db/schema.prisma:1939` - 14 fields, 4 relations. Constraints: `@@unique([id, workspaceId])`, `@@index([workspaceId, clientProfileId])`, `@@map("habits")`.
+`db/schema.prisma:1906` - 14 fields, 4 relations. Constraints: `@@unique([id, workspaceId])`, `@@index([workspaceId, clientProfileId])`, `@@map("habits")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -1043,7 +992,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### HabitLog
 
-`db/schema.prisma:1987` - 8 fields, 2 relations. Constraints: `@@unique([habitId, date])`, `@@map("habit_logs")`.
+`db/schema.prisma:1954` - 8 fields, 2 relations. Constraints: `@@unique([habitId, date])`, `@@map("habit_logs")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -1058,7 +1007,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### HabitSchedule
 
-`db/schema.prisma:1971` - 6 fields, 1 relations. Constraints: `@@unique([habitId, effectiveFrom])`, `@@map("habit_schedules")`.
+`db/schema.prisma:1938` - 6 fields, 1 relations. Constraints: `@@unique([habitId, effectiveFrom])`, `@@map("habit_schedules")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -1071,7 +1020,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### IifymPlan
 
-`db/schema.prisma:2764` - 20 fields, 6 relations. Constraints: `@@unique([id, workspaceId])`, `@@unique([id, workspaceId, clientProfileId])`, `@@index([workspaceId])`, `@@map("iifym_plan")`.
+`db/schema.prisma:2578` - 20 fields, 6 relations. Constraints: `@@unique([id, workspaceId])`, `@@unique([id, workspaceId, clientProfileId])`, `@@index([workspaceId])`, `@@map("iifym_plan")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -1098,7 +1047,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### IifymPlanVersion
 
-`db/schema.prisma:2793` - 16 fields, 4 relations. Constraints: `@@unique([iifymPlanId, versionSeq])`, `@@unique([iifymPlanId, publishOriginRevision], map: "iifym_plan_version_publish_origin_key")`, `@@unique([id, workspaceId, iifymPlanId])`, `@@index([iifymPlanId, effectiveDate, versionSeq])`, `@@index([iifymPlanId, activationInstant])`, `@@map("iifym_plan_version")`.
+`db/schema.prisma:2607` - 16 fields, 4 relations. Constraints: `@@unique([iifymPlanId, versionSeq])`, `@@unique([iifymPlanId, publishOriginRevision], map: "iifym_plan_version_publish_origin_key")`, `@@unique([id, workspaceId, iifymPlanId])`, `@@index([iifymPlanId, effectiveDate, versionSeq])`, `@@index([iifymPlanId, activationInstant])`, `@@map("iifym_plan_version")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -1121,7 +1070,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### MealPlan
 
-`db/schema.prisma:2012` - 20 fields, 6 relations. Constraints: `@@unique([id, workspaceId])`, `@@unique([id, workspaceId, clientProfileId])`, `@@index([workspaceId])`, `@@map("meal_plan")`.
+`db/schema.prisma:1979` - 20 fields, 6 relations. Constraints: `@@unique([id, workspaceId])`, `@@unique([id, workspaceId, clientProfileId])`, `@@index([workspaceId])`, `@@map("meal_plan")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -1148,7 +1097,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### MealPlanVersion
 
-`db/schema.prisma:2046` - 16 fields, 4 relations. Constraints: `@@unique([mealPlanId, versionSeq])`, `@@unique([mealPlanId, publishOriginRevision], map: "meal_plan_version_publish_origin_key")`, `@@unique([id, workspaceId, mealPlanId])`, `@@index([mealPlanId, effectiveDate, versionSeq])`, `@@index([mealPlanId, activationInstant])`, `@@map("meal_plan_version")`.
+`db/schema.prisma:2013` - 16 fields, 4 relations. Constraints: `@@unique([mealPlanId, versionSeq])`, `@@unique([mealPlanId, publishOriginRevision], map: "meal_plan_version_publish_origin_key")`, `@@unique([id, workspaceId, mealPlanId])`, `@@index([mealPlanId, effectiveDate, versionSeq])`, `@@index([mealPlanId, activationInstant])`, `@@map("meal_plan_version")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -1169,26 +1118,9 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 | `clientProfile` | `ClientProfile` | relation | `@relation("MealPlanVersionClient", fields: [clientProfileId], references: [id], onDelete: Restrict)` |
 | `publishedByMember` | `WorkspaceMember` | relation | `@relation("MealPlanVersionPublisher", fields: [publishedByMemberId], references: [id], onDelete: Restrict)` |
 
-### MediaAssignment
-
-`db/schema.prisma:2413` - 10 fields, 4 relations. Constraints: `@@unique([mediaObjectId, clientProfileId])`, `@@unique([id, workspaceId])`, `@@index([workspaceId, clientProfileId])`, `@@map("media_assignment")`.
-
-| Field | Type | Kind | Attributes |
-|---|---|---|---|
-| `id` | `String` | scalar | `@id @default(cuid())` |
-| `workspaceId` | `String` | scalar | `@map("workspace_id")` |
-| `mediaObjectId` | `String` | scalar | `@map("media_object_id")` |
-| `clientProfileId` | `String` | scalar | `@map("client_profile_id")` |
-| `assignedByMemberId` | `String?` | scalar | `@map("assigned_by_member_id")` |
-| `assignedAt` | `DateTime` | scalar | `@default(now()) @map("assigned_at") @db.Timestamptz(6)` |
-| `workspace` | `Workspace` | relation | `@relation(fields: [workspaceId], references: [id], onDelete: Restrict)` |
-| `mediaObject` | `MediaObject` | relation | `@relation(fields: [mediaObjectId], references: [id], onDelete: Restrict)` |
-| `clientProfile` | `ClientProfile` | relation | `@relation("MediaAssignmentClient", fields: [clientProfileId], references: [id], onDelete: Restrict)` |
-| `assignedBy` | `WorkspaceMember?` | relation | `@relation("MediaAssignmentAssignedBy", fields: [assignedByMemberId], references: [id], onDelete: SetNull)` |
-
 ### MediaObject
 
-`db/schema.prisma:2376` - 21 fields, 10 relations. Constraints: `@@unique([id, workspaceId])`, `@@index([workspaceId, createdAt])`, `@@index([workspaceId, clientProfileId])`, `@@map("media_object")`.
+`db/schema.prisma:2303` - 18 fields, 8 relations. Constraints: `@@unique([id, workspaceId])`, `@@index([workspaceId, createdAt])`, `@@map("media_object")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -1200,23 +1132,20 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 | `contentType` | `String` | scalar | `@map("content_type")` |
 | `byteSize` | `BigInt` | scalar | `@map("byte_size")` |
 | `uploadedByUserId` | `String?` | scalar | `@map("uploaded_by_user_id")` |
-| `clientProfileId` | `String?` | scalar | `@map("client_profile_id")` |
 | `createdAt` | `DateTime` | scalar | `@default(now()) @map("created_at") @db.Timestamptz(6)` |
 | `deletedAt` | `DateTime?` | scalar | `@map("deleted_at") @db.Timestamptz(6)` |
 | `workspace` | `Workspace` | relation | `@relation(fields: [workspaceId], references: [id], onDelete: Restrict)` |
 | `uploadedBy` | `User?` | relation | `@relation("MediaObjectUploader", fields: [uploadedByUserId], references: [id], onDelete: SetNull)` |
-| `clientProfile` | `ClientProfile?` | relation | `@relation("MediaObjectClient", fields: [clientProfileId], references: [id], onDelete: Restrict)` |
 | `logoForWorkspaces` | `Workspace[]` | relation | `@relation("WorkspaceLogo")` |
 | `exerciseDemos` | `ExerciseLibraryItem[]` | relation | `@relation("ExerciseDemoMedia")` |
 | `messageAttachments` | `MessageAttachment[]` | relation | - |
 | `messageDraftAttachments` | `MessageDraftAttachment[]` | relation | - |
 | `checkinAnswerMedia` | `CheckInAnswerMedia[]` | relation | - |
 | `progressPhoto` | `ProgressPhotoEntry?` | relation | - |
-| `clientAssignments` | `MediaAssignment[]` | relation | - |
 
 ### MemberPreference
 
-`db/schema.prisma:479` - 9 fields, 2 relations. Constraints: `@@unique([workspaceId, memberId, key])`, `@@index([memberId])`, `@@map("member_preference")`.
+`db/schema.prisma:468` - 9 fields, 2 relations. Constraints: `@@unique([workspaceId, memberId, key])`, `@@index([memberId])`, `@@map("member_preference")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -1232,7 +1161,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### Message
 
-`db/schema.prisma:2848` - 16 fields, 5 relations. Constraints: `@@unique([conversationId, clientRequestId])`, `@@unique([id, workspaceId])`, `@@index([conversationId, sentAt, id])`, `@@map("message")`.
+`db/schema.prisma:2662` - 16 fields, 5 relations. Constraints: `@@unique([conversationId, clientRequestId])`, `@@unique([id, workspaceId])`, `@@index([conversationId, sentAt, id])`, `@@map("message")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -1255,7 +1184,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### MessageAttachment
 
-`db/schema.prisma:2874` - 7 fields, 3 relations. Constraints: `@@id([messageId, mediaObjectId])`, `@@map("message_attachment")`.
+`db/schema.prisma:2688` - 7 fields, 3 relations. Constraints: `@@id([messageId, mediaObjectId])`, `@@map("message_attachment")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -1269,7 +1198,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### MessageDraft
 
-`db/schema.prisma:2888` - 13 fields, 4 relations. Constraints: `@@unique([conversationId, authorUserId])`, `@@unique([id, workspaceId])`, `@@map("message_draft")`.
+`db/schema.prisma:2702` - 13 fields, 4 relations. Constraints: `@@unique([conversationId, authorUserId])`, `@@unique([id, workspaceId])`, `@@map("message_draft")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -1289,7 +1218,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### MessageDraftAttachment
 
-`db/schema.prisma:2910` - 7 fields, 3 relations. Constraints: `@@id([draftId, mediaObjectId])`, `@@map("message_draft_attachment")`.
+`db/schema.prisma:2724` - 7 fields, 3 relations. Constraints: `@@id([draftId, mediaObjectId])`, `@@map("message_draft_attachment")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -1303,7 +1232,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### MessageRead
 
-`db/schema.prisma:2924` - 5 fields, 2 relations. Constraints: `@@id([messageId, userId])`, `@@index([userId])`, `@@map("message_read")`.
+`db/schema.prisma:2738` - 5 fields, 2 relations. Constraints: `@@id([messageId, userId])`, `@@index([userId])`, `@@map("message_read")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -1315,7 +1244,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### NutritionCatalogItem
 
-`db/schema.prisma:727` - 14 fields, 0 relations. Constraints: `@@index([category])`, `@@map("nutrition_catalog_item")`.
+`db/schema.prisma:708` - 14 fields, 0 relations. Constraints: `@@index([category])`, `@@map("nutrition_catalog_item")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -1336,7 +1265,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### NutritionImportRowOutcome
 
-`db/schema.prisma:781` - 8 fields, 1 relations. Constraints: `@@unique([importRunId, sourceRow])`, `@@index([importRunId, outcome])`, `@@map("nutrition_import_row_outcome")`.
+`db/schema.prisma:762` - 8 fields, 1 relations. Constraints: `@@unique([importRunId, sourceRow])`, `@@index([importRunId, outcome])`, `@@map("nutrition_import_row_outcome")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -1351,7 +1280,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### NutritionImportRun
 
-`db/schema.prisma:755` - 16 fields, 1 relations. Constraints: `@@index([sourceFingerprint])`, `@@map("nutrition_import_run")`.
+`db/schema.prisma:736` - 16 fields, 1 relations. Constraints: `@@index([sourceFingerprint])`, `@@map("nutrition_import_run")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -1374,7 +1303,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### NutritionLog
 
-`db/schema.prisma:1376` - 20 fields, 5 relations. Constraints: `@@unique([dailyEntryId])`, `@@unique([workspaceId, clientProfileId, entryDate])`, `@@unique([id, workspaceId])`, `@@index([clientProfileId, entryDate])`, `@@map("nutrition_log")`.
+`db/schema.prisma:1351` - 17 fields, 5 relations. Constraints: `@@unique([dailyEntryId])`, `@@unique([workspaceId, clientProfileId, entryDate])`, `@@unique([id, workspaceId])`, `@@index([clientProfileId, entryDate])`, `@@map("nutrition_log")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -1386,9 +1315,6 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 | `protein` | `Decimal?` | scalar | `@db.Decimal(9, 3)` |
 | `carbohydrate` | `Decimal?` | scalar | `@db.Decimal(9, 3)` |
 | `fat` | `Decimal?` | scalar | `@db.Decimal(9, 3)` |
-| `calories` | `Decimal?` | scalar | `@db.Decimal(9, 3)` |
-| `dayType` | `String?` | scalar | `@map("day_type")` |
-| `planFollowed` | `Boolean?` | scalar | `@map("plan_followed")` |
 | `createdByMemberId` | `String` | scalar | `@map("created_by_member_id")` |
 | `updatedByMemberId` | `String` | scalar | `@map("updated_by_member_id")` |
 | `createdAt` | `DateTime` | scalar | `@default(now()) @map("created_at") @db.Timestamptz(6)` |
@@ -1401,7 +1327,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### OnboardingForm
 
-`db/schema.prisma:889` - 19 fields, 6 relations. Constraints: `@@unique([id, workspaceId])`, `@@index([workspaceId, status])`, `@@map("onboarding_form")`.
+`db/schema.prisma:870` - 19 fields, 6 relations. Constraints: `@@unique([id, workspaceId])`, `@@index([workspaceId, status])`, `@@map("onboarding_form")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -1427,7 +1353,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### OnboardingFormAssignment
 
-`db/schema.prisma:952` - 19 fields, 7 relations. Constraints: `@@unique([id, workspaceId, clientProfileId, formId, formVersionId])`, `@@index([workspaceId, id])`, `@@index([clientProfileId, status])`, `@@index([formId, status])`, `@@index([formVersionId])`, `@@map("onboarding_form_assignment")`.
+`db/schema.prisma:933` - 19 fields, 7 relations. Constraints: `@@unique([id, workspaceId, clientProfileId, formId, formVersionId])`, `@@index([workspaceId, id])`, `@@index([clientProfileId, status])`, `@@index([formId, status])`, `@@index([formVersionId])`, `@@map("onboarding_form_assignment")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -1453,7 +1379,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### OnboardingFormVersion
 
-`db/schema.prisma:917` - 11 fields, 4 relations. Constraints: `@@unique([formId, versionSeq])`, `@@unique([id, formId])`, `@@index([formId, publishOriginRevision])`, `@@map("onboarding_form_version")`.
+`db/schema.prisma:898` - 11 fields, 4 relations. Constraints: `@@unique([formId, versionSeq])`, `@@unique([id, formId])`, `@@index([formId, publishOriginRevision])`, `@@map("onboarding_form_version")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -1471,7 +1397,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### OnboardingSubmission
 
-`db/schema.prisma:1423` - 20 fields, 9 relations. Constraints: `@@unique([assignmentId])`, `@@unique([id, workspaceId])`, `@@unique([id, workspaceId, clientProfileId])`, `@@index([workspaceId, clientProfileId])`, `@@index([workspaceId, id])`, `@@map("onboarding_submission")`.
+`db/schema.prisma:1393` - 20 fields, 9 relations. Constraints: `@@unique([assignmentId])`, `@@unique([id, workspaceId])`, `@@unique([id, workspaceId, clientProfileId])`, `@@index([workspaceId, clientProfileId])`, `@@index([workspaceId, id])`, `@@map("onboarding_submission")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -1498,7 +1424,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### OnboardingSubmissionAnswer
 
-`db/schema.prisma:1463` - 11 fields, 2 relations. Constraints: `@@unique([submissionId, fieldId])`, `@@index([workspaceId])`, `@@map("onboarding_submission_answer")`.
+`db/schema.prisma:1433` - 11 fields, 2 relations. Constraints: `@@unique([submissionId, fieldId])`, `@@index([workspaceId])`, `@@map("onboarding_submission_answer")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -1516,7 +1442,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### OnboardingSubmissionReview
 
-`db/schema.prisma:1489` - 11 fields, 4 relations. Constraints: `@@unique([submissionId])`, `@@index([workspaceId, clientProfileId])`, `@@index([workspaceId, id])`, `@@map("onboarding_submission_review")`.
+`db/schema.prisma:1459` - 11 fields, 4 relations. Constraints: `@@unique([submissionId])`, `@@index([workspaceId, clientProfileId])`, `@@index([workspaceId, id])`, `@@map("onboarding_submission_review")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -1534,7 +1460,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### ParameterDefinition
 
-`db/schema.prisma:1031` - 31 fields, 8 relations. Constraints: `@@unique([workspaceId, key])`, `@@unique([id, workspaceId])`, `@@index([workspaceId, status])`, `@@map("parameter_definition")`.
+`db/schema.prisma:1012` - 29 fields, 8 relations. Constraints: `@@unique([workspaceId, key])`, `@@unique([id, workspaceId])`, `@@index([workspaceId, status])`, `@@map("parameter_definition")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -1545,8 +1471,6 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 | `label` | `String` | scalar | - |
 | `helpText` | `String?` | scalar | `@map("help_text")` |
 | `group` | `String?` | scalar | `@map("group_label")` |
-| `decimals` | `Int?` | scalar | - |
-| `summary` | `String?` | scalar | - |
 | `unit` | `String?` | scalar | - |
 | `ratingScheme` | `RatingScheme?` | enum | `@map("rating_scheme")` |
 | `options` | `Json?` | scalar | - |
@@ -1572,7 +1496,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### ProgressPhotoEntry
 
-`db/schema.prisma:2436` - 13 fields, 4 relations. Constraints: `@@unique([id, workspaceId])`, `@@unique([id, workspaceId, clientProfileId])`, `@@index([clientProfileId, takenOn])`, `@@index([workspaceId, clientProfileId])`, `@@map("progress_photo_entry")`.
+`db/schema.prisma:2333` - 13 fields, 4 relations. Constraints: `@@unique([id, workspaceId])`, `@@unique([id, workspaceId, clientProfileId])`, `@@index([clientProfileId, takenOn])`, `@@index([workspaceId, clientProfileId])`, `@@map("progress_photo_entry")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -1603,7 +1527,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### SavedMeal
 
-`db/schema.prisma:2671` - 21 fields, 6 relations. Constraints: `@@unique([id, workspaceId])`, `@@index([workspaceId, sortOrder])`, `@@index([workspaceId, clientProfileId])`, `@@map("saved_meal")`.
+`db/schema.prisma:2498` - 13 fields, 2 relations. Constraints: `@@unique([id, workspaceId])`, `@@index([workspaceId, sortOrder])`, `@@map("saved_meal")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -1613,10 +1537,6 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 | `meal` | `Json` | scalar | - |
 | `sortOrder` | `Int` | scalar | `@default(0) @map("sort_order")` |
 | `createdByMemberId` | `String` | scalar | `@map("created_by_member_id")` |
-| `clientProfileId` | `String?` | scalar | `@map("client_profile_id")` |
-| `sourceSavedMealId` | `String?` | scalar | `@map("source_saved_meal_id")` |
-| `assignedByMemberId` | `String?` | scalar | `@map("assigned_by_member_id")` |
-| `assignedAt` | `DateTime?` | scalar | `@map("assigned_at") @db.Timestamptz(6)` |
 | `revision` | `Int` | scalar | `@default(1)` |
 | `deletedAt` | `DateTime?` | scalar | `@map("deleted_at") @db.Timestamptz(6)` |
 | `restoreUntil` | `DateTime?` | scalar | `@map("restore_until") @db.Timestamptz(6)` |
@@ -1624,10 +1544,6 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 | `updatedAt` | `DateTime` | scalar | `@updatedAt @map("updated_at") @db.Timestamptz(6)` |
 | `workspace` | `Workspace` | relation | `@relation(fields: [workspaceId], references: [id], onDelete: Restrict)` |
 | `createdByMember` | `WorkspaceMember` | relation | `@relation("SavedMealCreator", fields: [createdByMemberId], references: [id], onDelete: Restrict)` |
-| `clientProfile` | `ClientProfile?` | relation | `@relation("SavedMealClient", fields: [clientProfileId], references: [id], onDelete: Restrict)` |
-| `sourceSavedMeal` | `SavedMeal?` | relation | `@relation("SavedMealProvenance", fields: [sourceSavedMealId], references: [id], onDelete: SetNull)` |
-| `assignedCopies` | `SavedMeal[]` | relation | `@relation("SavedMealProvenance")` |
-| `assignedBy` | `WorkspaceMember?` | relation | `@relation("SavedMealAssignedBy", fields: [assignedByMemberId], references: [id], onDelete: SetNull)` |
 
 ### Session
 
@@ -1660,7 +1576,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### SupplementPlan
 
-`db/schema.prisma:2957` - 15 fields, 5 relations. Constraints: `@@unique([id, workspaceId])`, `@@unique([id, workspaceId, clientProfileId])`, `@@index([workspaceId])`, `@@map("supplement_plan")`.
+`db/schema.prisma:2771` - 15 fields, 5 relations. Constraints: `@@unique([id, workspaceId])`, `@@unique([id, workspaceId, clientProfileId])`, `@@index([workspaceId])`, `@@map("supplement_plan")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -1682,7 +1598,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### SupplementPlanItem
 
-`db/schema.prisma:2988` - 23 fields, 3 relations. Constraints: `@@unique([planId, position])`, `@@unique([id, workspaceId])`, `@@index([planId])`, `@@index([workspaceId])`, `@@map("supplement_plan_item")`.
+`db/schema.prisma:2802` - 23 fields, 3 relations. Constraints: `@@unique([planId, position])`, `@@unique([id, workspaceId])`, `@@index([planId])`, `@@index([workspaceId])`, `@@map("supplement_plan_item")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -1710,31 +1626,9 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 | `workspace` | `Workspace` | relation | `@relation(fields: [workspaceId], references: [id], onDelete: Restrict)` |
 | `clientProfile` | `ClientProfile` | relation | `@relation("SupplementPlanItemClient", fields: [clientProfileId], references: [id], onDelete: Restrict)` |
 
-### TemporaryNutritionPlan
-
-`db/schema.prisma:2094` - 15 fields, 3 relations. Constraints: `@@unique([id, workspaceId, clientProfileId])`, `@@index([workspaceId, clientProfileId])`, `@@map("temporary_nutrition_plan")`.
-
-| Field | Type | Kind | Attributes |
-|---|---|---|---|
-| `id` | `String` | scalar | `@id @default(cuid())` |
-| `workspaceId` | `String` | scalar | `@map("workspace_id")` |
-| `clientProfileId` | `String` | scalar | `@map("client_profile_id")` |
-| `kind` | `TemporaryNutritionKind` | enum | - |
-| `label` | `String` | scalar | - |
-| `startDate` | `DateTime` | scalar | `@map("start_date") @db.Date` |
-| `endDate` | `DateTime` | scalar | `@map("end_date") @db.Date` |
-| `source` | `TemporaryNutritionSource` | enum | - |
-| `plan` | `Json` | scalar | - |
-| `createdByMemberId` | `String` | scalar | `@map("created_by_member_id")` |
-| `createdAt` | `DateTime` | scalar | `@default(now()) @map("created_at") @db.Timestamptz(6)` |
-| `updatedAt` | `DateTime` | scalar | `@updatedAt @map("updated_at") @db.Timestamptz(6)` |
-| `workspace` | `Workspace` | relation | `@relation(fields: [workspaceId], references: [id], onDelete: Restrict)` |
-| `clientProfile` | `ClientProfile` | relation | `@relation("TemporaryNutritionClient", fields: [clientProfileId], references: [id], onDelete: Restrict)` |
-| `createdByMember` | `WorkspaceMember` | relation | `@relation("TemporaryNutritionCreator", fields: [createdByMemberId], references: [id], onDelete: Restrict)` |
-
 ### TrackerComment
 
-`db/schema.prisma:2558` - 13 fields, 4 relations. Constraints: `@@unique([clientProfileId, entryDate, parameterId])`, `@@unique([id, workspaceId])`, `@@map("tracker_comment")`.
+`db/schema.prisma:2407` - 13 fields, 4 relations. Constraints: `@@unique([clientProfileId, entryDate, parameterId])`, `@@unique([id, workspaceId])`, `@@map("tracker_comment")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -1752,27 +1646,9 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 | `parameter` | `ParameterDefinition` | relation | `@relation("TrackerCommentParameter", fields: [parameterId], references: [id], onDelete: Restrict)` |
 | `authorMember` | `WorkspaceMember` | relation | `@relation("TrackerCommentAuthor", fields: [authorMemberId], references: [id], onDelete: Restrict)` |
 
-### TrackerDayNote
-
-`db/schema.prisma:2582` - 11 fields, 3 relations. Constraints: `@@unique([clientProfileId, entryDate])`, `@@unique([id, workspaceId])`, `@@map("tracker_day_note")`.
-
-| Field | Type | Kind | Attributes |
-|---|---|---|---|
-| `id` | `String` | scalar | `@id @default(cuid())` |
-| `workspaceId` | `String` | scalar | `@map("workspace_id")` |
-| `clientProfileId` | `String` | scalar | `@map("client_profile_id")` |
-| `entryDate` | `DateTime` | scalar | `@map("entry_date") @db.Date` |
-| `body` | `String` | scalar | - |
-| `authorMemberId` | `String` | scalar | `@map("author_member_id")` |
-| `createdAt` | `DateTime` | scalar | `@default(now()) @map("created_at") @db.Timestamptz(6)` |
-| `updatedAt` | `DateTime` | scalar | `@updatedAt @map("updated_at") @db.Timestamptz(6)` |
-| `workspace` | `Workspace` | relation | `@relation(fields: [workspaceId], references: [id], onDelete: Restrict)` |
-| `clientProfile` | `ClientProfile` | relation | `@relation("TrackerDayNoteClient", fields: [clientProfileId], references: [id], onDelete: Restrict)` |
-| `authorMember` | `WorkspaceMember` | relation | `@relation("TrackerDayNoteAuthor", fields: [authorMemberId], references: [id], onDelete: Restrict)` |
-
 ### TrainingProgram
 
-`db/schema.prisma:2130` - 32 fields, 9 relations. Constraints: `@@unique([id, workspaceId])`, `@@unique([id, workspaceId, clientProfileId])`, `@@index([workspaceId])`, `@@index([replacesProgramId])`, `@@map("training_program")`.
+`db/schema.prisma:2057` - 32 fields, 9 relations. Constraints: `@@unique([id, workspaceId])`, `@@unique([id, workspaceId, clientProfileId])`, `@@index([workspaceId])`, `@@index([replacesProgramId])`, `@@map("training_program")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -1811,7 +1687,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### TrainingProgramVersion
 
-`db/schema.prisma:2189` - 19 fields, 6 relations. Constraints: `@@unique([programId, versionSeq])`, `@@unique([programId, publishOriginRevision], map: "training_program_version_publish_origin_key")`, `@@unique([id, workspaceId, programId])`, `@@index([programId, activationInstant])`, `@@map("training_program_version")`.
+`db/schema.prisma:2116` - 19 fields, 6 relations. Constraints: `@@unique([programId, versionSeq])`, `@@unique([programId, publishOriginRevision], map: "training_program_version_publish_origin_key")`, `@@unique([id, workspaceId, programId])`, `@@index([programId, activationInstant])`, `@@map("training_program_version")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -1837,7 +1713,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### TrainingSessionBooking
 
-`db/schema.prisma:2225` - 19 fields, 6 relations. Constraints: `@@index([programId, scheduledDate])`, `@@index([workspaceId, clientProfileId, scheduledDate], map: "training_session_booking_client_scope_date_idx")`, `@@map("training_session_booking")`.
+`db/schema.prisma:2152` - 19 fields, 6 relations. Constraints: `@@index([programId, scheduledDate])`, `@@index([workspaceId, clientProfileId, scheduledDate], map: "training_session_booking_client_scope_date_idx")`, `@@map("training_session_booking")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -1863,7 +1739,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### TrainingSessionLog
 
-`db/schema.prisma:2265` - 18 fields, 5 relations. Constraints: `@@unique([workspaceId, clientProfileId, programId, sessionId, bookedWeek, performedDate], map: "training_session_log_natural_key")`, `@@unique([id, workspaceId, clientProfileId])`, `@@index([workspaceId, clientProfileId, performedDate], map: "training_session_log_client_date_idx")`, `@@map("training_session_log")`.
+`db/schema.prisma:2192` - 18 fields, 5 relations. Constraints: `@@unique([workspaceId, clientProfileId, programId, sessionId, bookedWeek, performedDate], map: "training_session_log_natural_key")`, `@@unique([id, workspaceId, clientProfileId])`, `@@index([workspaceId, clientProfileId, performedDate], map: "training_session_log_client_date_idx")`, `@@map("training_session_log")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -1888,7 +1764,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### TrainingSetLog
 
-`db/schema.prisma:2301` - 13 fields, 3 relations. Constraints: `@@unique([sessionLogId, exerciseId, setKey], map: "training_set_log_set_key")`, `@@index([workspaceId, clientProfileId], map: "training_set_log_client_idx")`, `@@map("training_set_log")`.
+`db/schema.prisma:2228` - 13 fields, 3 relations. Constraints: `@@unique([sessionLogId, exerciseId, setKey], map: "training_set_log_set_key")`, `@@index([workspaceId, clientProfileId], map: "training_set_log_client_idx")`, `@@map("training_set_log")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -1956,7 +1832,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### Workspace
 
-`db/schema.prisma:281` - 79 fields, 62 relations. Constraints: `@@map("workspace")`.
+`db/schema.prisma:281` - 74 fields, 57 relations. Constraints: `@@map("workspace")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -2008,7 +1884,6 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 | `habits` | `Habit[]` | relation | - |
 | `mealPlans` | `MealPlan[]` | relation | - |
 | `mealPlanVersions` | `MealPlanVersion[]` | relation | - |
-| `temporaryNutritionPlans` | `TemporaryNutritionPlan[]` | relation | - |
 | `trainingPrograms` | `TrainingProgram[]` | relation | - |
 | `trainingProgramVersions` | `TrainingProgramVersion[]` | relation | - |
 | `trainingSessionBookings` | `TrainingSessionBooking[]` | relation | - |
@@ -2017,13 +1892,9 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 | `supplementPlans` | `SupplementPlan[]` | relation | - |
 | `supplementPlanItems` | `SupplementPlanItem[]` | relation | - |
 | `mediaObjects` | `MediaObject[]` | relation | - |
-| `mediaAssignments` | `MediaAssignment[]` | relation | - |
 | `coachNotes` | `CoachNote[]` | relation | - |
 | `coachTasks` | `CoachTask[]` | relation | - |
-| `clientPhases` | `ClientPhase[]` | relation | - |
-| `clientWeekNotes` | `ClientWeekNote[]` | relation | - |
 | `trackerComments` | `TrackerComment[]` | relation | - |
-| `trackerDayNotes` | `TrackerDayNote[]` | relation | - |
 | `clientGoals` | `ClientGoal[]` | relation | - |
 | `savedMeals` | `SavedMeal[]` | relation | - |
 | `exerciseLibraryItems` | `ExerciseLibraryItem[]` | relation | - |
@@ -2042,7 +1913,7 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 
 ### WorkspaceMember
 
-`db/schema.prisma:370` - 78 fields, 69 relations. Constraints: `@@unique([workspaceId, userId])`, `@@unique([id, workspaceId])`, `@@index([workspaceId, status])`, `@@index([workspaceId, role])`, `@@index([userId])`, `@@map("workspace_member")`.
+`db/schema.prisma:365` - 73 fields, 64 relations. Constraints: `@@unique([workspaceId, userId])`, `@@unique([id, workspaceId])`, `@@index([workspaceId, status])`, `@@index([workspaceId, role])`, `@@index([userId])`, `@@map("workspace_member")`.
 
 | Field | Type | Kind | Attributes |
 |---|---|---|---|
@@ -2067,8 +1938,6 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 | `onboardingAssignmentsEnded` | `OnboardingFormAssignment[]` | relation | `@relation("OnboardingAssignmentEndedBy")` |
 | `clientSetupPinsAssigned` | `ClientSetupPin[]` | relation | `@relation("ClientSetupPinAssignedBy")` |
 | `clientSetupPinsEnded` | `ClientSetupPin[]` | relation | `@relation("ClientSetupPinEndedBy")` |
-| `mediaAssignmentsAssigned` | `MediaAssignment[]` | relation | `@relation("MediaAssignmentAssignedBy")` |
-| `savedMealsAssigned` | `SavedMeal[]` | relation | `@relation("SavedMealAssignedBy")` |
 | `dailyEntriesCreated` | `DailyEntry[]` | relation | `@relation("DailyEntryCreator")` |
 | `dailyEntryRevisionsCreated` | `DailyEntryRevision[]` | relation | `@relation("DailyEntryRevisionCreator")` |
 | `nutritionLogsCreated` | `NutritionLog[]` | relation | `@relation("NutritionLogCreator")` |
@@ -2101,7 +1970,6 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 | `mealPlanVersionsPublished` | `MealPlanVersion[]` | relation | `@relation("MealPlanVersionPublisher")` |
 | `supplementPlansCreated` | `SupplementPlan[]` | relation | `@relation("SupplementPlanCreator")` |
 | `supplementPlansSaved` | `SupplementPlan[]` | relation | `@relation("SupplementPlanSaver")` |
-| `temporaryNutritionPlansCreated` | `TemporaryNutritionPlan[]` | relation | `@relation("TemporaryNutritionCreator")` |
 | `trainingProgramsCreated` | `TrainingProgram[]` | relation | `@relation("TrainingProgramCreator")` |
 | `trainingProgramsDraftsSaved` | `TrainingProgram[]` | relation | `@relation("TrainingProgramDraftSaver")` |
 | `trainingProgramsTimezonesSet` | `TrainingProgram[]` | relation | `@relation("TrainingProgramTimezoneSetter")` |
@@ -2110,11 +1978,9 @@ without it is the back-relation). Migrations live in `db/migrations/`; never edi
 | `trainingBookingsScheduled` | `TrainingSessionBooking[]` | relation | `@relation("TrainingBookingScheduler")` |
 | `trainingBookingsCancelled` | `TrainingSessionBooking[]` | relation | `@relation("TrainingBookingCanceller")` |
 | `coachNotesAuthored` | `CoachNote[]` | relation | `@relation("CoachNoteAuthor")` |
-| `clientWeekNotesAuthored` | `ClientWeekNote[]` | relation | `@relation("ClientWeekNoteAuthor")` |
 | `coachTasksCreated` | `CoachTask[]` | relation | `@relation("CoachTaskCreator")` |
 | `coachTasksCompleted` | `CoachTask[]` | relation | `@relation("CoachTaskCompleter")` |
 | `trackerCommentsAuthored` | `TrackerComment[]` | relation | `@relation("TrackerCommentAuthor")` |
-| `trackerDayNotesAuthored` | `TrackerDayNote[]` | relation | `@relation("TrackerDayNoteAuthor")` |
 | `clientGoalsCreated` | `ClientGoal[]` | relation | `@relation("ClientGoalCreator")` |
 | `activityTargetsCreated` | `ActivityTarget[]` | relation | `@relation("ActivityTargetCreator")` |
 | `savedMealsCreated` | `SavedMeal[]` | relation | `@relation("SavedMealCreator")` |

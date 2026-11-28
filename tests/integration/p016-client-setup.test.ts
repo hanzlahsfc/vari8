@@ -21,6 +21,8 @@ import {
   listAssignFormChoices,
   listClientSetupsForWorkspace,
 } from "../../lib/coaching/client-setup-boundary";
+import { ClientSetupError } from "../../lib/coaching/client-setup-gate";
+import { normalizeSnapshot } from "../../lib/coaching/client-setup-snapshot";
 
 /**
  * P-016 C1 client setup / template assignments — real-PostgreSQL contract
@@ -1601,6 +1603,250 @@ describe.skipIf(!enabled)(
           });
           expect(await pinCount(ws.id)).toBe(0);
           expect(await auditCount()).toBe(auditsBefore);
+        } finally {
+          delete process.env.ENABLE_CLIENT_SETUP;
+        }
+      });
+    });
+
+    describe("W2-G12 pin snapshot", () => {
+      /** Frozen definition with two out-of-array-order sections, mixed item
+       * orders, and kinds covering the whole question-type map. */
+      const snapshotDefinition = {
+        title: "Intake T",
+        sections: [
+          {
+            sectionId: "sec_second",
+            label: "Second",
+            order: 1,
+            items: [
+              {
+                itemId: "itm_d",
+                parameterId: "param_multi",
+                parameterKey: "days",
+                required: false,
+                order: 0,
+              },
+            ],
+          },
+          {
+            sectionId: "sec_first",
+            label: "First",
+            order: 0,
+            items: [
+              {
+                itemId: "itm_b",
+                parameterId: "param_opt",
+                parameterKey: "phase",
+                required: true,
+                order: 1,
+              },
+              {
+                itemId: "itm_a",
+                parameterId: "param_meas",
+                parameterKey: "weight",
+                required: false,
+                order: 0,
+              },
+              {
+                itemId: "itm_c",
+                parameterId: "param_text",
+                parameterKey: "notes",
+                required: true,
+                order: 2,
+              },
+            ],
+          },
+        ],
+        parameters: {
+          param_meas: {
+            key: "weight",
+            kind: "MEASUREMENT",
+            label: "Bodyweight",
+            options: [],
+          },
+          param_opt: {
+            key: "phase",
+            kind: "OPTION",
+            label: "Phase",
+            options: [
+              { optionId: "o1", label: "Cut" },
+              { optionId: "o2", label: "Bulk" },
+            ],
+          },
+          param_text: {
+            key: "notes",
+            kind: "TEXT",
+            label: "Notes",
+            options: [],
+          },
+          param_multi: {
+            key: "days",
+            kind: "MULTI_CHOICE",
+            label: "Check-in days",
+            options: [
+              { optionId: "o1", label: "Mon" },
+              { optionId: "o2", label: "Fri" },
+            ],
+          },
+        },
+      };
+
+      it("assign writes the version-derived snapshot; the normaliser rejects unknown keys", async () => {
+        process.env.ENABLE_CLIENT_SETUP = "1";
+        try {
+          const { ws, m } = await staffFixture();
+          await eligibleClient(ws.id);
+          const t = await prisma.coachingTemplate.create({
+            data: {
+              workspaceId: ws.id,
+              name: `Template ${uid()}`,
+              description: "desc line",
+              status: "ACTIVE",
+              createdByMemberId: m.id,
+            },
+          });
+          const v = await prisma.coachingTemplateVersion.create({
+            data: {
+              workspaceId: ws.id,
+              templateId: t.id,
+              versionSeq: 1,
+              definition: snapshotDefinition,
+              publishOriginRevision: 1,
+              publishedByMemberId: m.id,
+            },
+          });
+          const choices = await listAssignFormChoices(
+            s(m.userId),
+            { workspaceId: ws.id },
+            { db: prisma },
+          );
+          expect(choices.ok).toBe(true);
+          if (!choices.ok) return;
+          const created = await assignTemplateFromAction(
+            s(m.userId),
+            {
+              workspaceId: ws.id,
+              clientIndex: 0,
+              templateIndex: 0,
+              listFingerprint: choices.value.listFingerprint,
+            },
+            { db: prisma },
+          );
+          expect(created.ok).toBe(true);
+          if (!created.ok) return;
+
+          const pin = await prisma.clientSetupPin.findUniqueOrThrow({
+            where: { id: created.value.assignmentId },
+          });
+          const snapshot = pin.snapshot as Record<string, unknown>;
+          expect(snapshot).not.toBeNull();
+          expect(Object.keys(snapshot).sort()).toEqual(
+            [
+              "defaultVariant",
+              "description",
+              "id",
+              "name",
+              "updated",
+              "variants",
+            ].sort(),
+          );
+          expect(snapshot.id).toBe(t.id);
+          expect(snapshot.name).toBe("Intake T");
+          expect(snapshot.description).toBe("desc line");
+          expect(snapshot.updated).toBe(
+            v.publishedAt.toISOString().slice(0, 10),
+          );
+          expect(snapshot.defaultVariant).toBe("default");
+
+          const variants = snapshot.variants as Record<string, unknown>[];
+          expect(variants).toHaveLength(1);
+          const variant = variants[0];
+          expect(Object.keys(variant).sort()).toEqual(
+            [
+              "cycleTrackingEnabled",
+              "fields",
+              "habits",
+              "id",
+              "name",
+              "nutrition",
+              "questions",
+              "roadmap",
+              "summaries",
+              "training",
+              "views",
+              "widgets",
+            ].sort(),
+          );
+          expect(variant.id).toBe("default");
+          expect(variant.name).toBe("Intake T");
+          expect(variant.nutrition).toBe("Meal plan");
+          expect(variant.cycleTrackingEnabled).toBe(false);
+          expect(variant.views).toEqual([
+            "Dashboard",
+            "Tracker",
+            "Timeline / Roadmap",
+            "Nutrition",
+            "Training Program",
+            "Check-In",
+          ]);
+          expect(variant.habits).toBe(true);
+          expect(variant.widgets).toEqual([]);
+          expect(variant.fields).toEqual([]);
+          expect(variant.roadmap).toEqual([]);
+          expect(variant.summaries).toEqual([]);
+          expect(variant.training).toEqual({
+            fields: [],
+            volume: false,
+            breakdown: "",
+            presentation: "Table",
+          });
+
+          // Ordered by section.order then item.order; kind map + options
+          // join rule applied per item.
+          expect(variant.questions).toEqual([
+            {
+              id: "itm_a",
+              label: "Bodyweight",
+              type: "Numeric",
+              required: false,
+              options: "",
+            },
+            {
+              id: "itm_b",
+              label: "Phase",
+              type: "Choice",
+              required: true,
+              options: "Cut, Bulk",
+            },
+            {
+              id: "itm_c",
+              label: "Notes",
+              type: "Long text",
+              required: true,
+              options: "",
+            },
+            {
+              id: "itm_d",
+              label: "Check-in days",
+              type: "Choice",
+              required: false,
+              options: "Mon, Fri",
+            },
+          ]);
+
+          // The seeded snapshot round-trips through the shared normaliser;
+          // the normalised output carries the same closed key sets.
+          const roundTripped = normalizeSnapshot(snapshot);
+          expect(Object.keys(roundTripped).sort()).toEqual(
+            Object.keys(snapshot).sort(),
+          );
+          expect(roundTripped.variants[0].questions).toEqual(variant.questions);
+
+          // Direct unit call: an unknown top-level key is rejected.
+          expect(() => normalizeSnapshot({ bogus: true })).toThrow(
+            ClientSetupError,
+          );
         } finally {
           delete process.env.ENABLE_CLIENT_SETUP;
         }

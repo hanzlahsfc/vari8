@@ -11,6 +11,8 @@ export const TEMPLATES_KEY = "coach-data-templates-v1";
 type TemplatesData = {
   templates: Template[];
   editorDrafts: Record<string, Template>;
+  clientSetupDrafts: Record<string, Template>;
+  library: CoachState["library"];
   assignments: Record<string, Assignment>;
 };
 
@@ -19,6 +21,8 @@ export const templatesSlice: CoachSlice = {
   extract: (state): TemplatesData => ({
     templates: state.templates,
     editorDrafts: state.editorDrafts,
+    clientSetupDrafts: state.clientSetupDrafts,
+    library: state.library,
     assignments: Object.fromEntries(
       state.clients.flatMap((client) =>
         client.assignment ? [[client.id, client.assignment]] : [],
@@ -31,6 +35,9 @@ export const templatesSlice: CoachSlice = {
     const data = slice as Partial<TemplatesData>;
     state.templates = data.templates as Template[];
     state.editorDrafts = data.editorDrafts as Record<string, Template>;
+    state.clientSetupDrafts =
+      (data.clientSetupDrafts as Record<string, Template>) ?? {};
+    state.library = data.library as CoachState["library"];
     if (data.assignments && typeof data.assignments === "object")
       for (const client of state.clients) {
         const assignment = data.assignments[client.id];

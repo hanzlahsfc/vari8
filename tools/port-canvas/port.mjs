@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// CANVAS-PORT: copy Lilly's frontend/src tree (FRONTEND 51fa6a2, base fe5780d)
+// CANVAS-PORT: copy Lilly's frontend/src tree (FRONTEND 03d53eb0, base 8e6503f6)
 // into the root canvas, rewriting import specifiers.
 // Rerunnable. `node tools/port-canvas/port.mjs --list` prints the plan only.
 import { execFileSync } from "node:child_process";
@@ -14,8 +14,8 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, sep } from "node:path";
 
-const SRC_REF = process.env.PORT_REF ?? "51fa6a2";
-const BASE_REF = process.env.PORT_BASE ?? "fe5780d";
+const SRC_REF = process.env.PORT_REF ?? "03d53eb0";
+const BASE_REF = process.env.PORT_BASE ?? "8e6503f6";
 const SRC_PREFIX = "frontend/src/";
 const ROOT = new URL("../../", import.meta.url).pathname;
 
@@ -121,6 +121,10 @@ const HAND_MERGE = new Set([
   "components/client-app/mobile/training.tsx",
   // Only the overlap notice (twin lines 359-360) is changed, with &quot; escapes and ASCII hyphens; the other two dashes (lines 3, 347) stay verbatim.
   "components/coach/plans/temporary-editor.tsx",
+  // w2-fe5 (PR 254): preview width rules become @container because the
+  // client-tracker previews sit inside container-type: inline-size wrappers;
+  // upstream keeps @media. Same conversion as the sibling view styles.
+  "components/coach/client-tracker-preview/trends-view.css",
 ]);
 
 // Out of scope: node:test suites and dev-only playground pages.

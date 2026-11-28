@@ -1,5 +1,4 @@
 .coach-root .mp-client-plan {
-  container-type: inline-size;
   --mp-client-ink: var(--mp-text, var(--text));
   --mp-client-muted: color-mix(in srgb, var(--mp-client-ink) 69%, transparent);
   --mp-client-rule: color-mix(
@@ -209,7 +208,7 @@
   padding: 20px 4px 8px;
 }
 
-@container (max-width: 700px) {
+@media (max-width: 700px) {
   .coach-root .mp-client-plan-heading {
     padding-inline: 2px;
   }

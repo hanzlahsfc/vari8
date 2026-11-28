@@ -2335,7 +2335,6 @@ export async function loadStaffTrackerColumns(
       "dailyTracking",
       "read",
     );
-
   const resolved = await resolveTrackerColumns(
     db,
     registry,

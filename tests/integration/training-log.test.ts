@@ -385,6 +385,107 @@ describe.skipIf(!enabled)("PR-M10 training session log (real PG)", () => {
     expect(resumed.sets[0].actuals).toMatchObject({ actualReps: 6 });
   });
 
+  it("rir on a set log round-trips through storage and both service reads", async () => {
+    const s = await setup();
+    const { programId } = await publishProgram(s);
+    const { sessionLogId } = await startTrainingSessionLog(
+      session(s.clientU.id),
+      {
+        workspaceId: s.w.id,
+        programId,
+        sessionId: "s1",
+        bookedWeek: 1,
+        performedDate: "2026-10-05",
+      },
+      deps(NOW),
+    );
+    // rir: 2 on a prescribed set, rir: null on the second - both accepted.
+    await saveTrainingSetLog(
+      session(s.clientU.id),
+      {
+        workspaceId: s.w.id,
+        sessionLogId,
+        exerciseId: "e1",
+        position: 0,
+        set: { setId: "set-1", actualReps: 8, rir: 2 },
+      },
+      deps(NOW),
+    );
+    await saveTrainingSetLog(
+      session(s.clientU.id),
+      {
+        workspaceId: s.w.id,
+        sessionLogId,
+        exerciseId: "e1",
+        position: 1,
+        set: { setId: "set-2", actualReps: 8, rir: null },
+      },
+      deps(NOW),
+    );
+    // The stored actuals Json carries the value (and the JSON null).
+    const stored = await prisma.trainingSetLog.findMany({
+      where: { sessionLogId },
+      orderBy: { position: "asc" },
+    });
+    expect(stored).toHaveLength(2);
+    expect((stored[0].actuals as { rir?: number | null }).rir).toBe(2);
+    const storedNull = stored[1].actuals as { rir?: number | null };
+    expect("rir" in storedNull).toBe(true);
+    expect(storedNull.rir).toBeNull();
+    // The client's own read path returns both.
+    const own = await readOwnSessionLog(
+      session(s.clientU.id),
+      { workspaceId: s.w.id, sessionLogId },
+      deps(NOW),
+    );
+    expect(own.sets[0].actuals.rir).toBe(2);
+    expect("rir" in own.sets[1].actuals).toBe(true);
+    expect(own.sets[1].actuals.rir).toBeNull();
+    // The staff read path returns it too.
+    const staff = await readStaffTrainingLogs(
+      session(s.coachU.id),
+      { workspaceId: s.w.id, clientProfileId: s.cp.id },
+      deps(NOW),
+    );
+    const entry = staff.logs.find((l) => l.sessionLogId === sessionLogId);
+    expect(entry).toBeDefined();
+    expect(entry!.sets.find((r) => r.position === 0)!.actuals.rir).toBe(2);
+    // The strict schema still rejects an unknown key.
+    await expect(
+      saveTrainingSetLog(
+        session(s.clientU.id),
+        {
+          workspaceId: s.w.id,
+          sessionLogId,
+          exerciseId: "e1",
+          position: 2,
+          set: { setId: "extra-1", actualReps: 8, rir: 2, bogus: 1 },
+        },
+        deps(NOW),
+      ),
+    ).rejects.toMatchObject({ code: "invalid_input" });
+    // Omitting rir keeps pre-change behaviour: accepted, no rir key stored.
+    await saveTrainingSetLog(
+      session(s.clientU.id),
+      {
+        workspaceId: s.w.id,
+        sessionLogId,
+        exerciseId: "e1",
+        position: 2,
+        set: { setId: "extra-1", actualReps: 9 },
+      },
+      deps(NOW),
+    );
+    const resumed = await readOwnSessionLog(
+      session(s.clientU.id),
+      { workspaceId: s.w.id, sessionLogId },
+      deps(NOW),
+    );
+    const omitted = resumed.sets.find((r) => r.position === 2)!.actuals;
+    expect(omitted).toMatchObject({ actualReps: 9 });
+    expect("rir" in omitted).toBe(false);
+  });
+
   it("a version published after logging leaves the pinned v1 prescription beside the actuals", async () => {
     const s = await setup();
     const { programId, versionId: v1 } = await publishProgram(s);

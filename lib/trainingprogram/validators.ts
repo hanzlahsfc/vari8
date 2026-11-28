@@ -80,6 +80,7 @@ export const setLogEntrySchema = z
     load: z.number().min(0).max(9999).optional(),
     loadUnit: z.string().max(8).optional(),
     rpe: z.number().min(0).max(10).optional(),
+    rir: z.number().min(0).max(10).nullable().optional(),
     note: z.string().max(TRAINING_LIMITS.noteMax).optional(),
     flags: z.array(z.string().max(32)).max(4).optional(),
   })

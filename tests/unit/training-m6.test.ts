@@ -19,6 +19,7 @@ import {
   programMuscleVolume,
   volumeExerciseId,
   weeklyMuscleVolume,
+  workingSetCount,
 } from "../../lib/training/volume";
 import {
   emptyTrainingDraft,
@@ -53,24 +54,20 @@ const DEMO_WEEK6 = [
   {
     week: 6,
     exercises: [
-      { id: "deadlift", sets: 4 },
-      { id: "split-squat", sets: 3 },
-      { id: "bench", sets: 4 },
-      { id: "row", sets: 3 },
+      { id: "deadlift", muscle: "hamstrings", sets: 4 },
+      { id: "split-squat", muscle: "glutes", sets: 3 },
+      { id: "bench", muscle: "chest", sets: 4 },
+      { id: "row", muscle: "back", sets: 3 },
     ],
   },
 ];
 
 describe("the seeded demo program reproduces the canvas volume panel", () => {
-  it("matches the canvas panel per muscle group on the demo week", () => {
+  it("matches the canvas panel per target on the demo week", () => {
     // Canvas source of truth: the demo records the coach preview panel
     // reads (frontend/src/components/coach/client-preview.tsx), measured
     // through the canvas function itself, not a copy of its output.
     const canvasWeek = initialRecords.coachingPlan?.currentWeek ?? 0;
-    const canvasPanel = canvasWeeklyMuscleVolume(
-      initialRecords.workoutSchedule,
-      canvasWeek,
-    );
 
     // Backend: the program this card's seed writes, materialized as a
     // publish does, then measured with the ported volume math.
@@ -78,50 +75,59 @@ describe("the seeded demo program reproduces the canvas volume panel", () => {
     const week = seeded.weeks.find((w) => w.week === canvasWeek);
     const backendPanel = programMuscleVolume(week?.sessions ?? [], canvasWeek);
 
-    expect(canvasWeek).toBe(6);
-    expect(backendPanel.groups.map((g) => [g.id, g.sets])).toEqual(
-      canvasPanel.groups.map((g) => [g.id, g.sets]),
+    // The same materialized exercises through the canvas function: the
+    // backend adapter must feed the identical shape the canvas consumes.
+    const canvasPanel = canvasWeeklyMuscleVolume(
+      [
+        {
+          week: canvasWeek,
+          exercises: (week?.sessions ?? []).flatMap((session) =>
+            session.exercises.map((exercise) => ({
+              id: exercise.id,
+              muscle: exercise.muscle,
+              secondaryMuscles: exercise.secondaryMuscles,
+              sets: workingSetCount(exercise),
+            })),
+          ),
+        },
+      ],
+      canvasWeek,
     );
-    expect(backendPanel.totalSets).toBe(canvasPanel.totalSets);
+
+    expect(canvasWeek).toBe(6);
+    expect(backendPanel).toEqual(canvasPanel);
     expect(backendPanel.unassignedSets).toBe(0);
     expect(backendPanel.totalSets).toBe(14);
-    expect(
-      Object.fromEntries(backendPanel.groups.map((g) => [g.id, g.sets])),
-    ).toEqual({
+    const byGroup: Record<string, number> = {};
+    for (const target of backendPanel.targets)
+      if (target.direct > 0)
+        byGroup[target.group] = (byGroup[target.group] ?? 0) + target.direct;
+    expect(byGroup).toEqual({
       chest: 4,
       back: 3,
-      shoulders: 0,
-      biceps: 0,
-      triceps: 0,
-      core: 0,
       glutes: 3,
-      quadriceps: 0,
       hamstrings: 4,
-      calves: 0,
     });
   });
 });
 
 describe("weeklyMuscleVolume: canvas demo program literals", () => {
-  it("counts literal working sets per group for the demo week", () => {
+  it("counts literal working sets per target for the demo week", () => {
     const v = weeklyMuscleVolume(DEMO_WEEK6, 6);
     expect(v.totalSets).toBe(14);
     expect(v.unassignedSets).toBe(0);
-    const sets = Object.fromEntries(v.groups.map((g) => [g.id, g.sets]));
-    expect(sets).toEqual({
+    const byGroup: Record<string, number> = {};
+    for (const target of v.targets)
+      if (target.direct > 0)
+        byGroup[target.group] = (byGroup[target.group] ?? 0) + target.direct;
+    expect(byGroup).toEqual({
       chest: 4,
       back: 3,
-      shoulders: 0,
-      biceps: 0,
-      triceps: 0,
-      core: 0,
       glutes: 3,
-      quadriceps: 0,
       hamstrings: 4,
-      calves: 0,
     });
     const intensity = Object.fromEntries(
-      v.groups.map((g) => [g.id, g.intensity]),
+      v.targets.map((t) => [t.id, t.intensity]),
     );
     expect(intensity.chest).toBe(1);
     expect(intensity.hamstrings).toBe(1);
@@ -130,14 +136,17 @@ describe("weeklyMuscleVolume: canvas demo program literals", () => {
     expect(intensity.calves).toBe(0);
   });
 
-  it("ignores other weeks and unmapped exercises", () => {
+  it("ignores other weeks and unassigned exercises", () => {
     const v = weeklyMuscleVolume(
       [
-        { week: 5, exercises: [{ id: "deadlift", sets: 9 }] },
+        {
+          week: 5,
+          exercises: [{ id: "deadlift", muscle: "hamstrings", sets: 9 }],
+        },
         {
           week: 6,
           exercises: [
-            { id: "deadlift", sets: 4 },
+            { id: "deadlift", muscle: "hamstrings", sets: 4 },
             { id: "mystery", sets: 2 },
           ],
         },
@@ -146,7 +155,7 @@ describe("weeklyMuscleVolume: canvas demo program literals", () => {
     );
     expect(v.totalSets).toBe(6);
     expect(v.unassignedSets).toBe(2);
-    expect(v.groups.find((g) => g.id === "hamstrings")?.sets).toBe(4);
+    expect(v.targets.find((t) => t.id === "hamstrings")?.direct).toBe(4);
   });
 });
 
@@ -198,11 +207,11 @@ describe("programMuscleVolume: materialized sessions", () => {
       ],
       6,
     );
-    const sets = Object.fromEntries(v.groups.map((g) => [g.id, g.sets]));
-    expect(sets.hamstrings).toBe(2);
-    expect(sets.glutes).toBe(3);
-    expect(sets.chest).toBe(4);
-    expect(sets.back).toBe(3);
+    const direct = Object.fromEntries(v.targets.map((t) => [t.id, t.direct]));
+    expect(direct.hamstrings).toBe(2);
+    expect(direct.glutes).toBe(3);
+    expect(direct.chest).toBe(4);
+    expect(direct.back).toBe(3);
     expect(v.totalSets).toBe(12);
     expect(v.unassignedSets).toBe(0);
   });

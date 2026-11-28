@@ -1231,6 +1231,13 @@ model ClientSetupPin {
   supersedesPinId    String?              @unique @map("supersedes_pin_id")
   transitionKind     PinTransitionKind?   @map("transition_kind")
   transitionSummary  Json?                @map("transition_summary")
+  // W2-G12: whole-template clone the client app calls
+  // `assignment.snapshot` - seeded on assign, re-seeded on supersede from
+  // the new pin's own pinned version, never mutated afterwards. Nullable:
+  // rows from paths that skip seeding (seeders, tests, pre-backfill state)
+  // read as NULL and services tolerate it. Shape is normalized through
+  // lib/coaching/client-setup-snapshot.ts; per-variant cards project it.
+  snapshot           Json?
   createdAt          DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt          DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
 

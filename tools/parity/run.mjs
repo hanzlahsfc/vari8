@@ -342,6 +342,7 @@ try {
       cookies,
       checkUrl,
       ignoreHTTPSErrors: Boolean(proxy),
+      demoQuery: ROOT_APP,
     });
     const expected =
       JSON.parse(await readFile(INDEX_PATH, "utf8")).shots.length * 2;
@@ -366,6 +367,7 @@ try {
       cookies,
       checkUrl,
       ignoreHTTPSErrors: Boolean(proxy),
+      demoQuery: ROOT_APP,
     });
     if (m.failures.length) {
       console.log(
