@@ -1,3 +1,44 @@
+## 2026-11-28: w2-fe5 record repair round 4 (second-family verdict)
+
+Second-family independent verifier returned REPAIR with 9 record
+findings on `113595ba`; the port itself verified sound (frontend/
+byte-identical to `03d53eb0`, 41-row parity table matching the raw
+report). All fixes are documentation and comment edits; no product
+code, routes, components, migrations or test logic touched.
+
+- F1: 21 authored em-dashes rewritten to plain punctuation
+  (docs/STATUS.md 15, tools/parity/browser-pass.mjs 5,
+  tools/parity/capture.mjs 1). Gate re-measured over
+  `git diff 501e1134..HEAD --unified=0` added lines minus lines
+  byte-identical to `03d53eb0`: 0 U+2013/U+2014 (was 21).
+- F2/F3: stale first-run figures marked superseded by the 41-problem
+  re-run (GATES.md per-shot note; classification compare line and
+  verdict now read 41).
+- F4: s07-training-editor@390 width direction corrected to
+  135 to 343 px in both parity-verify files.
+- F5: s11-client-preview@390 relabeled RESIDUAL (two elements moved
+  1 px with +2.5 px width, zero text change; font-metric class).
+  Tally now 25 REMOTE / 12 LOCAL / 2 RULED+LOCAL / 2 RESIDUAL = 41.
+- F6: s09-tracker-today@390 claim downgraded to an inferred
+  remote-data gap (24 elements uniformly +2 px inside the dialog,
+  zero text change); class stays REMOTE.
+- F7: s12-activity-targets detail corrected: the changed text is the
+  storage clause ("local demo world" to "client's workspace"), not
+  the date string.
+- F8: GATES.md gained "not run" rows for frontend `check`,
+  `agent-context:test`, `preview:test` and root
+  `check:nutrition-sources`.
+- F9: lane DB teardown confirmed: `psql -h 127.0.0.1 -p 5432 -d
+  postgres -tAc "SELECT count(*) FROM pg_database WHERE datname LIKE
+  'app_fp_w2fe5%'"` returned 0; `app_fp_w2fe5` and
+  `app_fp_w2fe5_int` both dropped. GATES.md item closed.
+
+Commit `f97162cd` carries the repo-side repairs (docs/STATUS.md,
+tools/parity/browser-pass.mjs, tools/parity/capture.mjs); this entry
+commits next. Evidence files fixed in place under
+`Vari8-evidence/w2-fe5/` (GATES.md, parity-verify-per-shot.md,
+parity-verify-classification.md).
+
 ## 2026-11-28: w2-fe5 real-browser pass + independent review
 
 Real-browser pass (`tools/parity/browser-pass.mjs`, prod build + TLS +
