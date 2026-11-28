@@ -89,6 +89,7 @@ export type SessionSetRowWire = {
     load?: number;
     loadUnit?: string;
     rpe?: number;
+    rir?: number | null;
     note?: string;
     flags?: string[];
   };
@@ -191,6 +192,7 @@ export function saveSetLog(
       load?: number;
       loadUnit?: string;
       rpe?: number;
+      rir?: number | null;
       note?: string;
       flags?: string[];
     };
@@ -277,7 +279,7 @@ export function staffLogToSessionLog(
         weight: row.actuals.load ?? null,
         reps: row.actuals.actualReps ?? null,
         rpe: row.actuals.rpe ?? null,
-        rir: null,
+        rir: row.actuals.rir ?? null,
         note: row.actuals.note ?? "",
         flagged: (row.actuals.flags ?? []).length > 0,
       })),
