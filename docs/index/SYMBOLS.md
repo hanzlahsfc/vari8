@@ -598,7 +598,7 @@ Imported type names are shown without their `import("...")` prefix.
 - `export type SnapshotVariant = { id: string; name: string; nutrition: "Meal plan" | "IIFYM"; cycleTrackingEnabled?: boolean; trackerHighlights?: string[]; views: string[]; habits: boolean; widgets: ...`
 - `export function buildPinSnapshot(input: { templateId: string; definition: unknown; publishedAt: Date; templateDescription: string; }): ClientSetupSnapshot`
 - `export function normalizeSnapshot(raw: unknown): ClientSetupSnapshot`
-- `export async function seedPinSnapshot(tx: Prisma.TransactionClient, templateVersionId: string): Promise<Prisma.InputJsonValue>`
+- `export async function seedPinSnapshot(tx: Prisma.TransactionClient, workspaceId: string, templateVersionId: string): Promise<Prisma.InputJsonValue>`
 
 ## `lib/coaching/client-setup-transition-boundary.ts`
 
