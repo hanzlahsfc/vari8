@@ -26,7 +26,7 @@ const FREEZE_CSS = `
 input,textarea,[contenteditable]{caret-color:transparent!important}
 nextjs-portal,[data-nextjs-toast],[data-next-badge-root],#__next-build-watcher{display:none!important}`;
 
-const initScript = (seed) => `(() => {
+export const initScript = (seed) => `(() => {
   let s = 0x2545f491;
   const rnd = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -100,7 +100,7 @@ const COACH_QUERY_KEYS = [
   "editor",
 ];
 // PR254 renamed or moved a control on these steps; the recipe label stays as written in index.json.
-const STEP_ALIASES = {
+export const STEP_ALIASES = {
   "s06-mealplan-editor": { "Edit plan": "Set up plan" },
   "s07-exercise-library": { "Manage library": "Manage" },
 };
