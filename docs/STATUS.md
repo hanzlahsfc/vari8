@@ -16,12 +16,17 @@ set must be exported for prod-boot passes.
 Independent review (hermes, claude-haiku-5-5) on `cf65517a`: REPAIR with
 5 findings, all repaired in this lane — (1) the child-lane log file was
 described as empty but is a 3446-byte handoff: moved to the evidence dir
-and the record corrected; (2) the child's "concurrent writer" flag
-resolves as already covered — the merged `capture.mjs` was verified
-end-to-end by this lane's authoritative gate run after its exit, no live
-writer remains; (3) `npx tsc --noEmit` re-run at `cf65517a`, exit 0;
-(4) per-shot table for the 42 parity diffs built
-(`parity-verify-per-shot.md`, 26 remote / 14 local / 2 ruled+local);
+and the record corrected; (2) the child's "concurrent writer" flag split in two:
+the technical half is closed — the child exited, no writer remains, and
+the gate compare was re-executed on the final `capture.mjs` (41 diffs,
+per-shot table); the ownership half — who owns `?demo` capture work
+across lanes — is an owner call and is parked for Marcel, not ruled by
+this lane; (3) `npx tsc --noEmit` re-run at `cf65517a`, exit 0;
+(4) per-shot table for the parity diffs built
+(`parity-verify-per-shot.md`, corrected tally after a review re-run:
+26 remote / 12 local / 2 ruled+local / 1 residual = 41 — the
+s13-supplements 403 banner was state-dependent and now passes,
+s07-training-editor@390 is a width-only moved element);
 (5) `trends-view.css` `@container` confirmed correct — it queries
 `.ct-tracking { container-type: inline-size }`, same conversion sibling
 files took in `43b765d4`. No product-code changes were needed.
