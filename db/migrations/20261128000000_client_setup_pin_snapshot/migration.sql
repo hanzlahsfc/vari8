@@ -39,6 +39,35 @@ BEGIN
         SELECT 1 FROM jsonb_object_keys(v."definition") k
         WHERE k NOT IN ('title', 'sections', 'parameters')
       )
+      -- Every parameters entry, referenced or not, must carry a mappable
+      -- kind, a string label and, when present, options as an array of
+      -- {label: string} - the service validates the whole table.
+      OR EXISTS (
+        SELECT 1
+        FROM jsonb_each(v."definition" -> 'parameters') pm
+        WHERE jsonb_typeof(pm."value") IS DISTINCT FROM 'object'
+          OR jsonb_typeof(pm."value" -> 'kind')
+            IS DISTINCT FROM 'string'
+          OR (pm."value" ->> 'kind') NOT IN (
+            'MEASUREMENT', 'TIME', 'DURATION', 'RATING',
+            'LOCATION_RATING', 'OPTION', 'MULTI_CHOICE', 'TEXT',
+            'BLOOD_PRESSURE', 'CONTEXT'
+          )
+          OR jsonb_typeof(pm."value" -> 'label')
+            IS DISTINCT FROM 'string'
+          OR (
+            pm."value" ? 'options'
+            AND jsonb_typeof(pm."value" -> 'options')
+              IS DISTINCT FROM 'array'
+          )
+          OR EXISTS (
+            SELECT 1
+            FROM jsonb_array_elements(pm."value" -> 'options') o
+            WHERE jsonb_typeof(o."value") IS DISTINCT FROM 'object'
+              OR jsonb_typeof(o."value" -> 'label')
+                IS DISTINCT FROM 'string'
+          )
+      )
       OR EXISTS (
         SELECT 1
         FROM jsonb_array_elements(v."definition" -> 'sections') s
