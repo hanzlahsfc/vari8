@@ -70,6 +70,7 @@ const m = await captureAll({
   cookies,
   checkUrl: async (url) => (await httpsRequest(url, { ca })).status < 500,
   ignoreHTTPSErrors: true,
+  demoQuery: true,
 });
 console.log(`screens=${m.screens.length} failures=${m.failures.length} retried=${m.retried}`);
 for (const f of m.failures) console.log(`FAIL ${f.id}: ${f.error}`);

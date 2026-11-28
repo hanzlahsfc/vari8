@@ -258,17 +258,13 @@ export const CAPTURE_EXPECTATIONS = {
     marker: "Nutrition",
     state: "Nutrition",
   },
-  // PR254: the profile's chat button no longer leads to the training program; the plan editor is
-  // reached through Edit plans → Training, the same path the exercise library step uses.
+  // PR254: the profile's chat button no longer leads to the training program. plan=training deep-links
+  // the editor directly; the UI path differs per app state (module=training landing vs editor), so the
+  // shot loads the route and skips clicks, like s03-checkins-board.
   "s07-training-editor": {
+    route: "/coach?section=clients&client=client-001&plan=training",
+    clicks: [],
     query: { section: "clients", client: "client-001", plan: "training" },
-    clicks: [
-      "Clients",
-      "EA Emma Anders Lifestyle",
-      "Edit plans",
-      "Training",
-      "Edit plan",
-    ],
     marker: "Training program",
   },
   "s07-exercise-library": {
@@ -417,7 +413,9 @@ export function captureProblem(
   const contract = CAPTURE_EXPECTATIONS[stem] ?? {};
   // A contract route replaces the recipe route: PR254 moved some screens (the client app left /coach)
   // and the capture loads and asserts the URL the screen answers on now.
-  const expected = new URL(`https://capture.invalid${contract.route ?? shot.route}`);
+  const expected = new URL(
+    `https://capture.invalid${contract.route ?? shot.route}`,
+  );
   const actual = new URL(url);
   if (expectedScreen) {
     const expectedHash = contract.hash ?? expected.hash;
@@ -759,10 +757,18 @@ export async function captureAll({
   checkUrl = async (url) =>
     (await fetch(url, { signal: AbortSignal.timeout(5000) })).ok,
   ignoreHTTPSErrors = false,
+  // Root-app runs carry ?demo on every shot: the baseline is canvas demo state, so the backend capture
+  // must mount the same fixture chain. Without it the demo-gated slices (schedules, submissions,
+  // messages, client tasks) are empty and every data surface diffs by design.
+  demoQuery = false,
 }) {
   const index = JSON.parse(await readFile(INDEX_PATH, "utf8"));
   const SHOT_FILTER = process.env.PARITY_SHOTS
-    ? new Set(process.env.PARITY_SHOTS.split(",").map((s) => s.trim()).filter(Boolean))
+    ? new Set(
+        process.env.PARITY_SHOTS.split(",")
+          .map((s) => s.trim())
+          .filter(Boolean),
+      )
     : null;
   // --disable-partial-raster: partial raster re-rasters only the invalidated part of a tile, so the anti-aliased
   // border of a sub-pixel-positioned swatch rasterizes differently under CPU load (verify-2 section 5). Full raster
@@ -836,7 +842,13 @@ export async function captureAll({
           try {
             await page.clock.setFixedTime(new Date(FIXED_NOW));
             const contract = CAPTURE_EXPECTATIONS[stem] ?? {};
-            await page.goto(baseUrl + (contract.route ?? shot.route), {
+            const route = contract.route ?? shot.route;
+            const demoRoute = demoQuery
+              ? route.replace(/(#.*)?$/, (hash) =>
+                  `${route.includes("?") ? "&" : "?"}demo${hash}`,
+                )
+              : route;
+            await page.goto(baseUrl + demoRoute, {
               waitUntil: "domcontentloaded",
               timeout: 120000,
             });
