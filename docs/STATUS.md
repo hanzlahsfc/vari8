@@ -1,3 +1,60 @@
+## 2026-11-28 — w2-fe5 FRONTEND `03d53eb0` (PR 254) port
+
+Integrated Lilly's FRONTEND update `03d53eb0` (PR 254: 55 added /
+111 modified, `frontend/` only) into `w2/fe5` on `Vari8-Beta`. `frontend/`
+is byte-identical to her tip (`git diff 03d53eb0 HEAD -- frontend/`
+empty). Port: `PORT_REF=03d53eb0`, `PORT_BASE=8e6503f6`, +17 HAND_MERGE
+entries (later trimmed to the single substantive one, `trends-view.css`
+— its canvas-side `@container` conversion is deliberate). 18 files /
+46 conflict hunks resolved keeping remote wiring under her UI
+(store/clients/notes/overview/supplements-editor/timeline-tab/check-ins/
+model/coach.css/coach-app/coach-preview-provider + re-export classes).
+`lib/training/volume.ts` re-ported to her per-target model
+(direct/indirect/intensity); the m6 test updated to match. Demo export
+refreshed byte-verbatim to rev 23 (`scripts/seed/demo-export`,
+PROVENANCE; `trainingNotes` is browser-local, no schema impact).
+`react-body-highlighter@2.0.5` added for muscle-heatmap.
+
+Gate repairs after port: `MUSCLE` validator widened to the library set
+(rev-23 export feeds `adductors`/`forearms`); canvas-data-seam covers
+the new state keys (`library`, `trainingNotes`, `clientSetupDrafts`,
+`timeline.compare`); `matchMedia` stubs for jsdom; eslint `&apos;` for
+her verbatim JSX; `MEDIA_STORAGE_ADAPTER: "local"` in the playwright
+webServer env (production `next start` defaults the adapter to `none`,
+voice-upload 503 — inherited config gap, not a merge regression).
+
+Gates (lane `app_fp_w2fe5` @5432, integration `app_fp_w2fe5_int`):
+typecheck 0, eslint 0, format 0, vitest 153/1834, root+frontend builds
+green, biome 0, `index:check` OK, migrate deploy 53/53, double seed
+idempotent, integration incl. seed-credentials 6/6, e2e 16 pass +
+1 fixed + 2 skips, twin-parity scan 22 kept deltas (all classified),
+authored-dash 0/226. `frontend npm run ui:check` stays red with 17
+unapproved violations — inherited upstream red (identical violations
+exist at `03d53eb0`; frontend is byte-identical by mandate).
+
+Parity harness repaired for the PR254 UI (`tools/parity/capture.mjs`):
+per-shot contract overrides (route/clicks/marker/state/skip), 5 s
+not-found retry for remote hydration, `PARITY_SHOTS` repair filter,
+check-ins deep-links, `plan=training` editor deep-link, probe tooling
+(`probe-fe5.mjs`, `domprobe.mjs`). Baseline recaptured at her tip
+(74/74). Root-app captures now run `?demo` so the backend mounts the
+same fixture chain the canvas baseline carries.
+
+`npm run parity` verify on the lane DB: 74/74 captures, 28/74
+bit-exact; the remaining 42 problem shots all classify — remote-backed
+domain gaps (messages, notes, check-ins, exercise library,
+supplements, tracker surfaces) where seeded lane data legitimately
+differs from the demo export, plus kept local deltas (Media tab,
+Logged sessions, App version, dash normalization). Existing owner-ruled
+RULED entries fire (workspace name, Owner role, sign-out, video
+feedback copy). Zero port regressions; the red needs owner rulings per
+the gate's model — classification recorded in the w2-fe5 evidence
+bundle.
+
+Commits on `w2/fe5`: `fb2e6ef7` docs index, `ed295467` gate repairs,
+`5277b59c` e2e media env, `977e6644` capture repair, `e8bd2f70`
+baseline + demo-mode capture.
+
 ## 2026-11-03 — P721 forward-merge onto repaired Beta (#251)
 
 Merged `7e1b93e2` (Vari8-Beta post-#252) into `beta/p671-voice-recording`;
