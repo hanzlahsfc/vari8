@@ -7,7 +7,7 @@ Source: TypeScript compiler API over `frontend/src/**`. A component is an export
 function, or a const whose initializer is a function, whose body contains JSX.
 `Imported by` lists the canvas route entries that reach the component through imports;
 a layout's imports count for every route beneath it.
-Counts: 186 components in 103 files.
+Counts: 202 components in 115 files.
 
 Rows are grouped by canvas surface: the coach workspace at `/coach`, the ethereal
 canvas at `/ethereal` and `/`. A screen element shared by both surfaces is listed in
@@ -47,13 +47,18 @@ its surface section and open the file in the second column. Canvas screens: see
 | `ClientPlanPreview` | `frontend/src/components/coach/client-plan-preview.tsx` | /coach |
 | `ClientPlansSummary` | `frontend/src/components/coach/plans/setup-ui.tsx` | /coach |
 | `ClientPreview` | `frontend/src/components/coach/client-preview.tsx` | /coach |
+| `ClientProfileSurface` | `frontend/src/components/coach/clients.tsx` | /coach |
+| `ClientSetupPage` | `frontend/src/components/coach/client-setup-page.tsx` | /coach |
 | `ClientsWorkspace` | `frontend/src/components/coach/clients.tsx` | /coach |
 | `CoachApp` | `frontend/src/components/coach/coach-app.tsx` | /coach |
 | `CoachDashboardEditor` | `frontend/src/components/coach/builder/coach-dashboard.tsx` | /client, /coach |
 | `CoachDashboardPreview` | `frontend/src/components/coach/builder/coach-dashboard.tsx` | /client, /coach |
 | `CoachPlanDatePicker` | `frontend/src/components/coach/plans/nutrition/editor.tsx` | /coach |
+| `CoachPreviewProvider` | `frontend/src/components/coach/coach-preview-provider.tsx` | /coach |
 | `CoachProvider` | `frontend/src/components/coach/store.tsx` | /client, /coach |
 | `CoachingWidgetContent` | `frontend/src/components/coach/builder/coaching-content.tsx` | /client, /coach |
+| `Collapsible` | `frontend/src/components/coach/athlete/collapsible.tsx` | /client, /coach |
+| `CustomParameterDialog` | `frontend/src/components/coach/custom-parameter-dialog.tsx` | /coach |
 | `DashboardBuilder` | `frontend/src/components/coach/builder/dashboard-builder.tsx` | /client, /coach |
 | `DashboardTab` | `frontend/src/components/client-app/views.tsx` | /coach |
 | `DateField` | `frontend/src/components/coach/ui.tsx` | /client, /coach |
@@ -70,7 +75,7 @@ its surface section and open the file in the second column. Canvas screens: see
 | `ExerciseLibraryDialog` | `frontend/src/components/coach/plans/training/library-dialog.tsx` | /coach |
 | `ExtraDateDialog` | `frontend/src/components/coach/clients.tsx` | /coach |
 | `FormGrid` | `frontend/src/components/vari8/layouts.tsx` | /, /client, /coach, /ethereal |
-| `FormPreview` | `frontend/src/components/coach/templates.tsx` | /coach |
+| `FormPreview` | `frontend/src/components/coach/setup-editor.tsx` | /coach |
 | `HabitsTab` | `frontend/src/components/coach/habits-tab.tsx` | /coach |
 | `IconButton` | `frontend/src/components/coach/ui.tsx` | /client, /coach |
 | `IconButton` | `frontend/src/components/vari8/components.tsx` | /, /client, /coach, /ethereal |
@@ -100,14 +105,16 @@ its surface section and open the file in the second column. Canvas screens: see
 | `NutritionWidgetContent` | `frontend/src/components/coach/builder/nutrition-content.tsx` | /client, /coach |
 | `OlderPlanScreen` | `frontend/src/components/client-app/mobile/meal-plan.tsx` | /client, /coach |
 | `OlderPlansScreen` | `frontend/src/components/client-app/mobile/meal-plan.tsx` | /client, /coach |
+| `OrderButtons` | `frontend/src/components/coach/group-layout-editor.tsx` | /coach |
 | `OtherTargetDialog` | `frontend/src/components/coach/plans/plan-cards-support.tsx` | /client, /coach |
 | `PageHeader` | `frontend/src/components/vari8/layouts.tsx` | /, /client, /coach, /ethereal |
 | `PageTitle` | `frontend/src/components/coach/ui.tsx` | /client, /coach |
 | `ParameterValue` | `frontend/src/components/coach/ui.tsx` | /client, /coach |
-| `PreviewDialog` | `frontend/src/components/coach/templates.tsx` | /coach |
 | `ProductPageLink` | `frontend/src/components/coach/supplements/product-page-link.tsx` | /coach |
 | `ProgressWidgetContent` | `frontend/src/components/coach/builder/progress-content.tsx` | /client, /coach |
+| `QuestionnaireEditor` | `frontend/src/components/coach/questionnaire-editor.tsx` | /coach |
 | `RoadmapTab` | `frontend/src/components/client-app/views.tsx` | /coach |
+| `SaveAsTemplateDialog` | `frontend/src/components/coach/library-ui.tsx` | /coach |
 | `SearchBox` | `frontend/src/components/coach/ui.tsx` | /client, /coach |
 | `SearchableSelect` | `frontend/src/components/vari8/inputs.tsx` | /, /client, /coach, /ethereal |
 | `Section` | `frontend/src/components/vari8/layouts.tsx` | /, /client, /coach, /ethereal |
@@ -115,9 +122,12 @@ its surface section and open the file in the second column. Canvas screens: see
 | `Select` | `frontend/src/components/coach/ui.tsx` | /client, /coach |
 | `Select` | `frontend/src/components/vari8/components.tsx` | /, /client, /coach, /ethereal |
 | `SessionLogger` | `frontend/src/components/client-app/training-log/session-logger.tsx` | /coach |
+| `SetupEditor` | `frontend/src/components/coach/setup-editor.tsx` | /coach |
+| `SetupPreviewDialog` | `frontend/src/components/coach/setup-preview.tsx` | /coach |
 | `SmoothTrend` | `frontend/src/components/coach/builder/smooth-trend.tsx` | /client, /coach |
 | `Status` | `frontend/src/components/coach/ui.tsx` | /client, /coach |
 | `Status` | `frontend/src/components/vari8/components.tsx` | /, /client, /coach, /ethereal |
+| `StructureBoard` | `frontend/src/components/coach/structure-board.tsx` | /coach |
 | `SupplementEditor` | `frontend/src/components/coach/supplements/editor.tsx` | /coach |
 | `SupplementPlanView` | `frontend/src/components/coach/supplements/plan-view.tsx` | /coach |
 | `Surface` | `frontend/src/components/coach/ui.tsx` | /client, /coach |
@@ -125,8 +135,11 @@ its surface section and open the file in the second column. Canvas screens: see
 | `Tabs` | `frontend/src/components/vari8/components.tsx` | /, /client, /coach, /ethereal |
 | `TargetSummary` | `frontend/src/components/coach/targets/target-summary.tsx` | /coach |
 | `TemplateEditor` | `frontend/src/components/coach/templates.tsx` | /coach |
+| `TemplateEntryPage` | `frontend/src/components/coach/library-ui.tsx` | /coach |
 | `TemplateLibrary` | `frontend/src/components/coach/templates.tsx` | /coach |
+| `TemplatePickerDialog` | `frontend/src/components/coach/library-ui.tsx` | /coach |
 | `TemplatePreview` | `frontend/src/components/coach/ui.tsx` | /client, /coach |
+| `TemplatesPage` | `frontend/src/components/coach/library-ui.tsx` | /coach |
 | `TemporaryPlanEditor` | `frontend/src/components/coach/plans/temporary-editor.tsx` | /coach |
 | `TextArea` | `frontend/src/components/vari8/inputs.tsx` | /, /client, /coach, /ethereal |
 | `TextTrackerCell` | `frontend/src/components/coach/client-tracker-preview/tracker-cell.tsx` | /, /coach, /ethereal |
@@ -143,10 +156,13 @@ its surface section and open the file in the second column. Canvas screens: see
 | `TrackingView` | `frontend/src/components/coach/client-tracker-preview/tracking-view.tsx` | /, /coach, /ethereal |
 | `TrainingEditor` | `frontend/src/components/coach/plans/training/editor.tsx` | /coach |
 | `TrainingLogbook` | `frontend/src/components/client-app/training-log/training-logbook.tsx` | /coach |
+| `TrainingLogbook` | `frontend/src/components/coach/plans/training/logbook.tsx` | /coach |
 | `TrainingPrescription` | `frontend/src/components/coach/plans/training/editor.tsx` | /coach |
 | `TrainingTab` | `frontend/src/components/client-app/views.tsx` | /coach |
 | `Transition` | `frontend/src/components/coach/ui.tsx` | /client, /coach |
 | `TrendsView` | `frontend/src/components/coach/client-tracker-preview/trends-view.tsx` | /, /coach, /ethereal |
+| `UseForClientDialog` | `frontend/src/components/coach/library-ui.tsx` | /coach |
+| `VolumeList` | `frontend/src/components/coach/volume-list.tsx` | /coach |
 | `WeekPicker` | `frontend/src/components/vari8/inputs.tsx` | /, /client, /coach, /ethereal |
 | `WeekView` | `frontend/src/components/coach/client-tracker-preview/week-view.tsx` | /, /coach, /ethereal |
 | `WidgetContent` | `frontend/src/components/coach/builder/widget-content.tsx` | /client, /coach |

@@ -4,7 +4,7 @@ Generated file. Do not edit by hand: changes are overwritten by `npm run index`.
 Verify the committed copy is current with `npm run index:check` (exit 1 = drift).
 
 Source: TypeScript compiler API over `lib/**` and `frontend/src/lib/**`.
-Counts: 186 modules with exports, 1848 exported symbols.
+Counts: 186 modules with exports, 1853 exported symbols.
 
 Signatures are one line, collapsed from source and cut at 200 characters with a trailing `...`.
 Signatures are source text only (no compiler-inferred types), so the output never depends on installed packages.
@@ -2100,15 +2100,20 @@ Imported type names are shown without their `import("...")` prefix.
 
 ## `lib/training/volume.ts`
 
+- `export const LIBRARY_MUSCLE_GROUPS = [ ...MUSCLE_GROUPS, { id: "adductors", label: "Adductors" }, { id: "forearms", label: "Forearms" }, ] as const`
 - `export const MUSCLE_GROUPS = [ { id: "chest", label: "Chest" }, { id: "back", label: "Back" }, { id: "shoulders", label: "Shoulders" }, { id: "biceps", label: "Biceps" }, { id: "triceps", label: "T...`
 - `export const MUSCLE_GROUP_IDS: readonly MuscleGroup[]`
 - `export const MUSCLE_GROUP_ID_SET: ReadonlySet<string>`
 - `export type MuscleGroup = (typeof MUSCLE_GROUPS)[number]["id"]`
 - `export type PrescribedSetLike = { id?: string; reps?: number; repsMax?: number; tempo?: string; type?: string; rest?: string; instructions?: string; coachNote?: string; }`
-- `export type ScheduledWorkout = { week: number; exercises: { id: string; sets: number }[]; }`
-- `export type VolumeExerciseInput = { id: string; muscle?: string; sets?: number; setRows?: readonly PrescribedSetLike[]; }`
+- `export type ScheduledWorkout = { week: number; exercises: VolumeExercise[]; }`
+- `export const VOLUME_TARGETS: { id: string; label: string; group: MuscleGroup; region: MuscleGroup; }[]`
+- `export type VolumeExercise = { id?: string; muscle?: string; secondaryMuscles?: string[]; primaryTarget?: string; additionalTargets?: string[]; sets: number; }`
+- `export type VolumeExerciseInput = { id: string; muscle?: string; secondaryMuscles?: string[]; primaryTarget?: string; additionalTargets?: string[]; sets?: number; setRows?: readonly PrescribedSetLi...`
 - `export type VolumeSessionInput = { exercises: readonly VolumeExerciseInput[]; }`
+- `export type VolumeTarget = { id: string; label: string; group: MuscleGroup; region: MuscleGroup; direct: number; indirect: number; intensity: number; }`
 - `export function programMuscleVolume(sessions: readonly VolumeSessionInput[], week: number)`
+- `export function targetIdFor(label?: string): string | undefined`
 - `export function volumeExerciseId(id: string, muscle?: string): string`
 - `export function weeklyMuscleVolume(workouts: readonly ScheduledWorkout[], week: number)`
 - `export function workingSetCount(exercise: VolumeExerciseInput): number`
