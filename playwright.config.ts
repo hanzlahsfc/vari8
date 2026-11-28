@@ -74,6 +74,10 @@ export default defineConfig({
           process.env.BETTER_AUTH_SECRET ??
           process.env.AUTH_SECRET ??
           "test-only-auth-secret-not-for-production",
+        // NODE_ENV=production under `next start` defaults the storage
+        // adapter to "none"; the media specs exercise real upload/download,
+        // so the e2e server gets the disk adapter explicitly.
+        MEDIA_STORAGE_ADAPTER: "local",
         DATABASE_URL:
           process.env.DATABASE_URL ??
           "postgresql://app:app_dev_password@127.0.0.1:5433/app_dev?schema=public",
