@@ -25,14 +25,30 @@ supersede through one shared normaliser.
   rejection); p020b supersede case proves the successor snapshot comes
   from v2's own definition while the old pin keeps NULL.
 - Commits on `w2/g12` (base `501e1134`): `5501d209` feature,
-  `76da9cfb` index regen, `4cd3ed51` prettier.
+  `76da9cfb` index regen, `4cd3ed51` prettier, `2c545d9c` this status
+  entry, `c4711e2c` review repairs round 1, `f4410e98` + `c3b97ef0`
+  backfill guard (review rounds 2-3). Review sha `c3b97ef0`, verdict
+  CLEAN.
 
-Lane DB `app_fp_g12_r01` on 127.0.0.1:5432 (the card's 5433 is stale;
-the `app` role works on the homebrew cluster on 5432). `migrate deploy`
-54/54 migrations applied, `prisma validate` 0. During verification the
-lane DB was also seeded (`seed:dev`, SEED_* lines only plus synthetic
-staff2 creds) for the parity rerun; it will be dropped with a
-pg_database proof when review completes.
+Independent review (hermes, claude-haiku-5-5 via opencode-go, read-only,
+four rounds): round 1 found prototype-chain kind lookup, tautological
+defaults closed-set, fractional-order seed/SQL drift, an inaccurate
+migration header, and an unscoped version read - all repaired in
+`c4711e2c`; round 2 showed absent definition keys still passed the SQL
+silently, repaired by wrapping the backfill in a DO-block guard mirroring
+`collectDefinition` (`f4410e98`); round 3 found unreferenced parameters
+escaped the guard, closed by a `jsonb_each` clause (`c3b97ef0`); round 4
+ran the DO block against a 20-case fixture matrix on a scratch Postgres
+17, zero mismatches vs the service contract. Verdict CLEAN.
+
+Lane DBs on 127.0.0.1:5432 (the card's 5433 is stale; the `app` role
+works on the homebrew cluster on 5432): `app_fp_g12_r01` (seeded via
+`seed:dev`, SEED_* lines only plus synthetic staff2 creds) ran the
+integration suites and the manual DO-block exercise - all 31 seeded pins
+pass the strict guard and backfill to closed-set snapshots; a bogus
+unreferenced parameter flags correctly. `app_fp_g12_r02` proved a clean
+`migrate deploy` of the guarded migration on empty schema (55/55).
+`prisma validate` 0. Both dropped with pg_database proof.
 
 Gates (full table with real exit codes in
 `Vari8-evidence/w2-g12/GATES.md`): typecheck 0, lint 0 (314 inherited
