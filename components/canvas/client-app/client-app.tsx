@@ -85,7 +85,7 @@ function ActivityTargetsPart({ client }: { client: CoachClient }) {
 
 // Card 05b: the client Supplements section reads the saved plan through the
 // card 02 route (own scope resolves the caller's profile server-side) and is
-// strictly read-only — there is no plan-write surface on the client.
+// strictly read-only: there is no plan-write surface on the client.
 function RemoteSupplementsPart({
   workspaceId,
   clientProfileId,
@@ -134,7 +134,7 @@ function RemoteSupplementsPart({
 
 // Issue #169: the client Activity targets part reads the dated versions
 // through the card 07 route (own scope resolves the caller's profile
-// server-side) and is strictly read-only — writes are coach-side only.
+// server-side) and is strictly read-only, writes are coach-side only.
 function RemoteActivityTargetsPart({
   workspaceId,
   clientProfileId,

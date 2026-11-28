@@ -2,7 +2,7 @@
 // @vitest-environment jsdom
 
 /**
- * Card 06 / R2-N2 — the review panel's three distinct states and its
+ * Card 06 / R2-N2: the review panel's three distinct states and its
  * change summary, rendered from the one-call review read. Open, draft
  * and answered are asserted as the chips the coach reads, not as
  * implementation flags.
@@ -35,7 +35,9 @@ const submission = {
   flags: [],
 } satisfies Submission;
 
-function panel(over: Partial<CheckInReviewPanelWire> = {}): CheckInReviewPanelWire {
+function panel(
+  over: Partial<CheckInReviewPanelWire> = {},
+): CheckInReviewPanelWire {
   return {
     submissionId: "sub-1",
     instanceId: "inst-1",
@@ -125,7 +127,7 @@ describe("CheckInReviewPanel states (card 06)", () => {
     expect(screen.getByText(/8 \/ 10/)).toBeTruthy();
     expect(screen.getByText("Removed")).toBeTruthy();
     expect(screen.getByText(/Knee felt unsettled\./)).toBeTruthy();
-    // No feedback yet — the empty state, not a missing block.
+    // No feedback yet: the empty state, not a missing block.
     expect(screen.getByText("No feedback sent yet.")).toBeTruthy();
   });
 
@@ -181,9 +183,7 @@ describe("CheckInReviewPanel states (card 06)", () => {
         onOpenVisual={vi.fn()}
       />,
     );
-    expect(
-      screen.getByText(/First submission of this form/),
-    ).toBeTruthy();
+    expect(screen.getByText(/First submission of this form/)).toBeTruthy();
   });
 
   it("treats a withheld thread as unavailable, not empty", () => {
@@ -196,9 +196,7 @@ describe("CheckInReviewPanel states (card 06)", () => {
         onOpenVisual={vi.fn()}
       />,
     );
-    expect(
-      screen.getByText(/not available for your role/),
-    ).toBeTruthy();
+    expect(screen.getByText(/not available for your role/)).toBeTruthy();
   });
 
   it("falls back to the stored submission while the read is out", () => {

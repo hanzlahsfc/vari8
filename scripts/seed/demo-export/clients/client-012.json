@@ -89,9 +89,7 @@
   "schedules": [
     {
       "effective": "day -24",
-      "weekdays": [
-        4
-      ]
+      "weekdays": [4]
     }
   ],
   "plan": {
@@ -217,11 +215,7 @@
                   "period": "today",
                   "target": true,
                   "size": "Wide",
-                  "fields": [
-                    "protein",
-                    "carbs",
-                    "fat"
-                  ],
+                  "fields": ["protein", "carbs", "fat"],
                   "option": "circles",
                   "unit": "g"
                 }
@@ -236,11 +230,7 @@
                   "period": "week",
                   "target": false,
                   "size": "Regular",
-                  "fields": [
-                    "exercise",
-                    "sets",
-                    "reps"
-                  ],
+                  "fields": ["exercise", "sets", "reps"],
                   "option": "current",
                   "unit": ""
                 }
@@ -346,7 +336,7 @@
             },
             {
               "id": "energy",
-              "unit": "1–10"
+              "unit": "1\u201310"
             },
             {
               "id": "steps",
@@ -413,7 +403,7 @@
               "label": "How was your training?",
               "type": "Rating",
               "required": true,
-              "options": "1–10"
+              "options": "1\u201310"
             },
             {
               "id": "q-note",
@@ -423,12 +413,7 @@
               "options": ""
             }
           ],
-          "summaries": [
-            "weight",
-            "calories",
-            "sleep",
-            "habits"
-          ]
+          "summaries": ["weight", "calories", "sleep", "habits"]
         }
       ],
       "legacyConfigurations": []

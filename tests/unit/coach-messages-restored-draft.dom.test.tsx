@@ -112,9 +112,8 @@ function CanvasProbe() {
 async function restoredDraftLoaded() {
   // The composer textarea only carries the restored draft text once the
   // provider has hydrated the seeded storage into state.
-  const area = await screen.findByPlaceholderText<HTMLTextAreaElement>(
-    /Write a message/,
-  );
+  const area =
+    await screen.findByPlaceholderText<HTMLTextAreaElement>(/Write a message/);
   await waitFor(() => expect(area.value).toBe("see attached"));
 }
 
@@ -162,12 +161,12 @@ describe("frontend coach messages (local preview twin)", () => {
         <FrontendProbe />
       </FrontendProvider>,
     );
-    const area = await screen.findByPlaceholderText<HTMLTextAreaElement>(
-      /Write a message/,
-    );
-    const input = document.querySelector<HTMLInputElement>(
-      'input[type="file"]',
-    )!;
+    const area =
+      await screen.findByPlaceholderText<HTMLTextAreaElement>(
+        /Write a message/,
+      );
+    const input =
+      document.querySelector<HTMLInputElement>('input[type="file"]')!;
     fireEvent.change(input, {
       target: {
         files: [new File(["x"], "plan.pdf", { type: "application/pdf" })],
@@ -176,13 +175,9 @@ describe("frontend coach messages (local preview twin)", () => {
     fireEvent.change(area, { target: { value: "see attached" } });
     fireEvent.click(screen.getByRole("button", { name: "Send message" }));
     await waitFor(() =>
-      expect(
-        screen.getByTestId("notice").dataset.messages,
-      ).not.toBe("0"),
+      expect(screen.getByTestId("notice").dataset.messages).not.toBe("0"),
     );
-    expect(screen.getByTestId("notice").textContent).not.toContain(
-      "uploading",
-    );
+    expect(screen.getByTestId("notice").textContent).not.toContain("uploading");
   });
 });
 
@@ -235,12 +230,12 @@ describe("canvas coach messages (backend twin)", () => {
         <CanvasProbe />
       </CanvasProvider>,
     );
-    const area = await screen.findByPlaceholderText<HTMLTextAreaElement>(
-      /Write a message/,
-    );
-    const input = document.querySelector<HTMLInputElement>(
-      'input[type="file"]',
-    )!;
+    const area =
+      await screen.findByPlaceholderText<HTMLTextAreaElement>(
+        /Write a message/,
+      );
+    const input =
+      document.querySelector<HTMLInputElement>('input[type="file"]')!;
     fireEvent.change(input, {
       target: {
         files: [new File(["x"], "plan.pdf", { type: "application/pdf" })],

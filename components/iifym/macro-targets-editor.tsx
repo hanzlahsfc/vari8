@@ -2,7 +2,7 @@
 "use client";
 
 /**
- * Card 10 (#175) — coach macro-target editor, adapted from Lilly's
+ * Card 10 (#175): coach macro-target editor, adapted from Lilly's
  * nutrition-targets surface. Options carry a target style:
  *
  * - "Macro targets" (default): protein / carbohydrate / fat grams;
@@ -11,9 +11,9 @@
  *   and the client screen label the mode.
  *
  * The weekday assignment is the shared `VariantSchedule` weekly grid
- * (ISO weekday keys "1"–"7", Monday first) or manual selection. Save
+ * (ISO weekday keys "1" to "7", Monday first) or manual selection. Save
  * writes the shared draft under `draftRevision` CAS (PUT); publish
- * mints an immutable effective-dated version (POST publish) — a
+ * mints an immutable effective-dated version (POST publish), a
  * replayed publish returns the stored version unchanged.
  *
  * Every read/write goes through the /api/v1 iifym-plans routes, which
@@ -23,10 +23,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import {
-  apiFetch,
-  ApiClientError,
-} from "@/components/canvas/data/http";
+import { apiFetch, ApiClientError } from "@/components/canvas/data/http";
 import type {
   IifymPayloadWire,
   IifymScheduleWire,
@@ -92,7 +89,7 @@ const mintOption = (): DraftOption => ({
   calories: "",
 });
 
-/** 4/4/9 over the macro fields present — display only, never stored. */
+/** 4/4/9 over the macro fields present: display only, never stored. */
 function derivedKcal(option: DraftOption): number {
   const g = (raw: string) => {
     const value = Number(raw);
@@ -183,7 +180,9 @@ export function MacroTargetsEditor({
   const [effectiveDate, setEffectiveDate] = useState(
     new Date().toISOString().slice(0, 10),
   );
-  const [busy, setBusy] = useState<"save" | "publish" | "timezone" | null>(null);
+  const [busy, setBusy] = useState<"save" | "publish" | "timezone" | null>(
+    null,
+  );
 
   const load = useCallback(() => {
     return apiFetch<StaffView>(base)
@@ -198,9 +197,7 @@ export function MacroTargetsEditor({
           setTimezone(result.plan.timezone ?? "");
           setTimezoneSet(result.plan.timezone !== null);
           const draftOptions = (draft.options ?? []).map(optionFromWire);
-          setOptions(
-            draftOptions.length > 0 ? draftOptions : [mintOption()],
-          );
+          setOptions(draftOptions.length > 0 ? draftOptions : [mintOption()]);
           setRevision(result.plan.draftRevision);
           const schedule = draft.schedule;
           if (schedule?.mode === "weekly") {
@@ -268,7 +265,7 @@ export function MacroTargetsEditor({
     }
     if (view?.plan === null) {
       setTimezoneSet(true);
-      setNotice(`Timezone confirmed: ${tz} — saved with the plan.`);
+      setNotice(`Timezone confirmed: ${tz}. Saved with the plan.`);
       return;
     }
     setBusy("timezone");
@@ -446,11 +443,15 @@ export function MacroTargetsEditor({
       <section className="cd-preview-section" aria-label="Target options">
         <h2>Target options</h2>
         <p className="cd-muted">
-          Each option carries one target set. In macro mode calories derive
-          from protein, carbohydrate and fat at 4, 4 and 9 kcal per gram.
+          Each option carries one target set. In macro mode calories derive from
+          protein, carbohydrate and fat at 4, 4 and 9 kcal per gram.
         </p>
         {options.map((option, index) => (
-          <article className="mt-option" key={option.id} data-testid="mt-option">
+          <article
+            className="mt-option"
+            key={option.id}
+            data-testid="mt-option"
+          >
             <div className="mt-option__head">
               <label className="auth-field">
                 Option label
@@ -579,7 +580,11 @@ export function MacroTargetsEditor({
                     disabled={!canWrite}
                   />
                 </label>
-                <div className="mt-kcal" role="status" data-testid={`mt-kcal-${index}`}>
+                <div
+                  className="mt-kcal"
+                  role="status"
+                  data-testid={`mt-kcal-${index}`}
+                >
                   <span>Calories (derived)</span>
                   <strong>{derivedKcal(option)} kcal</strong>
                 </div>
@@ -609,7 +614,7 @@ export function MacroTargetsEditor({
                   />
                 </label>
                 <p className="mt-mode-note" data-testid={`mt-mode-${index}`}>
-                  Calorie-only target mode — entered directly.
+                  Calorie-only target mode. Entered directly.
                 </p>
               </div>
             )}
@@ -631,8 +636,8 @@ export function MacroTargetsEditor({
         {foreignSchedule ? (
           <p className="cd-muted" data-testid="mt-foreign-schedule">
             This plan uses a &quot;{foreignSchedule.mode}&quot; schedule created
-            elsewhere — preserved unchanged on save; assign options per weekday
-            by switching the mode below.
+            elsewhere. It is preserved unchanged on save; assign options per
+            weekday by switching the mode below.
           </p>
         ) : null}
         <label className="auth-field">
@@ -674,7 +679,10 @@ export function MacroTargetsEditor({
             </select>
           </label>
         ) : (
-          <table className="catalog-table mt-weekdays" data-testid="mt-weekdays">
+          <table
+            className="catalog-table mt-weekdays"
+            data-testid="mt-weekdays"
+          >
             <thead>
               <tr>
                 <th scope="col">Weekday</th>
@@ -698,7 +706,7 @@ export function MacroTargetsEditor({
                       }
                       disabled={!canWrite}
                     >
-                      <option value="">—</option>
+                      <option value="">{"\u2014"}</option>
                       {options.map((option, index) => (
                         <option key={option.id} value={option.id}>
                           {option.label.trim() || `Option ${index + 1}`}
@@ -711,10 +719,12 @@ export function MacroTargetsEditor({
             </tbody>
           </table>
         )}
-        {!foreignSchedule && scheduleMode === "weekly" && missingDays.length > 0 ? (
+        {!foreignSchedule &&
+        scheduleMode === "weekly" &&
+        missingDays.length > 0 ? (
           <p className="cd-muted" data-testid="mt-missing-days">
-            Unassigned weekdays: {missingDays.join(", ")} — publishing a
-            weekly schedule requires all seven.
+            Unassigned weekdays: {missingDays.join(", ")}. Publishing a weekly
+            schedule requires all seven.
           </p>
         ) : null}
       </section>

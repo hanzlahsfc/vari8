@@ -54,7 +54,7 @@ const NOW = new Date("2026-10-26T12:00:00Z"); // a Monday
 const EFFECTIVE = "2026-10-26";
 const TIMEZONE = "Europe/Berlin";
 
-/** The client screen's own resolver — asserts the published payload
+/** The client screen's own resolver: asserts the published payload
  * resolves through the exact function the canvas ships (ISO weekday
  * keys "1" Mon .. "7" Sun), not a re-implementation. */
 const optionFor = (schedule: VariantSchedule, ids: string[], date: string) =>
@@ -138,7 +138,7 @@ describe.skipIf(!enabled)("card 10 IIFYM macro targets (real PG)", () => {
       await prisma.consentRecord.create({
         data: { clientProfileId: profile.id, kind, version },
       });
-    // mealPlans write scope is `assigned` — the coach needs an ACTIVE
+    // mealPlans write scope is `assigned`, the coach needs an ACTIVE
     // assignment to author the client's targets.
     await prisma.clientAssignment.create({
       data: {
@@ -274,8 +274,7 @@ describe.skipIf(!enabled)("card 10 IIFYM macro targets (real PG)", () => {
     expect(training?.targets.style).toBe("macros");
     // Derived, never stored: 200*4 + 250*4 + 70*9 = 2430 kcal.
     expect(training?.targets).not.toHaveProperty("calories");
-    const num = (v: unknown) =>
-      (v as { kind: string; value: number }).value;
+    const num = (v: unknown) => (v as { kind: string; value: number }).value;
     expect(
       caloriesFromMacros({
         protein: num(training?.targets.protein),
@@ -434,9 +433,7 @@ describe.skipIf(!enabled)("card 10 IIFYM macro targets (real PG)", () => {
         },
         deps(),
       ),
-    ).rejects.toThrowError(
-      expect.objectContaining({ code: "stale_revision" }),
-    );
+    ).rejects.toThrowError(expect.objectContaining({ code: "stale_revision" }));
     await expect(
       publishIifymVersion(
         coachSession,
@@ -448,9 +445,7 @@ describe.skipIf(!enabled)("card 10 IIFYM macro targets (real PG)", () => {
         },
         deps(),
       ),
-    ).rejects.toThrowError(
-      expect.objectContaining({ code: "stale_revision" }),
-    );
+    ).rejects.toThrowError(expect.objectContaining({ code: "stale_revision" }));
   });
 
   it("a foreign workspace write is denied", async () => {
