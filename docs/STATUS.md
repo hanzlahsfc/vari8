@@ -1,3 +1,18 @@
+## 2026-11-28 - W2-G12 record repair round 1 (index regen)
+
+Independent second-family verdict on `da2dbc7` found one blocking drift:
+`npm run index:check` exited 1. Cause: review repair `c4711e2c` added the
+`workspaceId` parameter to `seedPinSnapshot` after the `76da9cfb` index
+regen, leaving `docs/index/SYMBOLS.md`:601 stale.
+
+- Before: `npm run index:check` exit 1 (SYMBOLS.md line 601 missing
+  `workspaceId: string` in the `seedPinSnapshot` signature).
+- Repair: `npm run index` exit 0 (wrote 5 docs + 12 routers; only
+  SYMBOLS.md changed, one line). Committed as `a4fb5dd5`.
+- After: `npm run index:check` exit 0.
+- `Vari8-evidence/w2-g12/GATES.md` index:check rows corrected to the
+  measured result. Record repair only; no product code touched.
+
 ## 2026-11-28 - W2-G12 client setup pin snapshot column
 
 Card `w2-g12-client-setup-snapshot` (audit row G12). Adds
