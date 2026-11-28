@@ -11,9 +11,9 @@
 // attachment and no notice. The canvas twin now classifies that outcome
 // as failed and refuses the send until the item is removed or reattached.
 //
-// These tests mount the REAL CoachProvider + MessagesWorkspace of the canvas
-// twin (components/canvas/), seeding the persistence seam the way a reload
-// leaves it: the draft attachment's
+// These tests mount the REAL CoachProvider + MessagesWorkspace for each
+// twin (frontend/ local preview and components/canvas/), seeding each
+// persistence seam the way a reload leaves it: the draft attachment's
 // metadata is in storage while the in-memory media URL map is empty.
 // send() is invoked through the rendered Send button.
 //
@@ -47,7 +47,16 @@ vi.mock("../../components/canvas/coach/media-card", async (importOriginal) => {
   return { ...mod, uploadCanvasMedia: mocked.upload };
 });
 
-import type { Media } from "../../components/canvas/coach/model";
+import type { Media } from "../../frontend/src/components/coach/model";
+import {
+  seedState as frontendSeed,
+  STORAGE_KEY,
+} from "../../frontend/src/components/coach/model";
+import { MessagesWorkspace as FrontendMessages } from "../../frontend/src/components/coach/messages";
+import {
+  CoachProvider as FrontendProvider,
+  useCoach as useFrontendCoach,
+} from "../../frontend/src/components/coach/store";
 import { seedState as canvasSeed } from "../../components/canvas/coach/model";
 import { MessagesWorkspace as CanvasMessages } from "../../components/canvas/coach/messages";
 import {
@@ -68,6 +77,21 @@ function restoredItem(): Media {
     type: "application/pdf",
     size: 2048,
   };
+}
+
+function FrontendProbe() {
+  const { notice, state } = useFrontendCoach();
+  const client = new URLSearchParams(mocked.query).get("client") ?? "";
+  const draftAttachments = state.drafts[client]?.attachments.length ?? -1;
+  return (
+    <output
+      data-testid="notice"
+      data-messages={state.messages.length}
+      data-draft-attachments={draftAttachments}
+    >
+      {notice?.text ?? ""}
+    </output>
+  );
 }
 
 function CanvasProbe() {
