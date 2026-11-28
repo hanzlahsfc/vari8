@@ -637,6 +637,66 @@ describe.skipIf(!enabled)("P-020B template transitions (real PG)", () => {
       });
     });
 
+    it("W2-G12: supersede seeds a fresh snapshot from the successor's own pinned version", async () => {
+      const f = await upgradedFixture();
+      const { ids, rowFingerprint } = await reviewArgs(f.sess, f.ws.id);
+      const pinIndex = ids.indexOf(f.pin.id);
+
+      const review = await reviewClientSetupTransition(f.sess, {
+        workspaceId: f.ws.id,
+        pinIndex,
+        rowFingerprint,
+        direction: "UPGRADE",
+      });
+      await executeClientSetupTransition(f.sess, {
+        workspaceId: f.ws.id,
+        pinIndex,
+        rowFingerprint,
+        direction: "UPGRADE",
+        reviewFingerprint: review.reviewFingerprint,
+      });
+
+      // The successor pin's snapshot is derived from v2's own frozen
+      // definition (two items), never copied from the superseded pin -
+      // which keeps its NULL snapshot, proving the status flip is
+      // status-only.
+      const pins = await prisma.clientSetupPin.findMany({
+        where: { clientSetupId: f.setup.id },
+        orderBy: { seq: "asc" },
+      });
+      expect(pins).toHaveLength(2);
+      expect(pins[0].status).toBe("SUPERSEDED");
+      expect(pins[0].snapshot).toBeNull();
+
+      const snapshot = pins[1].snapshot as Record<string, unknown>;
+      expect(snapshot).not.toBeNull();
+      expect(Object.keys(snapshot).sort()).toEqual(
+        [
+          "defaultVariant",
+          "description",
+          "id",
+          "name",
+          "updated",
+          "variants",
+        ].sort(),
+      );
+      expect(snapshot.id).toBe(f.templateId);
+      expect(snapshot.defaultVariant).toBe("default");
+      const variants = snapshot.variants as Record<string, unknown>[];
+      expect(variants).toHaveLength(1);
+      const questions = variants[0].questions as { id: string }[];
+      expect(questions).toHaveLength(2);
+      const v2 = await prisma.coachingTemplateVersion.findFirstOrThrow({
+        where: { templateId: f.templateId, versionSeq: 2 },
+        select: { definition: true },
+      });
+      const v2Def = v2.definition as {
+        sections: { items: { itemId: string }[] }[];
+      };
+      const v2ItemIds = v2Def.sections[0].items.map((i) => i.itemId);
+      expect(questions.map((q) => q.id)).toEqual(v2ItemIds);
+    });
+
     it("assigned coach reviews and executes an upgrade; assignment untouched", async () => {
       const f = await upgradedFixture();
       const coach = await staffFixture("COACH", f.ws);
