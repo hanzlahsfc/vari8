@@ -1,3 +1,53 @@
+## 2026-11-28 - W2-G12 client setup pin snapshot column
+
+Card `w2-g12-client-setup-snapshot` (audit row G12). Adds
+`ClientSetupPin.snapshot Json?` carrying the whole-template clone the
+client app calls `assignment.snapshot`, seeded on assign and re-seeded on
+supersede through one shared normaliser.
+
+- `db/migrations/20261128000000_client_setup_pin_snapshot/`: hand-authored
+  `migration.sql` (ADD COLUMN + backfill joining
+  `client_setup_pin.template_version_id` to `coaching_template_version.id`
+  and applying the card's definition-to-snapshot mapping) and `down.sql`
+  ending in the `_prisma_migrations` row delete (precedent
+  `20261031000000_custom_checkin_field_selection`). No `migrate dev`, no
+  `db push`.
+- `lib/coaching/client-setup-snapshot.ts`: `normalizeSnapshot` (closed key
+  sets, unknown keys rejected with `ClientSetupError("invalid_input")`,
+  payload.ts:275-288 discipline), `buildPinSnapshot`, `seedPinSnapshot`.
+  Question type map MEASUREMENT->Numeric, OPTION->Choice, TEXT->Long text,
+  MULTI_CHOICE->Choice; options joined `", "`, empty pose list `[]`.
+- Seed sites: pin create in `lib/coaching/client-setup.ts` on assign and
+  successor pin create in `lib/coaching/client-setup-transition.ts` on
+  supersede. The superseded-pin and cancel updates stay status-only.
+- Tests: p016 "W2-G12 pin snapshot" describe (key sets, variant closed
+  set, question map/order, normaliser round-trip, `{bogus:true}`
+  rejection); p020b supersede case proves the successor snapshot comes
+  from v2's own definition while the old pin keeps NULL.
+- Commits on `w2/g12` (base `501e1134`): `5501d209` feature,
+  `76da9cfb` index regen, `4cd3ed51` prettier.
+
+Lane DB `app_fp_g12_r01` on 127.0.0.1:5432 (the card's 5433 is stale;
+the `app` role works on the homebrew cluster on 5432). `migrate deploy`
+54/54 migrations applied, `prisma validate` 0. During verification the
+lane DB was also seeded (`seed:dev`, SEED_* lines only plus synthetic
+staff2 creds) for the parity rerun; it will be dropped with a
+pg_database proof when review completes.
+
+Gates (full table with real exit codes in
+`Vari8-evidence/w2-g12/GATES.md`): typecheck 0, lint 0 (314 inherited
+warnings), index 0, index:check 0, format:check 0, dash scan 0 added
+lines with U+2013/U+2014, test:integration 0 (91 files/1139),
+check:nutrition-sources 0, focused p016+p020b 63/63. Inherited red
+recorded: `test` 1 (undeclared `pngjs` import in
+tools/parity/reference/reference.mjs fails parity-https and
+visual-reference suites; absent from package.json and lockfile),
+`verify` 1 (same cause via the `test` step), `test:e2e` 1
+(voice-messaging MediaRecorder capture never reaches preview in this
+headless env; 16 pass/8 skip), `parity` 1 (23 canvas-baseline capture
+drifts, identical signature with and without seed data). None overlap
+this card's diff: no frontend, route, or rendered-output change.
+
 ## 2026-11-03 — P721 forward-merge onto repaired Beta (#251)
 
 Merged `7e1b93e2` (Vari8-Beta post-#252) into `beta/p671-voice-recording`;
