@@ -18,7 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { Reorder, useDragControls } from "motion/react";
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Input as SharedInput,
   Select as ThemedSelect,
@@ -437,6 +437,7 @@ function Schedule({
   onChange: (v: VariantSchedule) => void;
 }) {
   const fallback = variants[0]?.id ?? "";
+  const scheduleConfigurationId = useId();
   const weekdayKey = (index: number) =>
     (index + 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7;
   const validId = (id?: string) =>
@@ -533,7 +534,7 @@ function Schedule({
               className="v8-tabs__tab"
               role="tab"
               aria-selected={schedule.mode === mode}
-              aria-controls="nutrition-schedule-configuration"
+              aria-controls={scheduleConfigurationId}
               tabIndex={schedule.mode === mode ? 0 : -1}
               onClick={() => setPattern(mode)}
               onKeyDown={(event) => {
@@ -568,7 +569,7 @@ function Schedule({
       )}
       {schedule.mode === "weekly" ? (
         <div
-          id="nutrition-schedule-configuration"
+          id={scheduleConfigurationId}
           className="cn-week cn-week-custom"
           role="tabpanel"
           aria-labelledby="nutrition-schedule-weekly"
@@ -598,7 +599,7 @@ function Schedule({
         </div>
       ) : schedule.mode === "cycle" ? (
         <div
-          id="nutrition-schedule-configuration"
+          id={scheduleConfigurationId}
           className="cn-cycle"
           role="tabpanel"
           aria-labelledby="nutrition-schedule-cycle"

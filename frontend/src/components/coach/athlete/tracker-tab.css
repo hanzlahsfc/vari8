@@ -11,6 +11,12 @@
   gap: 10px;
   font-variant-numeric: tabular-nums;
 }
+/* Light: the week band takes the tile tone. The band fills the tile, so a
+   collapsed week then reads as one clean white bar on the grey canvas, as the
+   expanded day rows do. (Dark keeps its raised band above the tile.) */
+.coach-root[data-mode="light"] .trk {
+  --trk-band-bg: var(--cd-surface);
+}
 .trk i,
 .trk em {
   font-style: normal;
@@ -358,8 +364,8 @@
 .trk-rt {
   display: inline-block;
   min-width: 22px;
-  padding: 0 4px;
-  border-radius: 5px;
+  padding: 0 6px;
+  border-radius: var(--v8-radius-pill);
   font-size: 0.6875rem;
   font-weight: 600;
   text-align: center;
@@ -523,7 +529,7 @@
   height: 20px;
   padding: 0 7px 0 6px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--v8-radius-pill);
   background: color-mix(in srgb, var(--cd-text) 7%, transparent);
   color: var(--cd-muted);
   font: inherit;
@@ -788,7 +794,8 @@
   text-align: left;
 }
 .trk-chip.trk-chip-alt {
-  box-shadow: inset 0 0 0 1.5px var(--cd-accent);
+  background: color-mix(in srgb, var(--cd-accent) 16%, transparent);
+  color: var(--cd-accent-text);
 }
 .coach-root .trk .trk-c.trk-plan {
   cursor: pointer;
@@ -853,4 +860,10 @@
   .coach-root .trk-tip[data-ending-style] {
     transform: none;
   }
+}
+
+/* Light text uses the legible accent-text role; dark keeps the raw accent. */
+.coach-root[data-mode="light"]
+:is(.trk-row[data-today] .trk-day, .trk-row[data-today] .trk-dd, .trk-plan-on) {
+  color: var(--cd-accent-text);
 }

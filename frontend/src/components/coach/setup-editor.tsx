@@ -17,7 +17,14 @@ import {
   SlidersHorizontal,
   Trash2,
 } from "lucide-react";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   Checkbox,
   SegmentedControl,
@@ -26,6 +33,11 @@ import {
 } from "../vari8/components";
 import { TextArea } from "../vari8/inputs";
 import { Section } from "../vari8/layouts";
+import {
+  defaultLayout as defaultPeakLayout,
+  peakColumnLabel,
+  peakColumnsCatalog,
+} from "./athlete/peak-view/peak-model";
 import { TIMELINE_COLUMNS } from "./athlete/timeline-columns";
 import { normalizeTimelineSetup } from "./athlete/timeline-config";
 import { bindDashboardUnits } from "./builder/coach-dashboard";
@@ -44,6 +56,7 @@ import {
   deleteCustomParameter,
   type FieldConfig,
   type Parameter,
+  type PeakLayout,
   setCustomParameters,
   type Template,
   type TimelineColumnSetting,
@@ -62,6 +75,7 @@ import { QuestionnaireEditor } from "./questionnaire-editor";
 import {
   addItemToGroup,
   hiddenItems,
+  type LayoutGroup,
   resetLayout,
   timelineColumnMeta,
   timelineLayoutDefaults,
@@ -509,6 +523,10 @@ function TrackerConfig({
   onCreateParameter: (group: string) => void;
   onEditParameter: (parameter: Parameter) => void;
 }) {
+  const { state } = useCoach();
+  const fieldsTitleId = useId();
+  const optionsTitleId = useId();
+  const peakTitleId = useId();
   const [optionDrafts, setOptionDrafts] = useState<Record<string, string>>({});
   const removedFieldConfigs = useRef<Record<string, FieldConfig>>({});
   const cycleTrackingEnabled =
@@ -563,6 +581,48 @@ function TrackerConfig({
       unit: parameter.units[0],
       hint: parameter.group,
       ...(parameter.custom ? { badge: "Custom" } : {}),
+    }));
+  const peakColumns = peakColumnsCatalog(state);
+  const toPeakLayout = (groups: LayoutGroup[]): PeakLayout => ({
+    groups: groups
+      .filter((group) => group.items.length > 0)
+      .map((group) => ({
+        id: group.id,
+        label: group.label,
+        columnIds: [...group.items],
+        ...(group.collapsed ? { collapsed: true } : {}),
+      })),
+  });
+  const peakGroups = (layout: PeakLayout | undefined): LayoutGroup[] => {
+    const base = layout?.groups.length ? layout : defaultPeakLayout();
+    return base.groups.map((group) => ({
+      id: group.id,
+      label: group.label,
+      items: group.columnIds.filter((id) => !!peakColumns[id]),
+      collapsed: !!group.collapsed,
+      pinned: false,
+    }));
+  };
+  const peakLayoutGroups = peakGroups(rawVariant.peakLayout);
+  const peakBoardItems: StructureBoardItem[] = Object.entries(peakColumns).map(
+    ([id, column]) => ({
+      id,
+      label: peakColumnLabel(state, id, column),
+      unit: column.unit,
+      hint:
+        "prescriptionColumnId" in column.source
+          ? "Prescription column"
+          : "parameterId" in column.source
+            ? "Parameter"
+            : "Built-in",
+    }),
+  );
+  const addPeakColumn = (parameterId: string, groupId: string) =>
+    update((current) => ({
+      ...current,
+      peakLayout: toPeakLayout(
+        addItemToGroup(peakGroups(current.peakLayout), parameterId, groupId),
+      ),
     }));
   const addParameter = (parameterId: string, groupId: string) => {
     const parameter = selectableParameters.find(
@@ -857,14 +917,11 @@ function TrackerConfig({
           this client and return if you add the field back.
         </p>
       )}
-      <section
-        className="cd-tracker-section"
-        aria-labelledby="cd-tracker-fields-title"
-      >
+      <section className="cd-tracker-section" aria-labelledby={fieldsTitleId}>
         <div className="cd-tracker-section-heading">
           <div>
             <span className="cd-tracker-eyebrow">01 / TRACKER CONTENT</span>
-            <h3 id="cd-tracker-fields-title">Daily fields</h3>
+            <h3 id={fieldsTitleId}>Daily fields</h3>
           </div>
           <span className="cd-tracker-count">
             {visibleFields.length} active
@@ -933,14 +990,11 @@ function TrackerConfig({
           </div>
         )}
       </section>
-      <section
-        className="cd-tracker-section"
-        aria-labelledby="cd-tracker-options-title"
-      >
+      <section className="cd-tracker-section" aria-labelledby={optionsTitleId}>
         <div className="cd-tracker-section-heading">
           <div>
             <span className="cd-tracker-eyebrow">02 / OPTIONS</span>
-            <h3 id="cd-tracker-options-title">Tracker options</h3>
+            <h3 id={optionsTitleId}>Tracker options</h3>
           </div>
         </div>
         <div className="cd-setup-rows">
@@ -951,6 +1005,60 @@ function TrackerConfig({
             onChange={setCycleTracking}
           />
         </div>
+      </section>
+      <section className="cd-tracker-section" aria-labelledby={peakTitleId}>
+        <div className="cd-tracker-section-heading">
+          <div>
+            <span className="cd-tracker-eyebrow">03 / PEAK VIEW</span>
+            <h3 id={peakTitleId}>Peak view</h3>
+          </div>
+          <span className="cd-tracker-count">
+            {peakLayoutGroups.reduce(
+              (sum, group) => sum + group.items.length,
+              0,
+            )}{" "}
+            columns
+          </span>
+        </div>
+        <p className="cd-muted">
+          This layout opens new Peak blocks for this variant. A block can change
+          its own columns without touching the template, and a saved block
+          template keeps its own layout.
+        </p>
+        <StructureBoard
+          label="Peak view columns and groups"
+          groups={peakLayoutGroups}
+          items={peakBoardItems}
+          addable={peakBoardItems}
+          addLabel="Add column"
+          hideActionLabel="Remove"
+          onChange={(next) =>
+            update((current) => ({
+              ...current,
+              peakLayout: toPeakLayout(next),
+            }))
+          }
+          onReset={() =>
+            update((current) => ({
+              ...current,
+              peakLayout: defaultPeakLayout(),
+            }))
+          }
+          onAddItem={addPeakColumn}
+          onHideItem={(itemId) =>
+            update((current) => ({
+              ...current,
+              peakLayout: toPeakLayout(
+                peakGroups(current.peakLayout)
+                  .map((group) => ({
+                    ...group,
+                    items: group.items.filter((item) => item !== itemId),
+                  }))
+                  .filter((group) => group.items.length > 0),
+              ),
+            }))
+          }
+        />
       </section>
     </div>
   );
@@ -968,6 +1076,10 @@ function TimelineConfig({
   update: (fn: (current: Variant) => Variant) => void;
 }) {
   const timeline = normalizeTimelineSetup(rawVariant);
+  const columnsTitleId = useId();
+  const defaultsTitleId = useId();
+  const phasesTitleId = useId();
+  const activityTitleId = useId();
   const groups = timelineLayoutFrom(rawVariant);
   const phaseInputRef = useRef<HTMLInputElement>(null);
   const [phaseText, setPhaseText] = useState(() =>
@@ -1191,12 +1303,12 @@ function TimelineConfig({
       </p>
       <section
         className="cd-setup-layout-section"
-        aria-labelledby="cd-timeline-columns-title"
+        aria-labelledby={columnsTitleId}
       >
         <div className="cd-tracker-section-heading">
           <div>
             <span className="cd-tracker-eyebrow">01 / COLUMNS & GROUPS</span>
-            <h3 id="cd-timeline-columns-title">Weekly table</h3>
+            <h3 id={columnsTitleId}>Weekly table</h3>
           </div>
           <span className="cd-tracker-count">{groups.length} groups</span>
         </div>
@@ -1221,12 +1333,12 @@ function TimelineConfig({
       </section>
       <section
         className="cd-setup-layout-section"
-        aria-labelledby="cd-timeline-defaults-title"
+        aria-labelledby={defaultsTitleId}
       >
         <div className="cd-tracker-section-heading">
           <div>
             <span className="cd-tracker-eyebrow">02 / DEFAULTS</span>
-            <h3 id="cd-timeline-defaults-title">Opening view</h3>
+            <h3 id={defaultsTitleId}>Opening view</h3>
           </div>
         </div>
         <div className="cd-setup-rows">
@@ -1251,12 +1363,12 @@ function TimelineConfig({
       </section>
       <section
         className="cd-setup-layout-section"
-        aria-labelledby="cd-timeline-phases-title"
+        aria-labelledby={phasesTitleId}
       >
         <div className="cd-tracker-section-heading">
           <div>
             <span className="cd-tracker-eyebrow">03 / PHASES</span>
-            <h3 id="cd-timeline-phases-title">Phase headings</h3>
+            <h3 id={phasesTitleId}>Phase headings</h3>
           </div>
         </div>
         <div className="cd-setup-rows">
@@ -1297,12 +1409,12 @@ function TimelineConfig({
       </section>
       <section
         className="cd-setup-layout-section"
-        aria-labelledby="cd-timeline-activity-title"
+        aria-labelledby={activityTitleId}
       >
         <div className="cd-tracker-section-heading">
           <div>
             <span className="cd-tracker-eyebrow">04 / ACTIVITY</span>
-            <h3 id="cd-timeline-activity-title">Activity planning</h3>
+            <h3 id={activityTitleId}>Activity planning</h3>
           </div>
         </div>
         <p className="cd-caption">

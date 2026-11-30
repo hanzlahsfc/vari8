@@ -8,7 +8,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import {
   Checkbox as SharedCheckbox,
   Input as SharedInput,
@@ -22,7 +22,7 @@ import { Section } from "@/components/vari8/layouts";
 import type { Variant } from "../../model";
 import { MuscleHeatmap } from "../../muscle-heatmap";
 import { MUSCLE_GROUPS } from "../../muscle-volume";
-import { useCoach } from "../../store";
+import { useCoach, usePaneDomId } from "../../store";
 import { Button, Dialog, IconButton } from "../../ui";
 import { VolumeList } from "../../volume-list";
 import {
@@ -441,6 +441,7 @@ function ExerciseEditorDialog({
   onClose: () => void;
   defaults: TrainingDefaults;
 }) {
+  const setCountId = useId();
   const [individualSets, setIndividualSets] = useState(
     () => !hasUniformSetPrescriptions(exercise.sets),
   );
@@ -526,7 +527,7 @@ function ExerciseEditorDialog({
               <h3>Sets</h3>
               <div className="tr-set-count">
                 <NumericDraftInput
-                  id="training-set-count"
+                  id={setCountId}
                   value={exercise.sets.length}
                   min={1}
                   max={20}
@@ -796,6 +797,7 @@ function SessionEditor({
   onLibraryChange: (next: ExerciseDefinition[]) => void;
   defaults: TrainingDefaults;
 }) {
+  const sessionPanelId = usePaneDomId("training-session-panel");
   const [libraryMode, setLibraryMode] = useState<
     "pick" | "manage" | "swap" | null
   >(null);
@@ -847,7 +849,7 @@ function SessionEditor({
   return (
     <section
       className="tr-session"
-      id="training-session-panel"
+      id={sessionPanelId}
       role="tabpanel"
       aria-labelledby={tabId}
     >
@@ -1302,6 +1304,8 @@ export function TrainingEditor({
   initialWeek?: number;
 }) {
   const { state, setState, route, navigate } = useCoach();
+  const sessionPanelId = usePaneDomId("training-session-panel");
+  const programLengthId = useId();
   const [week, setWeek] = useState(() => {
     const max = value.program === "Evergreen" ? 1 : Math.max(1, value.weeks);
     const requested =
@@ -1388,7 +1392,7 @@ export function TrainingEditor({
               <span className="tr-week-count-control">
                 <span className="tr-program-length-input">
                   <NumericDraftInput
-                    id="training-program-length"
+                    id={programLengthId}
                     label="Program length in weeks"
                     visibleLabel="Program length"
                     value={value.weeks}
@@ -1708,7 +1712,7 @@ export function TrainingEditor({
                       className="v8-tabs__tab"
                       role="tab"
                       aria-selected={session.id === selectedSession?.id}
-                      aria-controls="training-session-panel"
+                      aria-controls={sessionPanelId}
                       tabIndex={session.id === selectedSession?.id ? 0 : -1}
                       onClick={() => setSelectedSessionId(session.id)}
                       onKeyDown={(event) => {

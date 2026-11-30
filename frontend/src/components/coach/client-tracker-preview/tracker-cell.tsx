@@ -156,19 +156,30 @@ function placePanel(
   if (!anchor || typeof window === "undefined") return { left: 0, top: 0 };
   const rect = anchor.getBoundingClientRect();
   const container = anchor.closest(".cd-dialog")?.getBoundingClientRect();
-  const safeLeft = Math.max(12, (container?.left ?? 0) + 12);
+  // Inside the setup preview the popover is portalled within a pane. Fixed
+  // coordinates then originate at the pane, not the window.
+  const pane = anchor
+    .closest(".cd-full-client-preview")
+    ?.closest<HTMLElement>(".cd-pane");
+  const paneBounds = pane?.getBoundingClientRect();
+  const originX = paneBounds?.left ?? 0;
+  const originY = paneBounds?.top ?? 0;
+  const viewportRight = paneBounds?.right ?? window.innerWidth;
+  const viewportBottom = paneBounds?.bottom ?? window.innerHeight;
+  const viewportWidth = paneBounds?.width ?? window.innerWidth;
+  const safeLeft = Math.max(12, (container?.left ?? originX) + 12);
   const safeRight =
-    Math.min(window.innerWidth, container?.right ?? window.innerWidth) - 12;
-  const panelWidth = Math.min(width, window.innerWidth - 64);
+    Math.min(viewportRight, container?.right ?? viewportRight) - 12;
+  const panelWidth = Math.min(width, viewportWidth - 64);
   const left = Math.min(
     Math.max(safeLeft, rect.left),
     Math.max(safeLeft, safeRight - panelWidth),
   );
   const top =
-    rect.bottom + estimatedHeight > window.innerHeight - 12
+    rect.bottom + estimatedHeight > viewportBottom - 12
       ? Math.max(12, rect.top - estimatedHeight - 8)
       : rect.bottom + 8;
-  return { left, top };
+  return { left: left - originX, top: top - originY };
 }
 
 export function TrackerCell({
@@ -231,8 +242,14 @@ export function TrackerCell({
   useEffect(() => {
     if (editingValue && mode === "client") {
       wasEditingRef.current = true;
+      const ratingRoot =
+        anchorRef.current?.closest(
+          ".cd-pane, .cd-client-main, .cd-full-client-preview",
+        ) ?? document;
       (isRating
-        ? document.getElementById(`tc-rating-${date}-${parameter.id}`)
+        ? ratingRoot.querySelector<HTMLElement>(
+            `#${CSS.escape(`tc-rating-${date}-${parameter.id}`)}`,
+          )
         : numberRef.current
       )?.focus();
     } else if (wasEditingRef.current) {

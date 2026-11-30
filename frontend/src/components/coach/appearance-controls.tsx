@@ -2,7 +2,7 @@
 import { Check, Moon, Sun } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { normalizeHex } from "@/lib/ethereal-appearance";
 import { Input as Vari8Input } from "../vari8/components";
 import type { CoachState } from "./model";
@@ -33,6 +33,7 @@ export function AppearanceControls({
   const draftFocused = useRef(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const uploadToken = useRef(0);
+  const accentErrorId = useId();
 
   useEffect(() => {
     if (!draftFocused.current) setDraft(preferences.accent.slice(1));
@@ -178,7 +179,7 @@ export function AppearanceControls({
               <Vari8Input
                 label="Accent hex value"
                 aria-invalid={!!error}
-                aria-describedby={error ? "cd-accent-error" : undefined}
+                aria-describedby={error ? accentErrorId : undefined}
                 className="cd-accent-hex"
                 spellCheck={false}
                 maxLength={7}
@@ -213,7 +214,7 @@ export function AppearanceControls({
           </Button>
         </div>
         {error && (
-          <p id="cd-accent-error" className="cd-field-error" role="alert">
+          <p id={accentErrorId} className="cd-field-error" role="alert">
             {error}
           </p>
         )}

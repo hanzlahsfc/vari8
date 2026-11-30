@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { effectiveLogFields } from "../../../client-app/training-log/model";
 import type { CoachClient } from "../../model";
-import { useCoach } from "../../store";
+import { useCoach, usePane } from "../../store";
 import { useLocalToday } from "../../targets/use-local-today";
 import { templateSetup } from "../../template-setup";
 import { Toggle } from "../../ui";
@@ -715,6 +716,14 @@ function NotePopover({
   onDelete: (id: string) => void;
 }) {
   const { cell, week, exName } = pop;
+  const pane = usePane();
+  // The pane is a size container; a fixed modal inside it would centre on the
+  // pane instead of the window. Portal it to the themed root (or the enclosing
+  // dialog when one is open) so it keeps today's viewport centring.
+  const portalHost =
+    pane?.rootRef.current?.closest("dialog") ??
+    pane?.rootRef.current?.closest(".coach-root") ??
+    (typeof document === "undefined" ? null : document.body);
   // existing notes for this card: exercise-level then per-set
   const existing = [
     ...cell.exerciseNotes.map((n) => ({
@@ -740,7 +749,8 @@ function NotePopover({
     setScope(n.untilWeek === undefined ? "onwards" : "only");
     setTarget(setIndex);
   };
-  return (
+  if (!portalHost) return null;
+  return createPortal(
     <div className="lb-pop-layer">
       <button
         type="button"
@@ -853,6 +863,7 @@ function NotePopover({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    portalHost,
   );
 }

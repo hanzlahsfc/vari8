@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Select as SharedSelect } from "@/components/vari8/components";
 import {
   configuredUnit,
@@ -63,6 +63,7 @@ export function TodayView(props: TodayViewProps) {
   }>();
   const focusRequest = useRef(0);
   const root = useRef<HTMLDivElement>(null);
+  const categorySelectId = useId();
   const all = groups.flatMap((group) => group.parameters);
   const summaries = summaryParameters(groups, config);
   const entry = entries.find((item) => item.date === selectedDate);
@@ -203,7 +204,7 @@ export function TodayView(props: TodayViewProps) {
 
           <div className="ct-entry-content">
             <SharedSelect
-              id="ct-category-select"
+              id={categorySelectId}
               label="Category"
               className="ct-category-select"
               value={effectiveGroup}

@@ -33,10 +33,12 @@ import {
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
 import {
   displayWeek,
   scheduledSessions,
 } from "../../client-app/training-log/model";
+import { SegmentedControl } from "../../vari8/components";
 import {
   allParameters,
   type CoachClient,
@@ -47,7 +49,7 @@ import {
 import { trainingPlanAt } from "../plans/domain";
 import { phaseRanges } from "../plans/phase-planning";
 import type { TrainingSessionLog } from "../plans/types";
-import { useCoach } from "../store";
+import { useCoach, usePaneWidth } from "../store";
 import { addLocalDays, localToday } from "../targets/model";
 import {
   clientTracking,
@@ -70,6 +72,12 @@ import {
   useFadePresence,
 } from "./collapsible";
 import { fillColumns } from "./fill-columns";
+import {
+  applySessionOverride,
+  blocksFor,
+  sessionOverrideFor,
+} from "./peak-view/peak-model";
+import { PeakView } from "./peak-view/peak-view";
 import { enumerateWeeks } from "./timeline-tab";
 import { buildGroups, type Col, type Group } from "./tracker-columns";
 import { temporaryPlanRoute, temporaryPlanTargets } from "./tracker-temporary";
@@ -141,8 +149,25 @@ function sessionMap(state: CoachState, client: CoachClient, mondays: string[]) {
     for (const monday of mondays) {
       const plan = trainingPlanAt(plans.training, monday);
       if (!plan) continue;
-      for (const item of scheduledSessions(plan, displayWeek(plan, monday)))
+      for (const item of scheduledSessions(plan, displayWeek(plan, monday))) {
+        const override = sessionOverrideFor(state, client.id, item.date);
+        if (override.kind === "rest") continue;
+        if (override.kind === "custom") {
+          out.set(item.date, { name: override.label });
+          continue;
+        }
+        if (override.kind === "session") {
+          const applied = applySessionOverride(
+            [item],
+            plan,
+            override,
+            item.date,
+          ).find((candidate) => candidate.date === item.date);
+          if (applied) out.set(item.date, { name: applied.session.name });
+          continue;
+        }
         out.set(item.date, { name: item.session.name });
+      }
     }
   for (const log of state.trainingLogs ?? [])
     if (log.clientId === client.id)
@@ -493,14 +518,16 @@ type NoteTarget = {
   y: number;
 };
 
-export function AthleteTrackerTab({
+export function AthleteDailyTracker({
   client,
   viewer = "coach",
   onOpen,
+  viewSwitch,
 }: {
   client: CoachClient;
   viewer?: "coach" | "client";
   onOpen?: (tab: string, plan?: string) => void;
+  viewSwitch?: ReactNode;
 }) {
   const { state, setState, navigate } = useCoach();
   const today = localToday();
@@ -582,6 +609,7 @@ export function AthleteTrackerTab({
   const [editMulti, setEditMulti] = useState<string[]>([]);
   const [session, setSession] = useState<string | null>(null);
   const [narrow, setNarrow] = useState(false);
+  const paneWidth = usePaneWidth();
   /** Bulk week actions settle instantly instead of animating every row. */
   const [instant, setInstant] = useState(false);
   const instantTimerRef = useRef<number | undefined>(undefined);
@@ -733,16 +761,27 @@ export function AthleteTrackerTab({
 
   useLayoutEffect(() => {
     const update = () => {
-      setNarrow(window.innerWidth < 900);
+      // Table layout follows the pane: at the old 900px window breakpoint the
+      // pane content box measured 647px. The phone shell always stays narrow.
+      setNarrow(paneWidth < 647 || window.innerWidth <= 760);
       const el = scrollerRef.current;
       if (!el) return;
-      const top = el.getBoundingClientRect().top + window.scrollY;
-      setHeight(Math.max(420, window.innerHeight - top - 24));
+      const scrollHost = el.closest<HTMLElement>(".cd-pane-scroll");
+      const paneScroller = scrollHost?.closest(".cd-main-split")
+        ? scrollHost
+        : null;
+      const top = paneScroller
+        ? el.getBoundingClientRect().top
+        : el.getBoundingClientRect().top + window.scrollY;
+      const bottom = paneScroller
+        ? paneScroller.getBoundingClientRect().bottom
+        : window.innerHeight;
+      setHeight(Math.max(420, bottom - top - 24));
     };
     update();
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
-  }, []);
+  }, [paneWidth]);
 
   const centreToday = (flash: boolean) => {
     const el = scrollerRef.current;
@@ -1193,6 +1232,7 @@ export function AthleteTrackerTab({
       .reverse();
     return (
       <section className="trk trk-narrow">
+        {viewSwitch && <div className="trk-toolbar">{viewSwitch}</div>}
         <p className="trk-narrow-note">The tracker is designed for desktop.</p>
         {last.map((d) => (
           <div className="trk-narrow-day" key={d}>
@@ -1556,10 +1596,18 @@ export function AthleteTrackerTab({
   };
 
   let lastPhase: string | undefined;
+  // The pane is a size container, so `position: fixed` inside it would resolve
+  // against the pane. Portal these viewport-positioned popovers to the themed
+  // workspace root (outside the pane) to keep their coordinates unchanged.
+  const overlayHost =
+    typeof document === "undefined"
+      ? null
+      : (sectionRef.current?.closest(".coach-root") ?? document.body);
   return (
     <section className="trk" ref={sectionRef}>
       <style ref={hoverStyleRef} />
       <div className="trk-toolbar">
+        {viewSwitch}
         <span className="trk-range">{rangeLabel}</span>
         <span className="trk-sp" />
         {layoutChanged && (
@@ -1668,124 +1716,132 @@ export function AthleteTrackerTab({
         </div>
       </div>
 
-      {note && (
-        <>
-          <button
-            type="button"
-            className="trk-pop-backdrop"
-            aria-label="Close note"
-            onClick={() => setNote(null)}
-          />
-          <div
-            className="trk-pop"
-            style={{ left: note.x, top: note.y }}
-            role="dialog"
-            aria-label="Add note"
-          >
-            <h4>
-              {formatDate(note.date, {
-                weekday: "short",
-                day: "numeric",
-                month: "short",
-              })}
-              {" · "}
-              {note.col.kind === "coach" ? "Coach note" : note.col.label}
-            </h4>
-            {note.col.kind !== "coach" && (
-              <div className="trk-pop-value">{note.value || "Not logged"}</div>
-            )}
-            <textarea
-              // biome-ignore lint/a11y/noAutofocus: popover opens for typing a note.
-              autoFocus
-              rows={3}
-              value={noteDraft}
-              placeholder="Add note"
-              onChange={(event) => setNoteDraft(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" && (event.metaKey || event.ctrlKey))
-                  saveNote();
-                if (event.key === "Escape") setNote(null);
-              }}
+      {note &&
+        overlayHost &&
+        createPortal(
+          <>
+            <button
+              type="button"
+              className="trk-pop-backdrop"
+              aria-label="Close note"
+              onClick={() => setNote(null)}
             />
-            <div className="trk-pop-actions">
-              <Button variant="ghost" size="sm" onClick={() => setNote(null)}>
-                Cancel
-              </Button>
-              <Button variant="primary" size="sm" onClick={saveNote}>
-                Save note
-              </Button>
-            </div>
-          </div>
-        </>
-      )}
-
-      {edit && (
-        <>
-          <button
-            type="button"
-            className="trk-pop-backdrop"
-            aria-label="Close editor"
-            onClick={closeEdit}
-          />
-          <div
-            className="trk-pop"
-            style={{ left: edit.x, top: edit.y }}
-            role="dialog"
-            aria-label={`Edit ${edit.col.label}`}
-          >
-            <h4>
-              {formatDate(edit.date, {
-                weekday: "short",
-                day: "numeric",
-                month: "short",
-              })}
-              {" · "}
-              {edit.col.label}
-            </h4>
-            <div className="trk-edit-chips">
-              {(editParam?.options ?? []).map((opt) => {
-                const on = editMulti.includes(opt);
-                return (
-                  <button
-                    key={opt}
-                    type="button"
-                    className={`cm-optchip${on ? " on" : ""}`}
-                    aria-pressed={on}
-                    onClick={() =>
-                      setEditMulti(
-                        on
-                          ? editMulti.filter((v) => v !== opt)
-                          : [...editMulti, opt],
-                      )
-                    }
-                  >
-                    {opt}
-                  </button>
-                );
-              })}
-            </div>
-            <div className="trk-pop-actions">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  saveEdit("");
-                  setEdit(null);
+            <div
+              className="trk-pop"
+              style={{ left: note.x, top: note.y }}
+              role="dialog"
+              aria-label="Add note"
+            >
+              <h4>
+                {formatDate(note.date, {
+                  weekday: "short",
+                  day: "numeric",
+                  month: "short",
+                })}
+                {" · "}
+                {note.col.kind === "coach" ? "Coach note" : note.col.label}
+              </h4>
+              {note.col.kind !== "coach" && (
+                <div className="trk-pop-value">
+                  {note.value || "Not logged"}
+                </div>
+              )}
+              <textarea
+                // biome-ignore lint/a11y/noAutofocus: popover opens for typing a note.
+                autoFocus
+                rows={3}
+                value={noteDraft}
+                placeholder="Add note"
+                onChange={(event) => setNoteDraft(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && (event.metaKey || event.ctrlKey))
+                    saveNote();
+                  if (event.key === "Escape") setNote(null);
                 }}
-              >
-                Clear
-              </Button>
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => commitEdit(editMulti.join(", "))}
-              >
-                Done
-              </Button>
+              />
+              <div className="trk-pop-actions">
+                <Button variant="ghost" size="sm" onClick={() => setNote(null)}>
+                  Cancel
+                </Button>
+                <Button variant="primary" size="sm" onClick={saveNote}>
+                  Save note
+                </Button>
+              </div>
             </div>
-          </div>
-        </>
-      )}
+          </>,
+          overlayHost,
+        )}
+
+      {edit &&
+        overlayHost &&
+        createPortal(
+          <>
+            <button
+              type="button"
+              className="trk-pop-backdrop"
+              aria-label="Close editor"
+              onClick={closeEdit}
+            />
+            <div
+              className="trk-pop"
+              style={{ left: edit.x, top: edit.y }}
+              role="dialog"
+              aria-label={`Edit ${edit.col.label}`}
+            >
+              <h4>
+                {formatDate(edit.date, {
+                  weekday: "short",
+                  day: "numeric",
+                  month: "short",
+                })}
+                {" · "}
+                {edit.col.label}
+              </h4>
+              <div className="trk-edit-chips">
+                {(editParam?.options ?? []).map((opt) => {
+                  const on = editMulti.includes(opt);
+                  return (
+                    <button
+                      key={opt}
+                      type="button"
+                      className={`cm-optchip${on ? " on" : ""}`}
+                      aria-pressed={on}
+                      onClick={() =>
+                        setEditMulti(
+                          on
+                            ? editMulti.filter((v) => v !== opt)
+                            : [...editMulti, opt],
+                        )
+                      }
+                    >
+                      {opt}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="trk-pop-actions">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    saveEdit("");
+                    setEdit(null);
+                  }}
+                >
+                  Clear
+                </Button>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => commitEdit(editMulti.join(", "))}
+                >
+                  Done
+                </Button>
+              </div>
+            </div>
+          </>,
+          overlayHost,
+        )}
 
       {session && sessionDetail && (
         <Dialog
@@ -2062,5 +2118,62 @@ function SessionDetail({
         </Button>
       </div>
     </div>
+  );
+}
+
+/**
+ * Tracker tab entry point: the Daily view is the existing tracker; Peak is the
+ * same tracker data laid out per day. The view defaults to Peak when today sits
+ * inside a peak block, and a `peak` route parameter opens a specific block.
+ */
+export function AthleteTrackerTab({
+  client,
+  viewer = "coach",
+  onOpen,
+}: {
+  client: CoachClient;
+  viewer?: "coach" | "client";
+  onOpen?: (tab: string, plan?: string) => void;
+}) {
+  const { state, route } = useCoach();
+  const today = localToday();
+  const routePeak = route.peak;
+  const blocks = blocksFor(state, client.id);
+  const inBlock = blocks.some(
+    (block) => block.startDate <= today && today <= block.endDate,
+  );
+  const [view, setView] = useState<"daily" | "peak">(() =>
+    viewer === "coach" && (routePeak || inBlock) ? "peak" : "daily",
+  );
+  useEffect(() => {
+    if (routePeak) setView("peak");
+  }, [routePeak]);
+  const switchNode =
+    viewer === "coach" ? (
+      <SegmentedControl
+        label="TrackerView"
+        value={view}
+        onValueChange={(value) => setView(value === "peak" ? "peak" : "daily")}
+        options={[
+          { value: "daily", label: "Daily" },
+          { value: "peak", label: "Peak" },
+        ]}
+      />
+    ) : undefined;
+  if (viewer === "coach" && view === "peak")
+    return (
+      <PeakView
+        client={client}
+        viewSwitch={switchNode}
+        initialBlockId={routePeak}
+      />
+    );
+  return (
+    <AthleteDailyTracker
+      client={client}
+      viewer={viewer}
+      onOpen={onOpen}
+      viewSwitch={switchNode}
+    />
   );
 }

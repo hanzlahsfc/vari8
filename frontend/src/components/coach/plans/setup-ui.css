@@ -260,6 +260,32 @@
   color: var(--cd-muted);
   font-size: 0.68rem;
 }
+@container pane (max-width: 507.9px) {
+  .coach-root .cd-plan-module > .cd-core {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .coach-root .cd-plan-module-detail {
+    padding: 0;
+    border: 0;
+  }
+  .coach-root .cd-plan-module-action {
+    justify-self: stretch;
+  }
+  .coach-root .cd-plan-module-action .cd-button {
+    width: 100%;
+  }
+  .coach-root .cd-goal-form {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .coach-root .cd-goal-form > .cd-button {
+    grid-column: 1 / -1;
+  }
+  .coach-root .cd-phase-block-fields {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+}
 @media (max-width: 760px) {
   .coach-root .cd-plan-module > .cd-core {
     grid-template-columns: minmax(0, 1fr);
@@ -284,6 +310,11 @@
   .coach-root .cd-phase-block-fields {
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
+  }
+}
+@container pane (max-width: 187px) {
+  .coach-root .cd-goal-form {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (max-width: 440px) {
@@ -463,6 +494,11 @@
   border-color: var(--cd-accent);
   background: color-mix(in srgb, var(--cd-accent) 8%, transparent);
   color: inherit;
+}
+@container pane (max-width: 647px) {
+  .coach-root .cp-grid {
+    grid-template-columns: 1fr;
+  }
 }
 @media (max-width: 900px) {
   .coach-root .cp-grid {
@@ -753,4 +789,42 @@
 }
 .coach-root .cp-plan-flow .cp-nut-prev-card {
   margin-top: 0;
+}
+
+/* Narrow pane: the plan rail and the plan detail stack. The rail keeps its
+   list width, the detail gets the full frame instead of a squeezed column. */
+@container pane (max-width: 900px) {
+  .coach-root .cp-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .coach-root .cp-side {
+    min-width: 0;
+  }
+  .coach-root .cp-detail,
+  .coach-root .cp-detail.cm-app {
+    width: 100%;
+    min-width: 0;
+  }
+  .coach-root .cp-plan-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Narrow pane: macro tables scroll inside their card instead of pushing the
+   panel wider than the pane. */
+@container pane (max-width: 647px) {
+  .coach-root .cp-macro-table {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+  .coach-root .cp-detail-head {
+    align-items: flex-start;
+  }
+  .coach-root .cp-nut-head {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .coach-root .cp-nut-head > * {
+    min-width: 0;
+  }
 }

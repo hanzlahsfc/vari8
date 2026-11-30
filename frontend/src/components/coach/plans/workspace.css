@@ -69,6 +69,17 @@
 .coach-root .cp-schedule-link {
   margin-top: 20px;
 }
+@container pane (max-width: 347px) {
+  .coach-root .cp-footer {
+    align-items: stretch;
+  }
+  .coach-root .cp-footer .cd-actions {
+    width: 100%;
+  }
+  .coach-root .cp-footer button {
+    flex: 1;
+  }
+}
 @media (max-width: 600px) {
   .coach-root .cp-footer {
     align-items: stretch;
@@ -136,7 +147,7 @@
   background: var(--cd-field);
   color: var(--cd-text);
 }
-@media (max-width: 600px) {
+@container pane (max-width: 347px) {
   .coach-root .cp-footer {
     position: sticky;
     bottom: 62px;
@@ -160,6 +171,37 @@
 .coach-root .cp-mobile-back {
   display: none;
 }
+@container pane (max-width: 347px) {
+  .coach-root .cp-footer .cp-mobile-back {
+    display: inline-flex;
+    flex: 0 0 40px;
+  }
+  .coach-root .cp-footer .cd-actions {
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+  .coach-root .cp-footer .cd-actions > button {
+    padding-inline: 10px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 600px) {
+  .coach-root .cp-footer {
+    position: sticky;
+    bottom: 62px;
+    z-index: 2;
+    padding: 12px 0 14px;
+    backdrop-filter: blur(16px);
+  }
+  .coach-root .cp-footer > p {
+    display: none;
+  }
+  .coach-root .cp-footer button {
+    min-height: 44px;
+  }
+}
+
 @media (max-width: 600px) {
   .coach-root .cp-footer .cp-mobile-back {
     display: inline-flex;

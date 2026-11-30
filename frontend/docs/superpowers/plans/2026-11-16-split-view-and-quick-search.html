@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan · Split view with tabs + Quick search</title>
+<style>
+  :root {
+    --bg: #0b0b0c; --nav: #111113; --surface: #161618; --subtle: #1b1b1e;
+    --raised: #1f1f22; --field: #1c1c1f; --line: #26262a; --text: #f2f2f4;
+    --muted: #9a9aa2; --accent: #eb91b8; --accent-soft: rgba(235,145,184,.14);
+    --ok: #7fc8a1; --warn: #e5bc88;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/22px ui-sans-serif, -apple-system, "SF Pro Text", system-ui, sans-serif; }
+  main { max-width: 1240px; margin: 0 auto; padding: 40px 32px 64px; }
+  h1 { font-size: 30px; line-height: 36px; font-weight: 600; letter-spacing: -.02em; margin: 0 0 6px; }
+  h2 { font-size: 18px; line-height: 24px; font-weight: 600; letter-spacing: -.01em; margin: 0 0 12px; }
+  h3 { font-size: 15px; line-height: 20px; font-weight: 600; margin: 0 0 8px; }
+  p { margin: 0 0 10px; }
+  .sub { color: var(--muted); font-size: 13px; }
+  .over { font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .06em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+  .card { background: var(--surface); border-radius: 20px; padding: 20px 24px; }
+  section { margin-top: 28px; }
+  ul { margin: 0; padding-left: 18px; }
+  li { margin: 4px 0; }
+  li::marker { color: var(--muted); }
+  b { font-weight: 600; }
+  kbd { font: 12px/18px ui-monospace, SFMono-Regular, monospace; background: var(--raised);
+    border-radius: 6px; padding: 1px 6px; color: var(--text); }
+  .pill { display: inline-block; font-size: 12px; line-height: 18px; padding: 2px 10px;
+    border-radius: 999px; background: var(--raised); color: var(--muted); }
+  .pill.a { background: var(--accent-soft); color: var(--accent); }
+  .pill.ok { background: rgba(127,200,161,.14); color: var(--ok); }
+  .pill.w { background: rgba(229,188,136,.14); color: var(--warn); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  td, th { text-align: left; padding: 8px 10px; vertical-align: top; }
+  th { font-size: 12px; color: var(--muted); font-weight: 500; }
+  tr + tr td { border-top: 1px solid var(--line); }
+
+  /* mock: app with split view */
+  .mock { display: grid; grid-template-columns: 170px 1fr; height: 330px; border-radius: 16px;
+    overflow: hidden; background: var(--bg); font-size: 12px; line-height: 16px; }
+  .mock .side { background: var(--nav); padding: 14px 10px; display: flex; flex-direction: column; gap: 6px; }
+  .mock .brand { font-weight: 600; font-size: 14px; margin: 0 4px 6px; }
+  .mock .search { background: var(--field); border-radius: 10px; padding: 7px 10px; color: var(--muted);
+    display: flex; justify-content: space-between; outline: 1.5px solid var(--accent); outline-offset: 1px; }
+  .mock .nav { padding: 6px 8px; border-radius: 8px; color: var(--muted); }
+  .mock .nav.on { background: var(--raised); color: var(--text); }
+  .mock .work { display: grid; grid-template-columns: minmax(0,58fr) 14px minmax(0,42fr); min-width: 0; padding: 10px; gap: 0; }
+  .mock .pane { background: transparent; display: flex; flex-direction: column; min-width: 0; }
+  .mock .tabs { display: flex; gap: 4px; overflow: hidden; padding: 0 0 8px; border-bottom: 1px solid var(--line); }
+  .mock .tab { padding: 5px 10px; border-radius: 8px; color: var(--muted); white-space: nowrap; display: flex; gap: 6px; }
+  .mock .tab.on { background: var(--raised); color: var(--text); }
+  .mock .tab .x { color: var(--muted); }
+  .mock .pane.focus .tab.on { box-shadow: inset 0 -2px 0 var(--accent); }
+  .mock .body { flex: 1; padding: 10px 2px; display: flex; flex-direction: column; gap: 8px; }
+  .mock .blk { background: var(--surface); border-radius: 10px; }
+  .mock .div { display: flex; align-items: center; justify-content: center; cursor: col-resize; }
+  .mock .div i { width: 3px; height: 40px; border-radius: 3px; background: var(--accent); opacity: .8; }
+  .mock .bub { background: var(--raised); border-radius: 10px; padding: 6px 8px; width: 70%; }
+  .mock .bub.me { margin-left: auto; background: color-mix(in srgb, var(--accent) 16%, var(--surface)); }
+
+  /* mock: palette */
+  .pal { background: var(--surface); border-radius: 20px; padding: 10px; font-size: 13px; max-width: 520px; }
+  .pal .in { background: var(--field); border-radius: 12px; padding: 10px 12px; display: flex; justify-content: space-between; }
+  .pal .grp { padding: 10px 8px 4px; }
+  .pal .row { display: flex; justify-content: space-between; align-items: center; padding: 7px 10px; border-radius: 10px; }
+  .pal .row.on { background: var(--raised); }
+  .pal mark { background: none; color: var(--accent); font-weight: 600; }
+  .pal .hint { color: var(--muted); font-size: 12px; }
+  .foot { display: flex; gap: 14px; color: var(--muted); font-size: 12px; padding: 10px 8px 2px; border-top: 1px solid var(--line); margin-top: 8px; }
+  .q { counter-reset: q; }
+  .q li { list-style: none; margin: 0 0 12px; padding-left: 30px; position: relative; }
+  .q li::before { counter-increment: q; content: counter(q); position: absolute; left: 0; top: 0;
+    width: 20px; height: 20px; border-radius: 999px; background: var(--accent-soft); color: var(--accent);
+    font-size: 12px; line-height: 20px; text-align: center; font-weight: 600; }
+  .rec { color: var(--accent); font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="over">Plan for review · not built yet</div>
+  <h1>Split view with tabs + Quick search</h1>
+  <p class="sub">Coach workspace (<code>/coach</code>). Client app and dashboard builder untouched. Built in 3 steps, each stopping for your review.</p>
+
+  <section class="grid">
+    <div class="card">
+      <div class="over">What it looks like</div>
+      <div class="mock" role="img" aria-label="Sketch of the split view">
+        <div class="side">
+          <div class="brand">infinity.</div>
+          <div class="search"><span>Search…</span><span>⌘K</span></div>
+          <div class="nav on">Clients</div><div class="nav">Templates</div>
+          <div class="nav">Check-ins</div><div class="nav">Messages</div><div class="nav">Notes &amp; to-dos</div>
+        </div>
+        <div class="work">
+          <div class="pane focus">
+            <div class="tabs"><span class="tab on">Amara Lewis <span class="x">×</span></span><span class="tab">Clients</span></div>
+            <div class="body"><div class="blk" style="height:36px"></div><div class="blk" style="flex:1"></div></div>
+          </div>
+          <div class="div" title="Drag to resize"><i></i></div>
+          <div class="pane">
+            <div class="tabs"><span class="tab on">Messages <span class="x">×</span></span></div>
+            <div class="body"><div class="bub">How did the session feel?</div><div class="bub me">Good, thanks!</div><div class="bub">Great, see check-in.</div></div>
+          </div>
+        </div>
+      </div>
+      <p class="sub" style="margin-top:10px">Two panes, each with its own tabs. Pink underline marks the pane you're working in. Drag the divider to resize.</p>
+    </div>
+    <div class="card">
+      <div class="over">Quick search (⌘K)</div>
+      <div class="pal" role="img" aria-label="Sketch of the search palette">
+        <div class="in"><span>am</span><span class="hint">Esc</span></div>
+        <div class="grp over">Clients</div>
+        <div class="row on"><span><mark>Am</mark>ara Lewis <span class="hint">· Contest prep · Week 7</span></span><span class="hint">Open ↵</span></div>
+        <div class="row"><span><mark>Am</mark>ara Lewis › Tracker</span><span class="hint"></span></div>
+        <div class="grp over">Templates</div>
+        <div class="row"><span><mark>Am</mark>ara · Bikini training example <span class="hint">· Training</span></span><span class="pill">Training</span></div>
+        <div class="grp over">Pages</div>
+        <div class="row"><span>Messages › <mark>Am</mark>ara Lewis</span><span class="hint"></span></div>
+        <div class="foot"><span><kbd>↑↓</kbd> move</span><span><kbd>↵</kbd> open</span><span><kbd>⌘↵</kbd> new tab</span><span><kbd>⇧↵</kbd> open beside</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="grid">
+    <div class="card">
+      <h2>1 · Quick search</h2>
+      <ul>
+        <li><b>Where:</b> a search field at the top of the side menu, under the logo. Collapsed menu → search icon. <kbd>⌘K</kbd> / <kbd>Ctrl K</kbd> opens it from anywhere.</li>
+        <li><b>Finds:</b> clients (name, email, phase) and their tabs (Tracker, Timeline, Plans, Check-ins, Setup…), templates (client setups, nutrition, training, supplement plans), and pages (Check-ins, Messages per client, Notes).</li>
+        <li><b>Empty search:</b> shows your last 5 opened items, then the pages.</li>
+        <li><b>Matching:</b> ignores case and accents, matches word starts first (“am” → Amara), tolerates small typos. Max 6 results per group, matched letters in pink.</li>
+        <li><b>Keyboard:</b> <kbd>↑↓</kbd> move, <kbd>↵</kbd> open here, <kbd>⌘↵</kbd> new tab, <kbd>⇧↵</kbd> open beside (split), <kbd>Esc</kbd> close. Screen-reader friendly (combobox + list).</li>
+        <li><b>Look:</b> shared popup surface, same type scale, works in dark and light.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>2 · Split view with tabs</h2>
+      <ul>
+        <li><b>Tabs:</b> every page opens in a tab at the top of the workspace. Clicking the side menu replaces the current tab (like today); <kbd>⌘</kbd>-click or middle-click opens a new tab. Tabs show the page name, e.g. “Amara Lewis”, “Messages”.</li>
+        <li><b>Split:</b> up to 2 panes side by side, each with its own tabs. Open beside via: drag a tab to the right edge, “Open beside” in a tab’s menu, <kbd>⇧↵</kbd> in search, or the message button on a client profile (opens that chat beside the profile).</li>
+        <li><b>Resize:</b> drag the divider like in Devin. Double-click resets to 50/50. Keyboard: focus the divider, <kbd>←→</kbd>. Each pane keeps at least ~480&nbsp;px.</li>
+        <li><b>Live sync:</b> both panes use the same data, so sending a message or logging a change shows up in the other pane immediately.</li>
+        <li><b>Each pane is its own page:</b> tracker, timeline, meal-plan columns etc. adapt to the pane’s width, not the window’s. A full-width pane looks exactly like today.</li>
+        <li><b>Safety:</b> unsaved editor changes are protected per tab — closing the tab asks first.</li>
+        <li><b>Remembered:</b> open tabs, split and divider position survive a reload. The link in the address bar follows the pane you’re working in.</li>
+        <li><b>Small windows:</b> when the workspace is too narrow for two panes (~1100&nbsp;px), only the focused pane shows; tabs stay.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Build order</h2>
+    <table>
+      <tr><th style="width:150px">Step</th><th>What you get</th><th style="width:180px">Review</th></tr>
+      <tr><td><span class="pill a">Step 1</span><br>Quick search</td><td>Search field + ⌘K palette, results, recent items, keyboard. Opens items in the current page (new tab / beside arrive with step 3).</td><td>Try it in Chrome</td></tr>
+      <tr><td><span class="pill a">Step 2</span><br>Groundwork</td><td>Pages learn to size themselves by their pane instead of the window, and each pane gets its own navigation. <b>Nothing should look different</b> — I check every page against today’s screenshots.</td><td>Short confirmation only</td></tr>
+      <tr><td><span class="pill a">Step 3</span><br>Tabs + split</td><td>Tab bar, second pane, divider resize, open-beside everywhere, remembered layout, search ⌘↵ / ⇧↵.</td><td>Try it in Chrome</td></tr>
+    </table>
+  </section>
+
+  <section class="grid">
+    <div class="card">
+      <h2>Under the hood (short)</h2>
+      <ul>
+        <li>Today the whole app reads one route from the address bar. Each pane gets its own route through a small wrapper, so existing pages work unchanged inside a pane.</li>
+        <li>About 110 width rules in the stylesheets switch from window width to pane width (container queries). The tracker/timeline “designed for desktop” check and popover positions follow the pane too.</li>
+        <li>Layout state (tabs, split ratio, focused pane) is saved with your workspace preferences in this browser.</li>
+        <li>Tests: search ranking, tab/split rules (open, close, move, resize limits). Browser checks: every page at full width unchanged, Messages beside Amara’s profile at 1920 and 2560, dark + light, resize by mouse and keyboard.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>Not included</h2>
+      <ul>
+        <li>More than 2 panes, or panes stacked top/bottom.</li>
+        <li>Searching inside message text, notes or check-in answers.</li>
+        <li>Actions in search (“New client”, “New template”).</li>
+        <li>Tabs/split on phone-size screens, the client app, the dashboard builder.</li>
+      </ul>
+      <p class="sub" style="margin-top:10px">Any of these can follow later.</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Decisions (owner, 16 Nov)</h2>
+    <ul>
+      <li><b>Tabs:</b> per pane — each side has its own tab row; tabs can be dragged between panes.</li>
+      <li><b>Side-menu click:</b> replaces the current tab; <kbd>⌘</kbd>-click / middle-click opens a new tab.</li>
+      <li><b>Search scope:</b> names and titles only.</li>
+      <li><b>Order:</b> quick search first, then groundwork, then tabs + split.</li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>

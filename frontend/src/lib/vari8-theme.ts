@@ -267,14 +267,14 @@ function makeSurfaceRoles(
         canvas: "#F2F2F4",
         "surface-navigation": "#FFFFFF",
         surface: "#FFFFFF",
-        "surface-subtle": "#F7F7F8",
-        "surface-raised": "#FFFFFF",
-        "surface-inset": "#F2F2F4",
+        "surface-subtle": "#F5F5F7",
+        "surface-raised": "#F0F0F3",
+        "surface-inset": "#F5F5F7",
         "surface-interactive": "#EDEDF0",
-        "surface-selected": "#E6E6EA",
-        "surface-featured": "#F7F7F8",
+        "surface-selected": "#E2E2E7",
+        "surface-featured": "#F5F5F7",
         "surface-overlay": "#FFFFFF",
-        field: "#F2F2F4",
+        field: "#F5F5F7",
       };
 }
 
@@ -317,11 +317,11 @@ function statusColor(
           danger: "#A43C3D",
           info: "#385EAB",
         };
-  return contrastSafe(palette[tone], surfaces, 4.5);
+  return contrastSafe(palette[tone], surfaces, mode === "light" ? 4.8 : 4.5);
 }
 
 function modeAccentSoft(mode: Vari8Mode, accent: string): string {
-  const base = mode === "dark" ? "#1B1B1E" : "#F7F7F8";
+  const base = mode === "dark" ? "#1B1B1E" : "#F5F5F7";
   return mixHex(base, accent, 0.13);
 }
 
@@ -367,7 +367,14 @@ export function vari8Theme({
   const actionContrastPole = onAction === "#000000" ? "#FFFFFF" : "#000000";
   const actionHover = mixHex(action, actionContrastPole, 0.04);
   const actionActive = mixHex(action, actionContrastPole, 0.08);
-  const accentText = contrastSafe(rawAccent, readableSurfaces, 4.5);
+  // Light text sits on a canvas one tone below its cards, so accent text needs
+  // a little more margin than dark's many closely-spaced steps. Dark keeps the
+  // original target so existing dark output is unchanged.
+  const accentText = contrastSafe(
+    rawAccent,
+    readableSurfaces,
+    mode === "light" ? 5 : 4.5,
+  );
   const focus = contrastSafe(rawAccent, readableSurfaces, 3);
   // Decorative lighting stays close to neutral so saturated preferences do
   // not turn every highlight into a second accent surface.

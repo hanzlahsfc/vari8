@@ -336,6 +336,7 @@ export function SupplementEditor({
     ),
   );
   const [focusTimingId, setFocusTimingId] = useState<string | null>(null);
+  const editorRef = useRef<HTMLDivElement>(null);
   const timingOptionsId = useId();
   const serialize = (n: string, list: ItemDraft[]) =>
     JSON.stringify({ name: n.trim(), items: list });
@@ -487,7 +488,9 @@ export function SupplementEditor({
 
   useLayoutEffect(() => {
     if (!focusTimingId) return;
-    const input = document.getElementById(`supp-timing-${focusTimingId}`);
+    const input = editorRef.current?.querySelector<HTMLInputElement>(
+      `#${CSS.escape(`supp-timing-${focusTimingId}`)}`,
+    );
     if (input instanceof HTMLInputElement) {
       input.focus();
       input.setSelectionRange(input.value.length, input.value.length);
@@ -522,7 +525,7 @@ export function SupplementEditor({
   );
 
   return (
-    <div className="supp-editor">
+    <div className="supp-editor" ref={editorRef}>
       <datalist id={timingOptionsId}>
         {suggestions.map((timing) => (
           <option key={timing} value={timing} />

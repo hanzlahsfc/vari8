@@ -8,6 +8,7 @@ import {
   type AthleteOverviewSetting,
   isAthleteOverviewSetting,
 } from "./athlete/overview-widgets";
+import { adoptPeakDemo } from "./athlete/peak-view/demo";
 import { isTimelineEvent, type TimelineEvent } from "./athlete/timeline";
 import { adoptAthleteDataDemo } from "./athlete-data-demo";
 import { adoptAthleteProfileDemo } from "./athlete-profile-demo";
@@ -17,6 +18,8 @@ import {
   isValidDashboardDraft,
 } from "./builder/schema";
 import { adoptClientAppDemo } from "./client-app-demo";
+import { adoptCompetitionDemo } from "./competitions/demo";
+import { migrateContestDates } from "./competitions/model";
 import { isPlanLibraryValue } from "./library";
 import { adoptLibraryDemo } from "./library-demo";
 import { isClientPlans, plansOwnedBy, planTargets } from "./plans/domain";
@@ -35,6 +38,7 @@ import type {
   TrainingPlan,
   TrainingSessionLog,
 } from "./plans/types";
+import { adoptShowDayDemo } from "./show-day/demo";
 import type { SupplementPlan } from "./supplements/model";
 import {
   type ActivityMetric,
@@ -67,6 +71,7 @@ export type Section =
   | "clients"
   | "templates"
   | "check-ins"
+  | "competitions"
   | "messages"
   | "notes";
 export type Route = {
@@ -77,9 +82,284 @@ export type Route = {
   plan?: string;
   module?: string;
   tab?: string;
+  /** Open competition panel on the Competitions page. */
+  competition?: string;
   /** Training editor week to open (plan week number). */
   week?: string;
+  /** Peak block to open in the athlete's Tracker tab. */
+  peak?: string;
+  /** Competition entry whose show-day schedule is open. */
+  entry?: string;
 };
+
+/** Optional named date range on the Competitions page. */
+export type Season = {
+  id: string;
+  name: string;
+  /** ISO date */
+  startDate: string;
+  /** ISO date */
+  endDate: string;
+};
+
+export type Division =
+  | "fit-model"
+  | "bikini"
+  | "wellness"
+  | "figure"
+  | "womens-physique"
+  | "womens-bodybuilding"
+  | "mens-physique"
+  | "classic-physique"
+  | "mens-bodybuilding";
+
+/** One show the coach plans around; shared by every athlete entered. */
+export type Competition = {
+  id: string;
+  name: string;
+  federation?: string;
+  drugTested?: boolean;
+  /** Show day, YYYY-MM-DD */
+  date: string;
+  endDate?: string;
+  venue?: string;
+  city?: string;
+  website?: string;
+  registrationDeadline?: string;
+  /** "Posing music" and other dated items. */
+  deadlines?: { id: string; label: string; date: string }[];
+  /** Local date-time strings on the show date, e.g. "2026-10-03T10:30". */
+  times?: {
+    registration?: string;
+    weighIn?: string;
+    athleteMeeting?: string;
+    prejudging?: string;
+    finals?: string;
+  };
+  notes?: string;
+  /** Visible to athletes. */
+  attendance?: "going" | "maybe" | "not-going" | "remote";
+  /** Private to the coach. */
+  travel?: { arrive?: string; leave?: string; hotel?: string; notes?: string };
+};
+
+/** One athlete in one competition. */
+export type CompetitionEntry = {
+  id: string;
+  competitionId: string;
+  clientId: string;
+  divisions: Division[];
+  /** "Open 163 cm", "Masters 40+" */
+  classLabel?: string;
+  status: "considering" | "planned" | "registered" | "competed" | "withdrawn";
+  result?: { placing?: string; note?: string };
+};
+/** Workspace day-type label for peak blocks. Standard chip style, no colours. */
+export type DayType = { id: string; label: string };
+
+/**
+ * Workspace list of coach-defined prescription columns. Visible only in the
+ * coach's Peak view and the athlete's own app; never in shared views.
+ */
+export type PrescriptionColumn = {
+  id: string;
+  label: string;
+  unit?: string;
+  kind: "number" | "text" | "tick";
+  group: "nutrition" | "electrolytes" | "training" | "expenditure" | "more";
+};
+
+/**
+ * One Peak-view column setting. `source` decides where the value comes from;
+ * built-in nutrition sources are split per macro so the grid can show C, P and
+ * F as separate columns (the handoff's single "nutrition" entry).
+ */
+export type PeakColumnSource =
+  | { parameterId: string }
+  | { prescriptionColumnId: string }
+  | {
+      builtIn:
+        | "nutrition"
+        | "carbs"
+        | "protein"
+        | "fat"
+        | "calories"
+        | "salt"
+        | "water"
+        | "session"
+        | "intensity"
+        | "cardio"
+        | "steps"
+        | "posing"
+        | "peel"
+        | "shave"
+        | "travel"
+        | "check-in"
+        | "photos";
+    };
+
+export type PeakColumn = {
+  source: PeakColumnSource;
+  side: "prescribed" | "tracked" | "both";
+  /** Tracked columns only; which athlete log the field appears in. */
+  log?: "morning" | "evening" | "both" | "not-asked";
+  unit?: string;
+  decimals?: 0 | 1 | 2;
+  summary?: "avg" | "sum" | "count" | "none";
+  tolerancePercent?: number;
+};
+
+/** Prescription + athlete notes for one day. Tracked values never live here. */
+export type PeakDay = {
+  dayTypeId?: string;
+  temporaryNutritionId?: string;
+  salt?: number;
+  water?: { liters?: number; toThirst?: boolean };
+  training?: {
+    sessionId?: string;
+    rest?: boolean;
+    label?: string;
+    intensity?: string;
+  };
+  custom?: Record<string, number | string | boolean>;
+  cardioMinutes?: number;
+  steps?: number;
+  posingMinutes?: number;
+  peel?: boolean;
+  shave?: boolean;
+  travel?: string;
+  athleteNote?: string;
+  coachNote?: string;
+  /** Ticked by the athlete; mirrors the normal tracker. */
+  peelDone?: boolean;
+  shaveDone?: boolean;
+  /** Drives "Updated by your coach" in the athlete app. */
+  updatedAt?: string;
+};
+
+export type PeakLayout = {
+  groups: {
+    id: string;
+    label: string;
+    columnIds: string[];
+    collapsed?: boolean;
+  }[];
+};
+
+/** A custom date range that holds the day-by-day peak prescription. */
+export type PeakBlock = {
+  id: string;
+  clientId: string;
+  seasonId?: string;
+  startDate: string;
+  endDate: string;
+  /** Shows inside the range; their dates derive "Show day". */
+  entryIds: string[];
+  layout: PeakLayout;
+  columns: Record<string, PeakColumn>;
+  saltUnit?: "g-salt" | "mg-sodium";
+  days: Record<string, PeakDay>;
+  checkIn?: { poses: string[]; video: boolean; recurringUsePeakForm?: boolean };
+  debrief?: {
+    worked?: string;
+    change?: string;
+    stageLook?: string;
+    writtenAt: string;
+  };
+};
+
+/**
+ * Saved Peak block structure: layout, column settings and a day-type sequence
+ * relative to the block's last show day. It never carries prescription values,
+ * tracked values, temporary nutrition ids or check-in settings.
+ */
+export type PeakBlockTemplate = {
+  id: string;
+  name: string;
+  layout: PeakLayout;
+  columns: Record<string, PeakColumn>;
+  /** Offset 0 is the last show day; negative is before it. */
+  dayTypes: { offset: number; dayTypeId?: string }[];
+  saltUnit?: "g-salt" | "mg-sodium";
+  updatedAt: string;
+};
+
+/** Competition event times a show-day item can stay linked to. */
+export type ShowDayEventTime = keyof NonNullable<Competition["times"]>;
+
+/** One row of a show-day schedule. Times are venue wall-clock ("HH:mm"). */
+export type ShowDayItem = {
+  id: string;
+  dayId: string;
+  /** Fixed clock time. */
+  time?: string;
+  /** Relative to the stage time; negative = before. */
+  offsetMinutes?: number;
+  /** Follows the competition's own event time instead of a stored copy. */
+  linkedEventTime?: ShowDayEventTime;
+  category: string;
+  title: string;
+  body?: string;
+  highlight?: boolean;
+  formCheck?: boolean;
+  /** Nutrition option on the block's show day. */
+  mealOptionId?: string;
+  /** Ticked by the athlete; the coach only reads it. */
+  done?: boolean;
+};
+
+/**
+ * Show-day schedule for one competition entry, per handoff section 10. The
+ * stage time is coach-only; relative items move by computation, so changing it
+ * rewrites nothing except `stageTime` and `stageTimeUpdatedAt`.
+ */
+export type ShowDayPlan = {
+  id: string;
+  entryId: string;
+  /** "HH:mm" */
+  stageTime?: string;
+  stageTimeUpdatedAt?: string;
+  tanning?: { company?: string; time?: string };
+  fluidGuidance?: string;
+  days: { id: string; label: string; date: string }[];
+  items: ShowDayItem[];
+  packing: { id: string; text: string; done: boolean }[];
+  /** The 30-minute grid option. Off by default in the athlete app. */
+  gridEvery30?: boolean;
+};
+
+/**
+ * Saved show-day structure for the library. Days keep their offset from the
+ * show date, never a date; item bodies are dropped unless the coach ticks
+ * "Include instructions".
+ */
+export type ShowDayTemplate = {
+  id: string;
+  name: string;
+  description?: string;
+  updatedAt: string;
+  days: { id: string; label: string; offsetDays: number }[];
+  items: {
+    id: string;
+    dayId: string;
+    time?: string;
+    offsetMinutes?: number;
+    linkedEventTime?: ShowDayEventTime;
+    category: string;
+    title: string;
+    body?: string;
+    highlight?: boolean;
+    formCheck?: boolean;
+    mealOptionId?: string;
+  }[];
+  /** Packing texts only; ticks are per schedule. */
+  packing: string[];
+  gridEvery30?: boolean;
+};
+
+/** Saved skips/replacements for recurring check-ins (settings handoff). */
+export type CheckInMove = { clientId: string; from: string; to: string | null };
+
 export type CustomParameterType =
   | "number"
   | "rating"
@@ -144,6 +424,14 @@ export const PARAMETERS: Parameter[] = [
     ...avgTrend,
     "Target vs actual",
   ]),
+  parameter(
+    "weight-pm",
+    "Bodyweight evening",
+    "Weight basics",
+    ["kg", "lb"],
+    64.8,
+    [...avgTrend, "Target vs actual"],
+  ),
   parameter(
     "time",
     "Weigh-in time",
@@ -605,6 +893,25 @@ export const PARAMETERS: Parameter[] = [
     ["No", "Yes"],
   ),
   parameter("daily-note", "Client daily note", "Notes", [], "", [], "text"),
+  // Peak-view parameters. They join the normal catalog so coaches can use them
+  // outside a block too.
+  parameter("look", "Look", "Peak", ["choice"], "Full", [], "choice", [
+    "Flat",
+    "Full",
+    "Spilled",
+  ]),
+  parameter("look-score", "Look score", "Peak", ratingUnits, 7, avgTrend),
+  parameter("posing-minutes", "Posing", "Peak", ["min"], 20, avgTrend),
+  parameter(
+    "peak-symptoms",
+    "Peak symptoms",
+    "Peak",
+    ["symptoms"],
+    "",
+    [],
+    "multi-choice",
+    ["Dizziness", "Cramps", "Headache", "Nausea", "Confusion", "Other"],
+  ),
 ];
 
 // Keep the legacy extension point for saved templates; nutrition fields are now selectable.
@@ -732,6 +1039,8 @@ export type Variant = {
   timeline?: TimelineSetup;
   /** Tracker group/field layout; absent keeps the automatic grouping. */
   trackerLayout?: TrackerLayout;
+  /** Peak-view layout saved on this template variant (layout only, no values). */
+  peakLayout?: PeakLayout;
   training: {
     options?: TrainingOptions;
     defaults?: Record<TrainingOptionKey, string>;
@@ -770,6 +1079,8 @@ export type Extra = {
   date: string;
   type: "Full" | "Custom";
   note: string;
+  /** "peak" renders the minimal peak check-in form (photos, optional video, note). */
+  form?: "peak";
 };
 export type Plan = {
   calories: number;
@@ -787,6 +1098,10 @@ export type CoachClient = WorkspaceClient & {
   timelineEvents?: TimelineEvent[];
   /** Persisted client tracker log; falls back to `entries` when absent. */
   tracking?: { entries: TrackerEntry[]; text: Record<string, string> };
+  /** Last time the athlete saw each Peak day, keyed by ISO date. */
+  peakSeen?: Record<string, string>;
+  /** Last time the athlete saw each show-day plan, keyed by plan id. */
+  showDaySeen?: Record<string, string>;
   /** Coach notes per timeline week, keyed by the week's Monday ISO date. */
   weekNotes?: Record<string, string>;
   schedules: Schedule[];
@@ -834,6 +1149,8 @@ export type Message = {
   link?: { label: string; route: Route };
   links?: { label: string; route: Route }[];
   local?: boolean;
+  /** Present on a form check the athlete sent from their show-day schedule. */
+  formCheck?: { planId: string; itemId: string; label: string };
 };
 export type Submission = {
   id: string;
@@ -847,6 +1164,10 @@ export type Submission = {
   photos?: { pose: string; src: string; question?: string }[];
   note: string;
   flags: { exercise: string; set: number; date: string; text: string }[];
+  /** Set when the minimal peak check-in form produced this submission. */
+  form?: "peak";
+  /** Optional athlete video from a peak check-in (Messages attachment shape). */
+  video?: Media;
   response?: { text: string; video?: Media; changes: string[]; date: string };
 };
 export type ReviewDraft = {
@@ -868,8 +1189,12 @@ export type PlanLibrary = {
   training: LibraryEntry<TrainingPlan>[];
   nutrition: LibraryEntry<MealPlan>[];
   supplements: LibraryEntry<SupplementPlan>[];
+  /** Saved Peak block structure (no numbers); optional for older workspaces. */
+  peakBlockTemplates?: PeakBlockTemplate[];
+  /** Saved show-day structures (offsets and categories, no amounts). */
+  showDayTemplates?: ShowDayTemplate[];
 };
-export type LibraryKind = keyof PlanLibrary;
+export type LibraryKind = "training" | "nutrition" | "supplements";
 export type LibraryEntry<T> = {
   id: string;
   name: string;
@@ -913,6 +1238,9 @@ export type CoachState = {
       | 21
       | 22
       | 23;
+    competitionDemo?: 1;
+    peakDemo?: 1;
+    showDayDemo?: 1;
   };
   exerciseLibrary?: ExerciseDefinition[];
   coachNotes?: { id: string; text: string }[];
@@ -949,6 +1277,24 @@ export type CoachState = {
   timelineOrder?: "newest" | "oldest";
   /** Coach-wide "compare with logged" toggle on the timeline tab. */
   timelineCompare?: boolean;
+  /** Coach-wide "weeks out" countdown labels on the timeline tab. */
+  timelineWeeksOut?: boolean;
+  /** Optional named season ranges for competition planning. */
+  seasons?: Season[];
+  /** Shows the coach plans around; shared across athletes. */
+  competitions?: Competition[];
+  /** One athlete in one competition. */
+  competitionEntries?: CompetitionEntry[];
+  /** Workspace day-type labels used by peak blocks. Absent = defaults. */
+  dayTypes?: DayType[];
+  /** Workspace coach-defined prescription columns. */
+  prescriptionColumns?: PrescriptionColumn[];
+  /** Peak blocks (custom date ranges) keyed by athlete. */
+  peakBlocks?: PeakBlock[];
+  /** Show-day schedules, at most one per competition entry. */
+  showDayPlans?: ShowDayPlan[];
+  /** Skipped or moved recurring check-ins; only `to: null` is used now. */
+  checkInMoves?: CheckInMove[];
   messages: Message[];
   drafts: Record<
     string,
@@ -966,6 +1312,10 @@ export type CoachState = {
     priorityNotifications: boolean;
     logo?: { name: string; dataUrl: string };
     sidebarCollapsed?: boolean;
+    /** The coach's saved default Peak-view layout. */
+    peakLayout?: PeakLayout;
+    /** Poses and video choice applied to a new Peak block's check-in settings. */
+    peakCheckInDefaults?: { poses: string[]; video: boolean };
   };
 };
 export type Event = {
@@ -1546,6 +1896,18 @@ export function switchVariant(
     ),
   };
 }
+/** A recurring check-in skipped through `checkInMoves` (settings handoff). */
+export function checkInSkipped(
+  state: CoachState,
+  clientId: string,
+  date: string,
+): boolean {
+  return (state.checkInMoves ?? []).some(
+    (move) =>
+      move.clientId === clientId && move.from === date && move.to === null,
+  );
+}
+
 export function eventsBetween(
   state: CoachState,
   start: string,
@@ -1584,7 +1946,10 @@ export function eventsBetween(
       const schedule = [...c.schedules]
         .sort((a, b) => b.effective.localeCompare(a.effective))
         .find((s) => s.effective <= date);
-      if (schedule?.weekdays.includes(weekday))
+      if (
+        schedule?.weekdays.includes(weekday) &&
+        !checkInSkipped(state, c.id, date)
+      )
         put(`recurring:${c.id}:${date}`, c.id, date, "Recurring", "Full");
     }
   }
@@ -1921,11 +2286,22 @@ export function seedState(today: string = localToday()): CoachState {
       priorityNotifications: true,
     },
   };
-  return adoptLibraryDemo(
-    adoptTrainingLogDemo(
-      adoptAthleteDataDemo(
-        adoptAthleteProfileDemo(
-          adoptClientAppDemo(adoptAmaraTrainingExample(seeded), today),
+  return migrateContestDates(
+    adoptShowDayDemo(
+      adoptPeakDemo(
+        adoptCompetitionDemo(
+          adoptLibraryDemo(
+            adoptTrainingLogDemo(
+              adoptAthleteDataDemo(
+                adoptAthleteProfileDemo(
+                  adoptClientAppDemo(adoptAmaraTrainingExample(seeded), today),
+                  today,
+                ),
+                today,
+              ),
+              today,
+            ),
+          ),
           today,
         ),
         today,
@@ -1980,6 +2356,9 @@ const date: Guard = (v) =>
   typeof v === "string" &&
   /^\d{4}-\d{2}-\d{2}$/.test(v) &&
   !Number.isNaN(Date.parse(v));
+/** Competition event times are local date-time strings ("2026-10-03T10:30"). */
+const localDateTime: Guard = (v) =>
+  typeof v === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?$/.test(v);
 const logoGuard = obj({
   name: (v) => typeof v === "string" && v.length > 0 && v.length <= 200,
   dataUrl: (v) =>
@@ -2073,6 +2452,7 @@ const variantGuard = obj({
   // malformed group data on load instead of rejecting the whole workspace.
   timeline: opt(record),
   trackerLayout: opt(record),
+  peakLayout: opt(record),
   training: obj({
     options: opt(
       obj({
@@ -2128,12 +2508,23 @@ const templateGuard: Guard = (v) =>
   (v as Template).variants.length > 0 &&
   (v as Template).variants.some((x) => x.id === (v as Template).defaultVariant);
 const routeGuard = obj({
-  section: one(["clients", "templates", "check-ins", "messages", "notes"]),
+  section: one([
+    "clients",
+    "templates",
+    "check-ins",
+    "competitions",
+    "messages",
+    "notes",
+  ]),
   client: opt(str),
   editor: opt(str),
   review: opt(str),
   plan: opt(str),
   tab: opt(str),
+  competition: opt(str),
+  week: opt(str),
+  peak: opt(str),
+  entry: opt(str),
 });
 const changeGuard = obj({
   field: one([
@@ -2252,6 +2643,215 @@ const clientGuard = obj({
     }),
   ),
   weekNotes: opt(dict(str)),
+  peakSeen: opt(dict(str)),
+  showDaySeen: opt(dict(str)),
+});
+const divisionGuard = one([
+  "fit-model",
+  "bikini",
+  "wellness",
+  "figure",
+  "womens-physique",
+  "womens-bodybuilding",
+  "mens-physique",
+  "classic-physique",
+  "mens-bodybuilding",
+]);
+const seasonGuard = obj({
+  id: str,
+  name: str,
+  startDate: date,
+  endDate: date,
+});
+const competitionGuard = obj({
+  id: str,
+  name: str,
+  federation: opt(str),
+  drugTested: opt(bool),
+  date,
+  endDate: opt(date),
+  venue: opt(str),
+  city: opt(str),
+  website: opt(str),
+  registrationDeadline: opt(date),
+  deadlines: opt(arr(obj({ id: str, label: str, date }))),
+  times: opt(
+    obj({
+      registration: opt(localDateTime),
+      weighIn: opt(localDateTime),
+      athleteMeeting: opt(localDateTime),
+      prejudging: opt(localDateTime),
+      finals: opt(localDateTime),
+    }),
+  ),
+  notes: opt(str),
+  attendance: opt(one(["going", "maybe", "not-going", "remote"])),
+  travel: opt(
+    obj({
+      arrive: opt(str),
+      leave: opt(str),
+      hotel: opt(str),
+      notes: opt(str),
+    }),
+  ),
+});
+const competitionEntryGuard = obj({
+  id: str,
+  competitionId: str,
+  clientId: str,
+  divisions: arr(divisionGuard),
+  classLabel: opt(str),
+  status: one([
+    "considering",
+    "planned",
+    "registered",
+    "competed",
+    "withdrawn",
+  ]),
+  result: opt(obj({ placing: opt(str), note: opt(str) })),
+});
+const showDayEventTimes = [
+  "registration",
+  "weighIn",
+  "athleteMeeting",
+  "prejudging",
+  "finals",
+] as const;
+/** Show-day times are venue wall-clock strings ("HH:mm"). */
+const clockTime: Guard = (v) =>
+  typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+const showDayItemGuard = obj({
+  id: str,
+  dayId: str,
+  time: opt(clockTime),
+  offsetMinutes: opt(num),
+  linkedEventTime: opt(one(showDayEventTimes)),
+  category: str,
+  title: str,
+  body: opt(str),
+  highlight: opt(bool),
+  formCheck: opt(bool),
+  mealOptionId: opt(str),
+  done: opt(bool),
+});
+const showDayPlanGuard = obj({
+  id: str,
+  entryId: str,
+  stageTime: opt(clockTime),
+  stageTimeUpdatedAt: opt(str),
+  tanning: opt(obj({ company: opt(str), time: opt(clockTime) })),
+  fluidGuidance: opt(str),
+  days: arr(obj({ id: str, label: str, date })),
+  items: arr(showDayItemGuard),
+  packing: arr(obj({ id: str, text: str, done: bool })),
+  gridEvery30: opt(bool),
+});
+const dayTypeGuard = obj({ id: str, label: str });
+const prescriptionColumnGuard = obj({
+  id: str,
+  label: str,
+  unit: opt(str),
+  kind: one(["number", "text", "tick"]),
+  group: one(["nutrition", "electrolytes", "training", "expenditure", "more"]),
+});
+const peakBuiltIns = [
+  "nutrition",
+  "carbs",
+  "protein",
+  "fat",
+  "calories",
+  "salt",
+  "water",
+  "session",
+  "intensity",
+  "cardio",
+  "steps",
+  "posing",
+  "peel",
+  "shave",
+  "travel",
+  "check-in",
+  "photos",
+] as const;
+const peakColumnSourceGuard: Guard = (v) =>
+  obj({ parameterId: parameterIdGuard })(v) ||
+  obj({ prescriptionColumnId: str })(v) ||
+  obj({ builtIn: one(peakBuiltIns) })(v);
+const peakColumnGuard = obj({
+  source: peakColumnSourceGuard,
+  side: one(["prescribed", "tracked", "both"]),
+  log: opt(one(["morning", "evening", "both", "not-asked"])),
+  unit: opt(str),
+  decimals: opt(one([0, 1, 2])),
+  summary: opt(one(["avg", "sum", "count", "none"])),
+  tolerancePercent: opt(num),
+});
+const peakDayGuard = obj({
+  dayTypeId: opt(str),
+  temporaryNutritionId: opt(str),
+  salt: opt(num),
+  water: opt(obj({ liters: opt(num), toThirst: opt(bool) })),
+  training: opt(
+    obj({
+      sessionId: opt(str),
+      rest: opt(bool),
+      label: opt(str),
+      intensity: opt(str),
+    }),
+  ),
+  custom: opt(dict((v) => num(v) || str(v) || bool(v))),
+  cardioMinutes: opt(num),
+  steps: opt(num),
+  posingMinutes: opt(num),
+  peel: opt(bool),
+  shave: opt(bool),
+  travel: opt(str),
+  athleteNote: opt(str),
+  coachNote: opt(str),
+  peelDone: opt(bool),
+  shaveDone: opt(bool),
+  updatedAt: opt(str),
+});
+const peakBlockGuard: Guard = (v) => {
+  if (
+    !obj({
+      id: str,
+      clientId: str,
+      seasonId: opt(str),
+      startDate: date,
+      endDate: date,
+      entryIds: arr(str),
+      // Layouts are normalised on use like tracker/timeline layouts, so a
+      // malformed saved layout never rejects the whole workspace.
+      layout: record,
+      columns: dict(peakColumnGuard),
+      saltUnit: opt(one(["g-salt", "mg-sodium"])),
+      days: dict(peakDayGuard),
+      checkIn: opt(
+        obj({
+          poses: arr(str),
+          video: bool,
+          recurringUsePeakForm: opt(bool),
+        }),
+      ),
+      debrief: opt(
+        obj({
+          worked: opt(str),
+          change: opt(str),
+          stageLook: opt(str),
+          writtenAt: str,
+        }),
+      ),
+    })(v)
+  )
+    return false;
+  const block = v as PeakBlock;
+  return block.endDate >= block.startDate;
+};
+const checkInMoveGuard = obj({
+  clientId: str,
+  from: date,
+  to: (v) => v === null || date(v),
 });
 export function isCoachState(v: unknown): v is CoachState {
   return (
@@ -2271,6 +2871,9 @@ export function isCoachState(v: unknown): v is CoachState {
               20, 21, 22, 23,
             ]),
           ),
+          competitionDemo: opt(one([1])),
+          peakDemo: opt(one([1])),
+          showDayDemo: opt(one([1])),
         }),
       ),
       exerciseLibrary: opt(
@@ -2303,6 +2906,15 @@ export function isCoachState(v: unknown): v is CoachState {
       ),
       timelineOrder: opt(one(["newest", "oldest"])),
       timelineCompare: opt(bool),
+      timelineWeeksOut: opt(bool),
+      seasons: opt(arr(seasonGuard)),
+      competitions: opt(arr(competitionGuard)),
+      competitionEntries: opt(arr(competitionEntryGuard)),
+      dayTypes: opt(arr(dayTypeGuard)),
+      prescriptionColumns: opt(arr(prescriptionColumnGuard)),
+      peakBlocks: opt(arr(peakBlockGuard)),
+      showDayPlans: opt(arr(showDayPlanGuard)),
+      checkInMoves: opt(arr(checkInMoveGuard)),
       coachTodos: opt(
         arr(
           obj({
@@ -2328,6 +2940,7 @@ export function isCoachState(v: unknown): v is CoachState {
           date,
           type: one(["Full", "Custom"]),
           note: str,
+          form: opt(one(["peak"])),
         }),
       ),
       trainingLogs: opt(
@@ -2418,6 +3031,8 @@ export function isCoachState(v: unknown): v is CoachState {
           photos: opt(arr(obj({ pose: str, src: str, question: opt(str) }))),
           note: str,
           flags: arr(obj({ exercise: str, set: num, date, text: str })),
+          form: opt(one(["peak"])),
+          video: opt(mediaGuard),
           response: opt(
             obj({
               text: str,
@@ -2441,6 +3056,7 @@ export function isCoachState(v: unknown): v is CoachState {
           link: opt(obj({ label: str, route: routeGuard })),
           links: opt(arr(obj({ label: str, route: routeGuard }))),
           local: opt(bool),
+          formCheck: opt(obj({ planId: str, itemId: str, label: str })),
         }),
       ),
       drafts: dict(
@@ -2461,6 +3077,8 @@ export function isCoachState(v: unknown): v is CoachState {
         priorityNotifications: bool,
         logo: opt(logoGuard),
         sidebarCollapsed: opt(bool),
+        peakLayout: opt(record),
+        peakCheckInDefaults: opt(obj({ poses: arr(str), video: bool })),
       }),
     })(v) &&
     (v as CoachState).clients.every((client) =>

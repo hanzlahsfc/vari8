@@ -22,6 +22,7 @@ import {
   Plus,
   Shrink,
   Trash2,
+  Trophy,
 } from "lucide-react";
 import {
   type CSSProperties,
@@ -29,6 +30,7 @@ import {
   type RefObject,
   useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -46,6 +48,8 @@ import {
   defaultDecimals,
   defaultTimelineAggregation,
 } from "../client-tracker-preview/preview-model";
+import { ENTRY_STATUS_LABELS } from "../competitions/display";
+import { entriesFor, planBack } from "../competitions/model";
 import {
   addDays,
   allParameters,
@@ -81,7 +85,7 @@ import {
   type TrainingPlan,
   validateAdjustment,
 } from "../plans/types";
-import { useCoach } from "../store";
+import { useCoach, usePaneWidth } from "../store";
 import {
   addLocalDays,
   localToday,
@@ -90,7 +94,7 @@ import {
 } from "../targets/model";
 import { assignedVariant } from "../template-setup";
 import { clientTracking } from "../tracking/data";
-import { Button, Dialog, IconButton } from "../ui";
+import { Button, Dialog, IconButton, Select } from "../ui";
 import {
   COLLAPSE_EXPAND_MS,
   Collapsible,
@@ -102,7 +106,8 @@ import {
   type WeekNutritionBreakdown,
   weekNutritionBreakdown,
 } from "./nutrition-week";
-import { validateTimelineEvent } from "./timeline";
+import { blocksFor } from "./peak-view/peak-model";
+import { validateTimelineEvent, weeksOut as weeksUntil } from "./timeline";
 import { TIMELINE_GROUP_BY_COLUMN } from "./timeline-columns";
 import { normalizeTimelineSetup } from "./timeline-config";
 import { normalizeTimelineGroupIdsFor } from "./timeline-groups";
@@ -164,6 +169,29 @@ type Week = {
   index: number;
   days: string[];
 };
+
+type ShowEntry = ReturnType<typeof entriesFor>[number];
+
+/** Shows whose day falls inside this week ("Show week" on the row). */
+function showsInWeek(week: Week, shows: ShowEntry[]): ShowEntry[] {
+  return shows.filter(
+    ({ competition }) =>
+      competition.date >= week.monday && competition.date <= week.sunday,
+  );
+}
+
+/**
+ * "3 wk out" counting down to the next show. Weeks after the last show keep
+ * the normal week label, and the show week says so.
+ */
+function outWeekLabel(week: Week, shows: ShowEntry[]): string | undefined {
+  const next = shows
+    .filter(({ competition }) => competition.date >= week.monday)
+    .sort((a, b) => a.competition.date.localeCompare(b.competition.date))[0];
+  if (!next) return undefined;
+  if (next.competition.date <= week.sunday) return "Show week";
+  return `${String(weeksUntil(next.competition.date, week.monday) ?? 0)} wk out`;
+}
 
 export function enumerateWeeks(
   client: CoachClient,
@@ -879,6 +907,14 @@ export function AthleteTimelineTab({
   const showPhases = timeline.showPhases !== false;
   const order = state.timelineOrder ?? timeline.order ?? "oldest";
   const compare = state.timelineCompare ?? timeline.compare ?? false;
+  const weeksOutOn = state.timelineWeeksOut ?? false;
+  const shows = useMemo(
+    () =>
+      entriesFor(state, client.id).filter(
+        ({ entry }) => entry.status !== "withdrawn",
+      ),
+    [state, client.id],
+  );
   const configuredCollapsed = useMemo(
     () =>
       new Set(
@@ -935,6 +971,7 @@ export function AthleteTimelineTab({
   }, [configuredLayoutKey, configuredCollapsed, configuredPinned]);
   const [popoverEpoch, setPopoverEpoch] = useState(0);
   const [narrow, setNarrow] = useState(false);
+  const paneWidth = usePaneWidth();
   const [height, setHeight] = useState<number>();
   /** Width of the scroll frame; the table fills it without ever measuring the canvas. */
   const [frameWidth, setFrameWidth] = useState(0);
@@ -1121,7 +1158,8 @@ export function AthleteTimelineTab({
 
   // Dense week column: number bubble + stacked dates, like the old flat row.
   const weekWidth = Math.ceil(
-    Math.max(136, 34 + textWidth("28 Sept – 4 Oct", "500 12px") + 32),
+    Math.max(136, 34 + textWidth("28 Sept – 4 Oct", "500 12px") + 32) +
+      (weeksOutOn ? 34 : 0),
   );
 
   /**
@@ -1329,16 +1367,27 @@ export function AthleteTimelineTab({
   // biome-ignore lint/correctness/useExhaustiveDependencies: the scroller remounts when the narrow layout toggles.
   useLayoutEffect(() => {
     const update = () => {
-      setNarrow(window.innerWidth < 900);
+      // Table layout follows the pane: at the old 900px window breakpoint the
+      // pane content box measured 647px. The phone shell always stays narrow.
+      setNarrow(paneWidth < 647 || window.innerWidth <= 760);
       const el = scrollerRef.current;
       if (!el) return;
-      const top = el.getBoundingClientRect().top + window.scrollY;
-      setHeight(Math.max(420, window.innerHeight - top - 24));
+      const scrollHost = el.closest<HTMLElement>(".cd-pane-scroll");
+      const paneScroller = scrollHost?.closest(".cd-main-split")
+        ? scrollHost
+        : null;
+      const top = paneScroller
+        ? el.getBoundingClientRect().top
+        : el.getBoundingClientRect().top + window.scrollY;
+      const bottom = paneScroller
+        ? paneScroller.getBoundingClientRect().bottom
+        : window.innerHeight;
+      setHeight(Math.max(420, bottom - top - 24));
     };
     update();
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
-  }, [narrow]);
+  }, [narrow, paneWidth]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: centre once after the first measured render.
   useEffect(() => {
@@ -1458,6 +1507,8 @@ export function AthleteTimelineTab({
       pinOffset={pinOffset}
       lastPinned={lastPinned}
       weekWidth={weekWidth}
+      shows={shows}
+      weeksOutOn={weeksOutOn}
       expanded={expanded === week.monday}
       portalContainer={sectionRef}
       dismissSignal={popoverEpoch}
@@ -1562,6 +1613,15 @@ export function AthleteTimelineTab({
       />
       <span className="apt-compare">
         <Checkbox
+          label="Weeks out"
+          checked={weeksOutOn}
+          onCheckedChange={(checked) =>
+            setState((s) => ({ ...s, timelineWeeksOut: checked }))
+          }
+        />
+      </span>
+      <span className="apt-compare">
+        <Checkbox
           label="Compare with logged"
           checked={compare}
           onCheckedChange={setCompare}
@@ -1590,9 +1650,11 @@ export function AthleteTimelineTab({
           {displayWeeks.filter(shown).map((week) => (
             <div className="apt-narrow-day" key={week.monday}>
               <b>
-                Week {week.index} ·{" "}
-                {formatDate(week.monday, { day: "numeric", month: "short" })} –{" "}
-                {formatDate(week.sunday, { day: "numeric", month: "short" })}
+                {weeksOutOn
+                  ? (outWeekLabel(week, shows) ?? `Week ${week.index}`)
+                  : `Week ${week.index}`}{" "}
+                · {formatDate(week.monday, { day: "numeric", month: "short" })}{" "}
+                – {formatDate(week.sunday, { day: "numeric", month: "short" })}
               </b>
               <span className="apt-narrow-vals">
                 {allCols
@@ -2163,6 +2225,8 @@ function WeekRow({
   pinOffset,
   lastPinned,
   weekWidth,
+  shows,
+  weeksOutOn,
   expanded,
   portalContainer,
   dismissSignal,
@@ -2180,6 +2244,8 @@ function WeekRow({
   pinOffset: (id: string) => number;
   lastPinned?: string;
   weekWidth: number;
+  shows: ShowEntry[];
+  weeksOutOn: boolean;
   expanded: boolean;
   portalContainer: RefObject<HTMLElement | null>;
   dismissSignal: number;
@@ -2241,6 +2307,11 @@ function WeekRow({
     day: "numeric",
     month: "short",
   })} – ${formatDate(week.sunday, { day: "numeric", month: "short" })}`;
+  const weekShows = showsInWeek(week, shows);
+  const outLabel = weeksOutOn ? outWeekLabel(week, shows) : undefined;
+  const peaks = blocksFor(state, client.id).filter(
+    (block) => block.startDate <= week.sunday && block.endDate >= week.monday,
+  );
 
   return (
     <div
@@ -2253,21 +2324,77 @@ function WeekRow({
         className="apt-row"
         data-week={week.monday}
         data-future={isFuture ? "" : undefined}
-        onClick={onToggle}
+        onClick={(event) => {
+          const band = (
+            event.target as HTMLElement | null
+          )?.closest<HTMLElement>("[data-peak-band]");
+          if (band?.dataset.peakBand) {
+            event.preventDefault();
+            navigate({
+              section: "clients",
+              client: client.id,
+              tab: "Tracker",
+              peak: band.dataset.peakBand,
+            });
+            return;
+          }
+          onToggle();
+        }}
         aria-expanded={expanded}
       >
         <span
           className="apt-weekcell apt-sticky-1"
           style={{ width: weekWidth }}
         >
-          <span className="apt-weeknum" aria-hidden="true">
-            <span className="v8-sr-only">Week </span>
-            {week.index}
+          <span
+            className={`apt-weeknum${outLabel ? " apt-weeknum-out" : ""}`}
+            aria-hidden="true"
+            title={outLabel ? `Week ${String(week.index)}` : undefined}
+          >
+            {outLabel ?? (
+              <>
+                <span className="v8-sr-only">Week </span>
+                {week.index}
+              </>
+            )}
           </span>
           <span className="apt-dates">
             <span>{dateLabel}</span>
             <span className="apt-tagline">
-              {isCurrent && <em className="apt-this">This week</em>}
+              {weekShows.length > 0 ? (
+                weekShows.map(({ entry, competition }) => (
+                  <span
+                    key={entry.id}
+                    className="apt-show"
+                    title={`${competition.name} · ${formatDate(
+                      competition.date,
+                      {
+                        weekday: "short",
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                      },
+                    )} · ${ENTRY_STATUS_LABELS[entry.status]}`}
+                  >
+                    <Trophy size={10} aria-hidden="true" />
+                    <span>{competition.name}</span>
+                  </span>
+                ))
+              ) : isCurrent ? (
+                <em className="apt-this">This week</em>
+              ) : null}
+              {peaks.map((block) => (
+                <span
+                  key={block.id}
+                  className="apt-peak"
+                  data-peak-band={block.id}
+                  title={`Peak · ${formatDate(block.startDate)} – ${formatDate(
+                    block.endDate,
+                  )} · open Peak view`}
+                >
+                  Peak
+                </span>
+              ))}
             </span>
           </span>
         </span>
@@ -2299,6 +2426,27 @@ function WeekRow({
       </button>
       {expanded && (
         <div className="apt-detail">
+          {peaks.length > 0 && (
+            <div className="apt-detail-actions">
+              {peaks.map((block) => (
+                <Button
+                  key={block.id}
+                  variant="secondary"
+                  size="sm"
+                  onClick={() =>
+                    navigate({
+                      section: "clients",
+                      client: client.id,
+                      tab: "Tracker",
+                      peak: block.id,
+                    })
+                  }
+                >
+                  Open peak view
+                </Button>
+              ))}
+            </div>
+          )}
           <section className="apt-block">
             {checkin ? (
               <button
@@ -2893,7 +3041,8 @@ function PhasePlanDialog({
   onClose: () => void;
   toast: (text: string) => void;
 }) {
-  const { setState } = useCoach();
+  const { state, setState } = useCoach();
+  const phaseNamesId = useId();
   const firstNameRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     firstNameRef.current?.focus();
@@ -2940,14 +3089,148 @@ function PhasePlanDialog({
     ]);
   };
   const valid = canSavePhases(draft);
+
+  // Plan back from a show: a preview that only computes existing phase fields.
+  const shows = entriesFor(state, client.id).filter(
+    ({ entry }) => entry.status !== "withdrawn",
+  );
+  const [entryId, setEntryId] = useState(() => {
+    const today = localToday();
+    return (
+      shows.find(({ competition }) => competition.date >= today)?.entry.id ??
+      shows[0]?.entry.id ??
+      ""
+    );
+  });
+  const [prepWeeks, setPrepWeeks] = useState(16);
+  const [reverseWeeks, setReverseWeeks] = useState(0);
+  const chosenShow = shows.find(({ entry }) => entry.id === entryId);
+  const planPreview =
+    chosenShow && Number.isFinite(prepWeeks) && prepWeeks > 0
+      ? planBack(
+          draft,
+          chosenShow.competition.date,
+          prepWeeks,
+          reverseWeeks > 0 ? reverseWeeks : undefined,
+        )
+      : undefined;
+  const applyPlanBack = () => {
+    if (!planPreview) return;
+    preview(
+      planPreview.after.map((phase) => ({
+        ...phase,
+        // Fresh ids for generated phases; existing phases keep theirs.
+        id: phase.id.startsWith("plan-back-") ? uid("phase") : phase.id,
+      })),
+    );
+  };
+  const planBackPanel = (
+    <section className="apt-plan-back">
+      <div className="apt-plan-back-head">
+        <h3>Plan back from a show</h3>
+        <span className="apt-plan-back-hint">
+          Anchor the first phase so prep ends the day before show day.
+        </span>
+      </div>
+      {shows.length === 0 ? (
+        <p className="apt-plan-back-empty">
+          Add this athlete to a competition to plan back from a show.
+        </p>
+      ) : (
+        <>
+          <div className="apt-plan-back-fields">
+            <Select
+              label="Show"
+              value={entryId}
+              onChange={setEntryId}
+              options={shows.map(({ entry, competition }) => ({
+                value: entry.id,
+                label: `${competition.name} · ${formatDate(competition.date, {
+                  day: "numeric",
+                  month: "short",
+                  year: "numeric",
+                })}`,
+              }))}
+            />
+            <Input
+              label="Prep weeks"
+              type="number"
+              min={1}
+              max={52}
+              value={prepWeeks}
+              onChange={(event) => setPrepWeeks(Number(event.target.value))}
+            />
+            <Input
+              label="Reverse weeks"
+              type="number"
+              min={0}
+              max={52}
+              value={reverseWeeks}
+              hint="Optional, starts on show day"
+              onChange={(event) => setReverseWeeks(Number(event.target.value))}
+            />
+            <Button
+              variant="secondary"
+              disabled={!planPreview}
+              onClick={applyPlanBack}
+            >
+              Apply to phase plan
+            </Button>
+          </div>
+          {planPreview && chosenShow && (
+            <div className="apt-plan-back-preview">
+              <div>
+                <h4>Before</h4>
+                <ul>
+                  {planPreview.before.map((phase) => (
+                    <li key={phase.id}>
+                      <b className="apt-plan-back-name">{phase.name}</b>
+                      <span>
+                        {dayShort(phase.startDate)} · {phase.durationWeeks} wk
+                      </span>
+                    </li>
+                  ))}
+                  {planPreview.before.length === 0 && (
+                    <li className="apt-plan-back-none">No phases yet</li>
+                  )}
+                </ul>
+              </div>
+              <div>
+                <h4>After</h4>
+                <ul>
+                  {planPreview.after.map((phase) => (
+                    <li key={phase.id}>
+                      <b className="apt-plan-back-name">{phase.name}</b>
+                      <span>
+                        {dayShort(phase.startDate)} · {phase.durationWeeks} wk
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="apt-plan-back-note">
+                  {chosenShow.competition.name} ·{" "}
+                  {formatDate(chosenShow.competition.date, {
+                    weekday: "short",
+                    day: "numeric",
+                    month: "short",
+                  })}
+                </p>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+    </section>
+  );
   return (
     <Dialog title="Edit phases" onClose={onClose} wide>
       <div className="apt-phases">
-        <datalist id="apt-phase-names">
+        <datalist id={phaseNamesId}>
           {PHASE_SUGGESTIONS.map((name) => (
             <option key={name} value={name} />
           ))}
         </datalist>
+        {planBackPanel}
         <div className="apt-phase-rows">
           {draft.map((phase, index) => {
             const range = rangeById.get(phase.id);
@@ -2956,7 +3239,7 @@ function PhasePlanDialog({
                 <div className="apt-phase-fields">
                   <Input
                     label="Phase name"
-                    list="apt-phase-names"
+                    list={phaseNamesId}
                     placeholder="e.g. Fat loss"
                     value={phase.name}
                     ref={index === 0 ? firstNameRef : undefined}

@@ -17,9 +17,11 @@ import {
 import { TextArea } from "../vari8/inputs";
 import { FormGrid, Toolbar } from "../vari8/layouts";
 import { AthleteOverview, AthleteProfileHeader } from "./athlete/overview";
+import { missingPeakLogs, symptomAlert } from "./athlete/peak-view/peak-model";
 import { AthleteTimelineTab } from "./athlete/timeline-tab";
 import { AthleteTrackerTab } from "./athlete/tracker-tab";
 import { clientSetupCustomized } from "./client-setup";
+import { nextEntry, outLabel } from "./competitions/model";
 import {
   addDays,
   assignTemplate,
@@ -32,6 +34,7 @@ import {
 } from "./model";
 import { ClientPlansSummary } from "./plans/setup-ui";
 import { useCoach } from "./store";
+import { useLocalToday } from "./targets/use-local-today";
 import { templateSetup } from "./template-setup";
 import "./workspace-polish.css";
 import {
@@ -62,13 +65,17 @@ export function ClientsWorkspace() {
   const [filter, setFilter] = useState("All athletes");
   const [sort, setSort] = useState("Name");
   const [view, setView] = useState("Table");
+  const [weeksOutSort, setWeeksOutSort] = useState(false);
+  const today = useLocalToday();
   const attention = useCallback(
     (c: CoachClient) =>
       state.submissions.filter((s) => s.clientId === c.id && !s.response)
         .length +
       unreadCount(state, c.id) +
-      c.clientTasks.filter((t) => t.status === "overdue").length,
-    [state],
+      c.clientTasks.filter((t) => t.status === "overdue").length +
+      symptomAlert(state).filter((alert) => alert.clientId === c.id).length +
+      missingPeakLogs(state, c.id, today).length,
+    [state, today],
   );
   const list = useMemo(
     () =>
@@ -95,8 +102,19 @@ export function ClientsWorkspace() {
               : (nextEvent(state, a.id)?.date ?? "9999").localeCompare(
                   nextEvent(state, b.id)?.date ?? "9999",
                 ),
+        )
+        // "Weeks out" header sort: soonest show first, athletes without an
+        // entry last. Only ascending is offered in slice 1.
+        .sort((a, b) =>
+          weeksOutSort
+            ? (
+                nextEntry(state, a.id, today)?.competition.date ?? "9999"
+              ).localeCompare(
+                nextEntry(state, b.id, today)?.competition.date ?? "9999",
+              )
+            : 0,
         ),
-    [state, search, filter, sort, attention],
+    [state, search, filter, sort, attention, weeksOutSort, today],
   );
   if (route.client) {
     const c = state.clients.find((c) => c.id === route.client);
@@ -135,7 +153,10 @@ export function ClientsWorkspace() {
           label="Sort athletes"
           value={sort}
           options={["Name", "Attention", "Next check-in"]}
-          onChange={setSort}
+          onChange={(value) => {
+            setSort(value);
+            setWeeksOutSort(false);
+          }}
         />
         <SegmentedControl
           label="Athlete display"
@@ -174,6 +195,18 @@ export function ClientsWorkspace() {
                   <th>Coaching</th>
                   <th>Assigned template</th>
                   <th>Next check-in</th>
+                  <th aria-sort={weeksOutSort ? "ascending" : "none"}>
+                    <button
+                      type="button"
+                      className="cd-roster-sort"
+                      onClick={() => setWeeksOutSort((current) => !current)}
+                      aria-pressed={weeksOutSort}
+                      title="Sort by weeks until the next show"
+                    >
+                      Weeks out
+                      <span aria-hidden="true">{weeksOutSort ? "↑" : "↕"}</span>
+                    </button>
+                  </th>
                   <th>Attention</th>
                   <th>
                     <span className="cd-sr">Open profile</span>
@@ -216,6 +249,14 @@ export function ClientsWorkspace() {
                         ? formatDate(nextEvent(state, c.id)?.date ?? TODAY)
                         : "No scheduled dates"}
                     </td>
+                    <td className="cd-roster-weeks">
+                      {(() => {
+                        const next = nextEntry(state, c.id, today);
+                        return next
+                          ? outLabel(next.competition.date, today)
+                          : "—";
+                      })()}
+                    </td>
                     <td>
                       <div className="cd-roster-signals">
                         {state.submissions.some(
@@ -234,6 +275,16 @@ export function ClientsWorkspace() {
                         )}
                         {c.clientTasks.some((t) => t.status === "overdue") && (
                           <span>Overdue task</span>
+                        )}
+                        {symptomAlert(state).some(
+                          (alert) => alert.clientId === c.id,
+                        ) && (
+                          <span className="cd-roster-urgent">
+                            Peak symptoms
+                          </span>
+                        )}
+                        {missingPeakLogs(state, c.id, today).length > 0 && (
+                          <span>Peak log missing</span>
                         )}
                         {attention(c) === 0 && (
                           <span className="cd-muted">Up to date</span>
@@ -272,7 +323,7 @@ export function ClientsWorkspace() {
                 </p>
                 <small>Coaching since {formatDate(c.coachingSince)}</small>
                 <div className="cd-stat-row">
-                  <span>Next check-in</span>
+                  <span>Next check‑in</span>
                   <strong>
                     {nextEvent(state, c.id)
                       ? formatDate(nextEvent(state, c.id)?.date ?? TODAY)
@@ -445,7 +496,9 @@ export function ClientProfileSurface({
                         aria-hidden="true"
                         fill={n.pinned ? "currentColor" : "none"}
                       />
-                      {n.pinned ? "Unpin" : "Pin"}
+                      <span className="cd-nt-pin-label">
+                        {n.pinned ? "Unpin" : "Pin"}
+                      </span>
                     </Button>
                     <p data-pinned={n.pinned || undefined}>{n.text}</p>
                     <IconButton

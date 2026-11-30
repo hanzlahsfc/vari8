@@ -8,22 +8,22 @@ The live development reference is `/dev/design-system`. Source owners are `src/l
 
 Surfaces separate by tone, not by grey borders: tone-elevated rounded cards, filled fields without resting borders and an accent focus ring, pill buttons and chips, circular icon buttons, large confident tabular numbers with quiet labels. One accent, used sparingly for the primary action, the active/selected state and the current item in charts. The fixed palette stays achromatic; changing the accent must never tint neutral surfaces. Glass blur is reserved for floating navigation. No ornamental light pools, gradients on every card, or feature-specific copies of controls.
 
-Both modes are equally finished. Light mode uses a grey canvas with white cards and a very soft card shadow; dark mode uses the tone hierarchy below and no card shadow.
+Both modes are equally finished. **Owner decision, 2026-11-11: light mode mirrors dark mode's structure — same surfaces visible, same surfaces flush, separated by tone only; no card shadows in light.** The page canvas is the lowest light tone, controls and bars directly on it use the surface tone (white), and controls inside a surface step down to the nested field/subtle tone. Raised items inside a surface step down too, so they remain visible exactly as in dark. Floating overlays (popovers, menus, modals, toasts) keep `--v8-shadow-overlay` in light. Dark mode is unchanged.
 
 | Role | Dark | Light |
 | --- | --- | --- |
 | `canvas` | #0B0B0C | #F2F2F4 |
 | `surface-navigation` | #111113 | #FFFFFF |
 | `surface` | #161618 | #FFFFFF |
-| `surface-subtle` | #1B1B1E | #F7F7F8 |
-| `surface-raised` | #1F1F22 | #FFFFFF |
-| `surface-inset` / `field` | #1C1C1F | #F2F2F4 |
+| `surface-subtle` | #1B1B1E | #F5F5F7 |
+| `surface-raised` | #1F1F22 | #FFFFFF on canvas / #F0F0F3 nested |
+| `surface-inset` / `field` | #1C1C1F | #FFFFFF on canvas / #F5F5F7 nested |
 | `surface-interactive` | #232327 | #EDEDF0 |
-| `surface-selected` | #2A2A2E | #E6E6EA |
-| `surface-featured` | #1B1B1E | #F7F7F8 |
+| `surface-selected` | #2A2A2E | #E2E2E7 |
+| `surface-featured` | #1B1B1E | #F5F5F7 |
 | `surface-overlay` | #1F1F22 | #FFFFFF |
 
-Card variants in light mode keep a white base; hierarchy comes from grouping and restrained elevation. The `spotlight` treatment uses the ordinary surface base with a small bounded accent wash. It does not reserve empty space for decoration. `--v8-material-app` provides a faint localized light over the neutral canvas. Use material highlight/shade and elevation tokens rather than inventing shadow recipes.
+Card variants in light mode keep a white (or nested) base; hierarchy comes from grouping and tone, not elevation. The `spotlight` treatment uses the ordinary surface base with a small bounded accent wash. It does not reserve empty space for decoration. `--v8-material-app` provides a faint localized light over the neutral canvas. Use material highlight/shade and elevation tokens rather than inventing shadow recipes. Cards use `--v8-shadow-card: none` in both modes; only floating overlays keep a shadow.
 
 ## Spacing and typography
 

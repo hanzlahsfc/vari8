@@ -7,7 +7,7 @@ import { ClientProfileSurface } from "./clients";
 import { CoachPreviewProvider } from "./coach-preview-provider";
 import type { CoachClient, CoachState, Route, Template } from "./model";
 import { buildPreviewState, type PreviewSandbox } from "./preview-sandbox";
-import { useCoach } from "./store";
+import { PaneScope, useCoach } from "./store";
 import { Dialog } from "./ui";
 import "./setup-preview.css";
 
@@ -155,18 +155,23 @@ export function SetupPreviewDialog({
       >
         <div className="cd-preview-workspace">
           <div className="cd-main cd-main-clients cd-preview-main">
-            <PreviewBoundary>
-              {surface === "coach" ? (
-                <ClientProfileSurface
-                  client={sandbox.client}
-                  initialTab={initial}
-                />
-              ) : (
-                <div className="cd-preview-client-app">
-                  <ClientPreview template={template} client={sandbox.client} />
-                </div>
-              )}
-            </PreviewBoundary>
+            <PaneScope paneId="preview">
+              <PreviewBoundary>
+                {surface === "coach" ? (
+                  <ClientProfileSurface
+                    client={sandbox.client}
+                    initialTab={initial}
+                  />
+                ) : (
+                  <div className="cd-preview-client-app">
+                    <ClientPreview
+                      template={template}
+                      client={sandbox.client}
+                    />
+                  </div>
+                )}
+              </PreviewBoundary>
+            </PaneScope>
           </div>
         </div>
       </Dialog>

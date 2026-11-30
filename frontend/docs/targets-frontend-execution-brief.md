@@ -185,7 +185,7 @@ Verification during implementation:
 - Extend the existing plan-domain and roadmap tests; add dedicated target tests.
 - Check current/historical dates, midweek segments, same-day replacement, all four steps types, range validation, stop behavior, date rollover, unsorted legacy data and untouched-client isolation.
 - Run relevant lint/type/drift checks and one final production-build gate for the finished feature, rather than rebuilding after every small edit.
-- Before browser checks, run `npm run preview:up` and confirm `npm run preview:status` reports both servers healthy. Keep the managed preview running afterward.
+- Follow the preview policy in `AGENTS.md`. Start the preview only when the owner explicitly requests it, and stop it with `npm run preview:down` afterward unless the owner explicitly asks to keep it running.
 - Inspect the feature on desktop and mobile, both modes and pale/dark accents, including keyboard selection and open popups.
 - Report any baseline failures separately. No test has been run or claimed passing for this unimplemented feature.
 - Do not commit, publish or connect services without separate authorization.

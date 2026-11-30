@@ -218,6 +218,12 @@
   justify-content: space-between;
   gap: 8px 16px;
 }
+/* Dark separates supplement cards by tone like the other coach cards; light
+   keeps the accepted resting outline. */
+.coach-root[data-mode="dark"] .supp-item {
+  border-color: transparent;
+  background: var(--v8-surface);
+}
 .coach-root .supp-item-main {
   display: flex;
   flex-direction: column;
@@ -241,6 +247,12 @@
 .coach-root .supp-item-meta small {
   color: var(--v8-text-secondary);
 }
+@container pane (max-width: 387px) {
+  .coach-root .supp-item-meta {
+    text-align: left;
+  }
+}
+
 @media (max-width: 640px) {
   .coach-root .supp-item-meta {
     text-align: left;

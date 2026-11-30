@@ -59,6 +59,10 @@ export type TextAreaProps = {
   id?: string;
   size?: ControlSize;
   labelClassName?: string;
+  /** Grow with the draft instead of scrolling, up to `autoGrowMax`. */
+  autoGrow?: boolean;
+  /** Maximum height in pixels for an auto-growing field. Defaults to 160. */
+  autoGrowMax?: number;
   ref?: Ref<HTMLTextAreaElement>;
 } & React.TextareaHTMLAttributes<HTMLTextAreaElement>;
 
@@ -70,11 +74,52 @@ export function TextArea({
   className,
   labelClassName,
   size = "md",
+  autoGrow = false,
+  autoGrowMax = 160,
   ref,
   ...props
 }: TextAreaProps) {
   const generatedId = useId();
   const controlId = id ?? generatedId;
+  const element = useRef<HTMLTextAreaElement | null>(null);
+  const setRef = (node: HTMLTextAreaElement | null) => {
+    element.current = node;
+    if (typeof ref === "function") ref(node);
+    else if (ref) ref.current = node;
+  };
+  // field-sizing handles growth in current browsers. Older engines keep a
+  // measured fallback so the draft is still readable there.
+  useLayoutEffect(() => {
+    if (!autoGrow) return;
+    if (
+      typeof CSS !== "undefined" &&
+      typeof CSS.supports === "function" &&
+      CSS.supports("field-sizing", "content")
+    )
+      return;
+    const field = element.current;
+    if (!field) return;
+    const desktop = window.matchMedia("(min-width: 761px)");
+    const resize = () => {
+      field.style.height = "auto";
+      field.style.height = `${Math.min(field.scrollHeight, autoGrowMax)}px`;
+    };
+    const apply = () => {
+      field.style.maxHeight = `${autoGrowMax}px`;
+      field.style.overflowY = "auto";
+      field.style.resize = "none";
+      field.rows = desktop.matches ? 1 : 2;
+      field.style.minHeight = desktop.matches ? "40px" : "";
+      resize();
+    };
+    apply();
+    desktop.addEventListener("change", apply);
+    field.addEventListener("input", resize);
+    return () => {
+      desktop.removeEventListener("change", apply);
+      field.removeEventListener("input", resize);
+    };
+  }, [autoGrow, autoGrowMax]);
   return (
     <div className="v8-field">
       <label
@@ -101,10 +146,19 @@ export function TextArea({
       )}
       <textarea
         {...props}
-        ref={ref}
+        ref={setRef}
         id={controlId}
         className={`v8-textarea ${className ?? ""}`}
         data-size={size}
+        data-autogrow={autoGrow ? "true" : undefined}
+        style={
+          autoGrow
+            ? ({
+                ...props.style,
+                "--v8-textarea-autogrow-max": `${autoGrowMax}px`,
+              } as React.CSSProperties)
+            : props.style
+        }
         aria-invalid={error ? true : props["aria-invalid"]}
         aria-describedby={
           [

@@ -21,7 +21,7 @@
 - Touch targets at least 44 px; safe-area insets respected on the standalone route.
 - Do not change behavior of the reused views (tracker, roadmap, nutrition, training prescription, check-in form, habits, dashboard). Moves are verbatim.
 - Do not commit in this workspace (the owner has not been committing here); report changed paths instead.
-- Leave the persistent preview (`npm run preview:up`, port 3000/3001) running; Next hot-reloads source edits.
+- Follow the preview policy in `AGENTS.md`. Start the preview only when the owner explicitly requests it, and stop it with `npm run preview:down` afterward unless the owner explicitly asks to keep it running.
 
 ## Review Focus
 

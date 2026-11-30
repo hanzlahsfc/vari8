@@ -3,6 +3,10 @@
 import { Check, ChevronLeft, ChevronRight, Play } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
+  applySessionOverrides,
+  sessionOverrideFor,
+} from "../../coach/athlete/peak-view/peak-model";
+import {
   addDays,
   type CoachClient,
   formatDate,
@@ -122,7 +126,11 @@ export function TrainingLogbook({
       </section>
     );
 
-  const items = scheduledSessions(plan, week);
+  const items = applySessionOverrides(
+    scheduledSessions(plan, week),
+    plan,
+    (date) => sessionOverrideFor(state, client.id, date),
+  );
   const range = weekRange(plan, week);
   const next = nextSession(items, logs, today);
   const maxWeek = currentWeek + 1;

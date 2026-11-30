@@ -1139,3 +1139,11 @@ input[type="time"].cm-field {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+
+/* The peak sheet header already names the form. */
+.cm-sheet-body .cd-preview-section[aria-label="Peak check-in form"] > h2 {
+  display: none;
+}
+.cm-sheet-body .cd-preview-section[aria-label="Peak check-in form"] > p {
+  margin-top: 0;
+}

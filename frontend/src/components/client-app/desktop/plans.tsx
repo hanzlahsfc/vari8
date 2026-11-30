@@ -16,14 +16,11 @@ import {
   upcomingTemporary,
 } from "../mobile/data";
 import { MobileLogbook } from "../mobile/logbook";
-import {
-  MobileMealPlan,
-  OlderPlanScreen,
-  OlderPlansScreen,
-} from "../mobile/meal-plan";
-import { MobileSupplements } from "../mobile/supplements";
+import { OlderPlanScreen, OlderPlansScreen } from "../mobile/meal-plan";
 import { MobileSessionOverview, MobileTraining } from "../mobile/training";
 import type { ScheduledSession } from "../training-log/model";
+import { DesktopNutrition } from "./nutrition";
+import { DesktopSupplements } from "./supplements";
 
 type Detail =
   | { kind: "training" }
@@ -52,6 +49,20 @@ const LABEL: Record<Detail["kind"], string> = {
   supplements: "Supplements",
   activity: "Activity",
 };
+
+const kcalFormat = new Intl.NumberFormat("en", { maximumFractionDigits: 0 });
+
+/** Rail summary: today's option and kcal, or the kcal range when the client
+ *  picks the day type and hasn't logged one yet. */
+function nutritionLine(targets: NonNullable<ReturnType<typeof todayTargets>>) {
+  const kcals = targets.options?.map((o) => o.kcal).filter((k) => k > 0);
+  if (kcals?.length) {
+    const min = kcalFormat.format(Math.min(...kcals));
+    const max = kcalFormat.format(Math.max(...kcals));
+    return `You choose each day · ${min === max ? min : `${min}–${max}`} kcal`;
+  }
+  return `${targets.label ? `${targets.label} · ` : ""}${kcalFormat.format(targets.kcal)} kcal`;
+}
 
 export function DesktopPlans({
   client,
@@ -83,7 +94,7 @@ export function DesktopPlans({
     targets && {
       key: "mealplan",
       title: "Nutrition",
-      line: `${targets.label ?? ""} ${Math.round(targets.kcal)} kcal${temp ? " · Temporary active" : ""}`,
+      line: `${nutritionLine(targets)}${temp ? " · Temporary active" : ""}`,
     },
     sups.length > 0 && {
       key: "supplements",
@@ -175,9 +186,8 @@ export function DesktopPlans({
           />
         )}
         {top.kind === "mealplan" && (
-          <MobileMealPlan
+          <DesktopNutrition
             client={client}
-            embedded
             onOpenOlder={() => setSub({ kind: "olderplans" })}
           />
         )}
@@ -188,9 +198,7 @@ export function DesktopPlans({
           />
         )}
         {top.kind === "olderplan" && <OlderPlanScreen version={top.version} />}
-        {top.kind === "supplements" && (
-          <MobileSupplements client={client} embedded />
-        )}
+        {top.kind === "supplements" && <DesktopSupplements client={client} />}
         {top.kind === "activity" && <MobileActivity client={client} embedded />}
       </div>
     </div>

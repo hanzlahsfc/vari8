@@ -114,9 +114,6 @@
   min-width: min(280px, var(--available-width, calc(100vw - 24px)));
   width: min(352px, var(--available-width, calc(100vw - 24px)));
 }
-.v8-theme[data-mode="light"] :is(.v8-select-popup, .v8-picker-popup) {
-  border-color: var(--v8-border);
-}
 .v8-theme .v8-date-popup {
   background: var(--v8-surface-overlay);
   border-radius: var(--v8-radius-overlay);
@@ -183,6 +180,23 @@
 
 .v8-theme .v8-textarea[readonly] {
   cursor: text;
+}
+
+/* Auto-growing fields: one line on desktop, about two on compact layouts,
+   capped so surrounding content keeps its room. Older engines use the
+   measured fallback in the component. */
+.v8-theme .v8-textarea[data-autogrow="true"] {
+  field-sizing: content;
+  max-height: var(--v8-textarea-autogrow-max, 160px);
+  min-height: 2.5rem;
+  overflow-y: auto;
+  resize: none;
+}
+
+@media (max-width: 760px), (pointer: coarse) {
+  .v8-theme .v8-textarea[data-autogrow="true"] {
+    min-height: 4rem;
+  }
 }
 
 @media (max-width: 760px), (pointer: coarse) {

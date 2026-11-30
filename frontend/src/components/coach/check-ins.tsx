@@ -15,6 +15,8 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { SegmentedControl } from "../vari8/components";
 import { TextArea } from "../vari8/inputs";
+import { PeakDaySummary } from "./athlete/peak-view/peak-day-summary";
+import { blockFor, peakCheckInFor } from "./athlete/peak-view/peak-model";
 import { ExtraDateDialog } from "./clients";
 import { DemoRecorder, MediaCard } from "./media";
 import {
@@ -32,7 +34,7 @@ import {
   submitFeedback,
   TODAY,
 } from "./model";
-import { useCoach } from "./store";
+import { useCoach, usePaneWidth } from "./store";
 import { templateSetup } from "./template-setup";
 import {
   Avatar,
@@ -60,6 +62,19 @@ export function CheckInsWorkspace() {
   const workspaceRef = useRef<HTMLDivElement>(null);
   const [wide, setWide] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
+  const paneWidth = usePaneWidth();
+  // Below ~640px a pane cannot show a readable week grid. The calendar then
+  // opens on Agenda; picking a view explicitly keeps that choice.
+  const modePinned = useRef(false);
+  const narrow = paneWidth > 0 && paneWidth < 640;
+  useEffect(() => {
+    if (!paneWidth || modePinned.current) return;
+    if (paneWidth < 640) {
+      setMode((current) => (current === "Week" ? "Agenda" : current));
+    } else {
+      setMode((current) => (current === "Agenda" ? "Week" : current));
+    }
+  }, [paneWidth]);
   useEffect(() => {
     const el = workspaceRef.current;
     if (!el) return;
@@ -70,12 +85,12 @@ export function CheckInsWorkspace() {
     return () => observer.disconnect();
   }, []);
   useEffect(() => {
-    const mq = window.matchMedia("(max-width: 760px)");
-    const update = () => setIsMobile(mq.matches);
+    // The whole-app phone shell keeps the stacked calendar regardless of the
+    // pane's nominal width.
+    const update = () =>
+      setIsMobile(paneWidth < 508 || window.innerWidth <= 760);
     update();
-    mq.addEventListener("change", update);
-    return () => mq.removeEventListener("change", update);
-  }, []);
+  }, [paneWidth]);
   if (route.review) {
     const sub = state.submissions.find((s) => s.id === route.review);
     return sub ? (
@@ -189,28 +204,40 @@ export function CheckInsWorkspace() {
       )}
     </>
   );
+  // A 58–64px week column cannot fit a status word; below that the status is
+  // shown as a tone dot with the text kept for assistive technology. Month
+  // cells are narrower than week cards, so they switch earlier.
+  const compactStatus =
+    paneWidth > 0 && (paneWidth < 520 || (mode === "Month" && paneWidth < 900));
   const eventBody = (e: Event, c: CoachClient) => (
     <>
       <span className="cd-event-athlete">
         <Avatar client={c} small />
-        <strong>{c.name}</strong>
+        <strong title={c.name}>{c.name}</strong>
       </span>
       <span className="cd-event-type">
         {e.origin} · {e.type}
       </span>
-      <Status text={e.status} />
+      {compactStatus ? (
+        <span className="cd-status-dot">
+          <span className="cd-sr">{e.status}</span>
+        </span>
+      ) : (
+        <Status text={e.status} />
+      )}
     </>
   );
   const renderEvent = (e: Event) => {
     const c = state.clients.find((c) => c.id === e.clientId);
     if (!c) return null;
-    if (wide)
+    if (wide || narrow)
       return (
         <button
           key={e.id}
           type="button"
           className={`cd-calendar-event ${selected?.id === e.id ? "is-selected" : ""}`}
           data-status={e.status}
+          title={`${c.name} · ${e.type} · ${e.status}`}
           aria-pressed={selected?.id === e.id}
           onClick={() =>
             setSelected((current) => (current?.id === e.id ? null : e))
@@ -236,6 +263,7 @@ export function CheckInsWorkspace() {
               type="button"
               className={`cd-calendar-event ${selected?.id === e.id ? "is-selected" : ""}`}
               data-status={e.status}
+              title={`${c.name} · ${e.type} · ${e.status}`}
             />
           }
         >
@@ -324,6 +352,7 @@ export function CheckInsWorkspace() {
             value={mode}
             className="cd-calendar-view-control"
             onValueChange={(value) => {
+              modePinned.current = true;
               setMode(value);
               setSelected(null);
             }}
@@ -469,6 +498,11 @@ export function CheckInsWorkspace() {
               {renderDetails(selectedEvent, selectedClient)}
             </Surface>
           )}
+          {narrow && selectedEvent && selectedClient && (
+            <Surface className="cd-calendar-rail cd-calendar-rail-stacked">
+              {renderDetails(selectedEvent, selectedClient)}
+            </Surface>
+          )}
         </div>
       </div>
       {add && (
@@ -493,7 +527,20 @@ export function CheckInsWorkspace() {
 function ReviewWorkspace({ submission: sub }: { submission: Submission }) {
   const { state, setState, navigate, toast } = useCoach();
   const [visual, setVisual] = useState<string | null>(null);
+  const replyRef = useRef<HTMLTextAreaElement | null>(null);
   const c = state.clients.find((c) => c.id === sub.clientId);
+  const peakBlock = blockFor(state, sub.clientId, sub.date);
+  const isPeak =
+    sub.form === "peak" || !!peakCheckInFor(state, sub.clientId, sub.date);
+  // The peak form's photo count and note already sit beside its photos in the
+  // evidence column, so the left card only keeps answers it alone shows.
+  const answers = isPeak
+    ? sub.answers.filter(
+        (answer) =>
+          answer.question !== "Photos" &&
+          !/^\d+\s+photos?$/i.test(answer.answer.trim()),
+      )
+    : sub.answers;
   const draft: ReviewDraft = state.reviewDrafts[sub.id] ?? {
     text: "",
     changes: [],
@@ -509,6 +556,13 @@ function ReviewWorkspace({ submission: sub }: { submission: Submission }) {
         },
       },
     }));
+  // A short reply is the common case for a peak check-in, so the composer
+  // takes focus once the route's own focus handling has run.
+  useEffect(() => {
+    if (!isPeak || sub.response) return;
+    const timer = window.setTimeout(() => replyRef.current?.focus(), 180);
+    return () => window.clearTimeout(timer);
+  }, [isPeak, sub.response]);
   if (!c) return <Empty title="Athlete not found" />;
   const variant = c.assignment
     ? templateSetup(c.assignment.snapshot, c.assignment.variantId)
@@ -522,7 +576,7 @@ function ReviewWorkspace({ submission: sub }: { submission: Submission }) {
     <>
       <PageTitle
         title={`${c.name.split(" ")[0]}’s check-in`}
-        description={`${sub.type} update · ${formatDate(sub.date, { weekday: "long", year: "numeric" })}`}
+        description={`${isPeak ? "Peak" : sub.type} update · ${formatDate(sub.date, { weekday: "long", year: "numeric" })}`}
         back={() => navigate({ section: "check-ins" })}
         actions={
           <>
@@ -546,16 +600,18 @@ function ReviewWorkspace({ submission: sub }: { submission: Submission }) {
                 <Avatar client={c} />
                 <div>
                   <h2>In {c.name.split(" ")[0]}’s words</h2>
-                  <small>{sub.type} questionnaire</small>
+                  <small>
+                    {isPeak ? "Peak check-in" : `${sub.type} questionnaire`}
+                  </small>
                 </div>
               </div>
-              {sub.answers.map((a) => (
+              {answers.map((a) => (
                 <div className="cd-answer" key={a.question}>
                   <h3>{a.question}</h3>
                   <p>{a.answer}</p>
                 </div>
               ))}
-              {sub.note && (
+              {!isPeak && sub.note && (
                 <div className="cd-answer">
                   <h3>Athlete note</h3>
                   <p>{sub.note}</p>
@@ -563,7 +619,29 @@ function ReviewWorkspace({ submission: sub }: { submission: Submission }) {
               )}
             </Surface>
             <div className="cd-review-evidence">
-              {sub.visuals.length > 0 && (
+              {isPeak && (peakBlock || sub.photos?.length || sub.video) && (
+                <Surface className="pkv-review-surface">
+                  <div className="pkv-review-photos">
+                    {(sub.photos ?? []).map((photo) => (
+                      <figure key={`${photo.pose}-${photo.src.slice(-12)}`}>
+                        {/* biome-ignore lint/performance/noImgElement: demo photo previews are dynamic data srcs */}
+                        <img src={photo.src} alt={photo.pose} />
+                        <figcaption>{photo.pose}</figcaption>
+                      </figure>
+                    ))}
+                  </div>
+                  {sub.video && <MediaCard item={sub.video} />}
+                  {sub.note && <p className="pkv-review-note">{sub.note}</p>}
+                  {peakBlock && (
+                    <PeakDaySummary
+                      block={peakBlock}
+                      client={c}
+                      date={sub.date}
+                    />
+                  )}
+                </Surface>
+              )}
+              {!isPeak && sub.visuals.length > 0 && (
                 <Surface>
                   <h2>Submitted visuals</h2>
                   <div className="cd-progress-visuals">
@@ -700,6 +778,7 @@ function ReviewWorkspace({ submission: sub }: { submission: Submission }) {
                 value={draft.text}
                 onChange={(e) => setDraft({ text: e.target.value })}
                 placeholder="What’s going well? What should we focus on next?"
+                ref={replyRef}
               />
               <p className="cd-caption">
                 Draft kept automatically. Opening a review does not mark it

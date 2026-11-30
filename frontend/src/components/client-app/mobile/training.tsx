@@ -1,6 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import {
+  applySessionOverrides,
+  sessionOverrideFor,
+} from "../../coach/athlete/peak-view/peak-model";
 import { type CoachClient, formatDate } from "../../coach/model";
 import { trainingPlanAt } from "../../coach/plans/domain";
 import {
@@ -64,8 +68,15 @@ export function MobileTraining({
     ? adjustmentForWeek(displayPlan, week)
     : undefined;
   const items = useMemo(
-    () => (displayPlan ? scheduledSessions(displayPlan, week) : []),
-    [displayPlan, week],
+    () =>
+      displayPlan
+        ? applySessionOverrides(
+            scheduledSessions(displayPlan, week),
+            displayPlan,
+            (date) => sessionOverrideFor(state, client.id, date),
+          )
+        : [],
+    [displayPlan, week, state, client.id],
   );
   if (!plan) return <div className="cm-note">No training plan.</div>;
   const doneWeeks = new Set<number>();
@@ -74,7 +85,9 @@ export function MobileTraining({
       ? (trainingPlanAt(client.plans.training, weekRange(plan, w).start) ??
         plan)
       : plan;
-    const wk = scheduledSessions(wp, w);
+    const wk = applySessionOverrides(scheduledSessions(wp, w), wp, (date) =>
+      sessionOverrideFor(state, client.id, date),
+    );
     if (wk.length && wk.every((i) => sessionStatus(i, logs, today) === "done"))
       doneWeeks.add(w);
   }
@@ -139,6 +152,7 @@ export function MobileTraining({
             key={item.occurrenceKey}
             type="button"
             className="cm-card cm-navcard"
+            data-up-next={isUpNext ? "true" : undefined}
             style={isUpNext ? { borderColor: "var(--cd-accent)" } : {}}
             onClick={() => onOpenSession(item)}
           >

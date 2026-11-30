@@ -208,6 +208,99 @@
   padding: 20px 4px 8px;
 }
 
+@container pane (max-width: 447px) {
+  .coach-root .mp-client-plan-heading {
+    padding-inline: 2px;
+  }
+  .coach-root .mp-client-meal {
+    padding: 20px 2px;
+  }
+  .coach-root .mp-client-meal-heading {
+    gap: 8px;
+  }
+  .coach-root .mp-client-meal-heading h3 {
+    font-size: 18px;
+  }
+  .coach-root .mp-client-food-table {
+    display: block;
+    margin-top: 16px;
+  }
+  .coach-root .mp-client-food-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .coach-root .mp-client-food-table tbody,
+  .coach-root .mp-client-food-table tfoot {
+    display: block;
+  }
+  .coach-root .mp-client-food-row,
+  .coach-root .mp-client-food-table tfoot tr {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px 8px;
+    padding: 14px 0;
+  }
+  .coach-root .mp-client-food-table tfoot td,
+  .coach-root .mp-client-food-table .mp-client-food-row th,
+  .coach-root .mp-client-food-table .mp-client-food-row td,
+  .coach-root .mp-client-food-table tfoot .mp-client-meal-total-label {
+    padding: 0;
+  }
+  .coach-root .mp-client-food-table .mp-client-food-row th {
+    grid-column: 1 / 3;
+  }
+  .coach-root .mp-client-food-table .mp-client-food-portion {
+    grid-column: 3 / 5;
+  }
+  .coach-root .mp-client-food-name {
+    font-size: 14px;
+  }
+  .coach-root .mp-client-quantity {
+    font-size: 16px;
+  }
+  .coach-root .mp-client-food-table td[data-label] {
+    text-align: left;
+    font-size: var(--v8-font-size-table);
+  }
+  .coach-root .mp-client-food-table td[data-label]::before {
+    display: block;
+    margin-bottom: 3px;
+    color: var(--mp-client-muted);
+    content: attr(data-label);
+    font-size: var(--v8-font-size-supporting);
+    font-weight: 400;
+  }
+  .coach-root .mp-client-food-table tfoot .mp-client-meal-total-label {
+    grid-column: 1 / -1;
+  }
+  .coach-root .mp-client-swap-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .coach-root .mp-client-food-table .mp-client-swap-row th {
+    padding: 0 0 12px 8px;
+  }
+  .coach-root .mp-client-food-table .mp-client-swap-row td {
+    padding: 0 0 12px;
+  }
+  .coach-root .mp-client-swap-row td[colspan] {
+    display: none;
+  }
+  .coach-root .mp-client-swap-note-row {
+    display: block;
+  }
+  .coach-root .mp-client-food-table .mp-client-swap-note-row td {
+    display: block;
+    padding: 0 0 12px 8px;
+  }
+}
+
 @media (max-width: 700px) {
   .coach-root .mp-client-plan-heading {
     padding-inline: 2px;

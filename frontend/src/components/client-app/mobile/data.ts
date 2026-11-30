@@ -1,3 +1,7 @@
+import {
+  applySessionOverrides,
+  sessionOverrideFor,
+} from "../../coach/athlete/peak-view/peak-model";
 import { nutritionForDate } from "../../coach/athlete/timeline";
 import {
   type CoachClient,
@@ -196,13 +200,23 @@ export function todaySession(
     : undefined;
   if (!plan) return undefined;
   const week = displayWeek(plan, today);
-  const items = scheduledSessions(plan, week);
+  const overrideFor = (date: string) =>
+    sessionOverrideFor(state, client.id, date);
+  const items = applySessionOverrides(
+    scheduledSessions(plan, week),
+    plan,
+    overrideFor,
+  );
   // Only a session actually scheduled for today counts — never pull the next
   // upcoming one forward into today's card.
   const item = items.find((i) => i.date === today);
   const next =
     items.find((i) => i.date > today) ??
-    scheduledSessions(plan, week + 1).find((i) => i.date > today);
+    applySessionOverrides(
+      scheduledSessions(plan, week + 1),
+      plan,
+      overrideFor,
+    ).find((i) => i.date > today);
   return {
     item,
     status: item

@@ -1,0 +1,1090 @@
+/* Peak view: the Peak grid, its menus, block header and card layout.
+   Built on the tracker's tokens and tile/row primitives; only the sticky
+   left column, the both-sides cell and the Peak-specific chrome live here. */
+
+.pkv {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  --pkv-left: 306px;
+  --pkv-hover: color-mix(in srgb, var(--cd-text) 6%, transparent);
+  --pkv-select: color-mix(in srgb, var(--cd-accent) 9%, transparent);
+  --pkv-rowline: color-mix(in srgb, var(--cd-line) 55%, transparent);
+}
+
+.pkv-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-height: 36px;
+}
+.pkv-sp {
+  flex: 1;
+}
+.pkv-blockselect {
+  min-width: 190px;
+  max-width: 260px;
+}
+.pkv-blockselect .v8-field {
+  min-width: 0;
+}
+.pkv-toolbar .v8-segmented {
+  flex: 0 0 auto;
+}
+
+.pkv-blockhead {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--cd-line);
+  border-radius: 12px;
+  background: var(--cd-surface);
+}
+.pkv-blockhead .v8-field {
+  min-width: 132px;
+}
+.pkv-blockbadge {
+  align-self: center;
+  padding: 2px 8px;
+  border-radius: var(--v8-radius-pill);
+  background: color-mix(in srgb, var(--cd-accent) 14%, transparent);
+  color: var(--cd-accent-text);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.pkv-dash {
+  align-self: center;
+  padding-bottom: 10px;
+  color: var(--cd-muted);
+  font-size: 12px;
+}
+.pkv-blockmeta {
+  align-self: center;
+  min-width: 0;
+  padding-bottom: 2px;
+  color: var(--cd-muted);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pkv-hint {
+  margin: 0;
+  color: var(--cd-muted);
+  font-size: 11px;
+}
+
+.pkv-empty {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+.pkv-empty > div:first-child {
+  flex: 1 1 260px;
+}
+.pkv-empty h3 {
+  margin: 0 0 4px;
+  font-size: var(--v8-font-size-card-heading);
+}
+.pkv-empty p {
+  margin: 0;
+  max-width: 60ch;
+  color: var(--cd-muted);
+}
+.pkv-previewrange {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.pkv-previewrange .v8-field {
+  min-width: 128px;
+}
+
+/* ── Grid chrome ─────────────────────────────────────────────── */
+.pkv-subbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 32px;
+}
+.pkv-previewtag {
+  padding: 2px 8px;
+  border-radius: var(--v8-radius-pill);
+  background: color-mix(in srgb, var(--cd-text) 7%, transparent);
+  color: var(--cd-muted);
+  font-size: 11px;
+}
+.pkv-muted {
+  color: var(--cd-muted);
+}
+.pkv-selcount {
+  color: var(--cd-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.pkv-scroll {
+  border-radius: 0;
+}
+
+.pkv-leftmask {
+  z-index: 5;
+}
+.pkv-lefttile {
+  overflow: hidden;
+}
+.pkv-lefthead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 84px 34px 24px 22px;
+  align-items: end;
+  gap: 4px;
+  min-height: 62px;
+  padding: 0 6px 6px 10px;
+  color: var(--v8-text-secondary);
+  font-size: 11px;
+  font-weight: var(--v8-font-weight-medium);
+  white-space: nowrap;
+}
+.pkv-lefthead .pkv-center {
+  text-align: center;
+}
+.pkv-leftrow {
+  grid-template-columns: minmax(0, 1fr) 84px 30px 24px 22px;
+  gap: 4px;
+  padding: 0 5px 0 9px;
+}
+.pkv-chipcell {
+  display: flex;
+  min-width: 0;
+}
+.coach-root .pkv .pkv-chipbtn {
+  max-width: 100%;
+  padding: 1px 7px;
+  border: 0;
+  border-radius: var(--v8-radius-pill);
+  background: color-mix(in srgb, var(--cd-text) 9%, transparent);
+  color: color-mix(in srgb, var(--cd-text) 78%, transparent);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 550;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.coach-root .pkv .pkv-chipbtn:hover {
+  background: color-mix(in srgb, var(--cd-text) 16%, transparent);
+  color: var(--cd-text);
+}
+.coach-root .pkv .pkv-chipbtn:focus-visible {
+  outline: 2px solid var(--cd-accent-ring);
+  outline-offset: 1px;
+}
+.coach-root .pkv .pkv-chip-show {
+  background: color-mix(in srgb, var(--cd-accent) 17%, transparent);
+  color: var(--cd-accent-text);
+}
+.coach-root .pkv .pkv-chip-show:hover {
+  background: color-mix(in srgb, var(--cd-accent) 24%, transparent);
+}
+
+.pkv-daycell {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pkv-daycell .trk-day {
+  font-size: 11px;
+}
+.pkv-daycell .trk-dd {
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pkv-daycell:hover .trk-day,
+.pkv-daycell:hover .trk-dd {
+  color: var(--cd-text);
+}
+
+.coach-root .pkv .pkv-check,
+.coach-root .pkv .pkv-note,
+.coach-root .pkv .pkv-rowmenu,
+.coach-root .pkv .pkv-weekmenu {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  align-self: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--cd-muted);
+  cursor: pointer;
+  opacity: 0.5;
+  transition:
+    opacity 120ms var(--cd-ease-out),
+    background 120ms var(--cd-ease-out),
+    color 120ms var(--cd-ease-out);
+}
+.coach-root .pkv .pkv-check:hover,
+.coach-root .pkv .pkv-note:hover,
+.coach-root .pkv .pkv-rowmenu:hover,
+.coach-root .pkv .pkv-weekmenu:hover,
+.coach-root .pkv .pkv-check:focus-visible,
+.coach-root .pkv .pkv-note:focus-visible,
+.coach-root .pkv .pkv-rowmenu:focus-visible,
+.coach-root .pkv .pkv-weekmenu:focus-visible {
+  opacity: 1;
+  background: var(--cd-wash);
+  color: var(--cd-text);
+}
+.coach-root .pkv .pkv-check:disabled {
+  opacity: 0.18;
+  cursor: default;
+}
+.coach-root .pkv .pkv-check {
+  overflow: visible;
+}
+/* Same visual as the shared 18px checkbox: control border when unchecked,
+   accent fill + glyph when ticked. The outer button keeps the 22px hit area. */
+.coach-root .pkv .pkv-checkbox {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--v8-border-control);
+  border-radius: 5px;
+  background: transparent;
+  color: transparent;
+  transition:
+    background 120ms var(--cd-ease-out),
+    border-color 120ms var(--cd-ease-out),
+    color 120ms var(--cd-ease-out);
+}
+.coach-root .pkv .pkv-checkbox svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.coach-root .pkv .pkv-check[data-on] .pkv-checkbox {
+  border-color: var(--cd-accent);
+  background: var(--cd-accent);
+  color: var(--cd-check-glyph, var(--v8-on-accent, #fff));
+}
+.coach-root .pkv .pkv-check:hover .pkv-checkbox {
+  border-color: color-mix(
+    in srgb,
+    var(--v8-border-control) 45%,
+    var(--cd-text)
+  );
+}
+.coach-root .pkv .pkv-check[data-on]:hover .pkv-checkbox {
+  border-color: var(--cd-accent);
+}
+.coach-root .pkv .pkv-check[data-on] {
+  color: var(--cd-accent-text);
+  opacity: 1;
+}
+.coach-root .pkv .pkv-note[data-on] {
+  color: var(--cd-accent-text);
+  opacity: 1;
+}
+
+/* ── Both / plan / tracked cells ─────────────────────────────── */
+.coach-root .pkv .pkv-cell {
+  position: relative;
+  justify-content: center;
+  padding: 0 8px;
+}
+.coach-root .pkv .pkv-cell[data-editable]:hover {
+  background: var(--pkv-hover);
+}
+.coach-root .pkv .pkv-cell[data-locked] {
+  cursor: default;
+}
+.coach-root .pkv .pkv-cell[data-sel] {
+  background: var(--pkv-select);
+  box-shadow: inset 0 0 0 1.5px var(--cd-accent);
+  border-radius: 4px;
+}
+.coach-root .pkv .pkv-cell[data-tick] {
+  font-weight: 600;
+}
+.coach-root .pkv .pkv-txt {
+  justify-content: flex-start;
+  text-align: left;
+}
+.pkv-value {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  line-height: 1.15;
+}
+.pkv-txt .pkv-value {
+  align-items: flex-start;
+}
+.pkv-primary {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pkv-secondary {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--cd-muted);
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pkv-dev {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--cd-danger, #e5484d);
+}
+.pkv-editing {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+.pkv-txt .pkv-editing {
+  justify-content: flex-start;
+}
+.pkv-wateredit {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  width: 100%;
+}
+.coach-root .pkv .pkv-thirst {
+  flex: 0 0 auto;
+  padding: 1px 5px;
+  border: 0;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--cd-text) 8%, transparent);
+  color: var(--cd-muted);
+  font: inherit;
+  font-size: 9px;
+  cursor: pointer;
+}
+.coach-root .pkv .pkv-thirst:hover {
+  background: var(--cd-wash);
+  color: var(--cd-text);
+}
+
+/* ── Group headers, summary and week band ───────────────────── */
+.coach-root .pkv .trk-hg-title {
+  justify-content: flex-start;
+  padding-left: 2px;
+}
+.coach-root .pkv .trk-hg-actions {
+  position: static;
+  margin-left: auto;
+  opacity: 1;
+}
+.coach-root .pkv .trk-hg-actions button {
+  opacity: 0.55;
+}
+.coach-root .pkv .trk-hg-actions button:hover {
+  opacity: 1;
+}
+.pkv-clab-tracked {
+  color: var(--cd-muted);
+}
+.pkv-summary .trk-sum {
+  padding: 0 6px;
+}
+.pkv-weekband {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 34px;
+  padding-right: 4px;
+  overflow: hidden;
+}
+/* `.trk-band` sets `display: grid`; keep the label and its menu on one line at
+   the same 34px height as the summary cells to the right. */
+.coach-root .pkv .trk-band.pkv-weekband {
+  display: flex;
+  align-items: center;
+  height: 34px;
+}
+.coach-root .pkv .pkv-weekband .trk-weeklabel {
+  flex: 1 1 auto;
+  height: 100%;
+  border-top: 0;
+  min-width: 0;
+}
+.coach-root .pkv .pkv-weekband .pkv-weekmenu {
+  align-self: center;
+  flex: 0 0 auto;
+}
+.pkv .trk-week[data-collapsed] .pkv-weekband {
+  border-top: 0;
+}
+
+.coach-root .pkv .trk-row[data-sel] {
+  background: color-mix(in srgb, var(--cd-text) 6%, transparent);
+}
+.coach-root .pkv .trk-row[data-today] {
+  background: color-mix(in srgb, var(--cd-accent) 13%, transparent);
+}
+
+/* ── Menus / popovers ───────────────────────────────────────── */
+.pkv-pop {
+  width: 252px;
+  max-height: min(460px, 70vh);
+  overflow: auto;
+}
+.pkv-pop h4 {
+  margin: 0;
+}
+.pkv-menu-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 30px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--cd-text);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.pkv-menu-item:hover:not(:disabled),
+.pkv-menu-item:focus-visible {
+  background: var(--cd-wash);
+}
+.pkv-menu-item:disabled {
+  color: var(--cd-muted);
+  opacity: 0.5;
+  cursor: default;
+}
+.pkv-menu-sep {
+  display: block;
+  height: 1px;
+  margin: 4px 0;
+  background: var(--cd-line);
+}
+.pkv-menu-note {
+  margin: 0;
+  color: var(--cd-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+.pkv-menu-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+/* ── Phone / narrow cards ───────────────────────────────────── */
+.pkv-narrow {
+  gap: 8px;
+}
+.pkv-cardnav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 0 6px;
+  font-size: 13px;
+}
+.pkv-cardnav small {
+  color: var(--cd-accent-text);
+  font-size: 11px;
+}
+.pkv-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 12px;
+  border: 1px solid var(--cd-line);
+  border-radius: 12px;
+  background: var(--cd-surface);
+  box-shadow: var(--v8-shadow-card);
+}
+.pkv-cardhead {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-bottom: 2px;
+}
+.coach-root .pkv .pkv-cardhead .pkv-chipbtn {
+  flex: 0 1 auto;
+  align-self: center;
+}
+.coach-root .pkv .pkv-cardhead .pkv-sp {
+  flex: 1;
+}
+.coach-root .pkv .pkv-cardhead .pkv-check,
+.coach-root .pkv .pkv-cardhead .pkv-note {
+  opacity: 1;
+}
+.pkv-cardgroup h4 {
+  margin: 0 0 5px;
+  color: var(--cd-muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.pkv-cardgroup dl {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+.pkv-cardgroup dl > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-top: 1px solid var(--pkv-rowline);
+  font-size: 12px;
+}
+.pkv-cardgroup dt {
+  min-width: 0;
+  color: var(--cd-muted);
+}
+.pkv-cardgroup dd {
+  position: relative;
+  margin: 0;
+  font-weight: 500;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.pkv-cardgroup dd small {
+  color: var(--cd-muted);
+  font-weight: 400;
+}
+.pkv-cardgroup dd .pkv-dev {
+  top: 5px;
+  right: -7px;
+}
+
+/* ── Block dialog ───────────────────────────────────────────── */
+.pkv-blockdlg {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.pkv-blockdlg-range {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.pkv-blockdlg-range .v8-field {
+  min-width: 142px;
+}
+.pkv-blockdlg-range .cd-caption {
+  margin: 0 0 8px;
+}
+.pkv-blockdlg-section h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.pkv-showlist {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.pkv-blockdlg-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+/* ── Columns dialog ─────────────────────────────────────────── */
+.pkv-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 22px;
+  margin-top: 10px;
+}
+.pkv-columns h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.pkv-colgroup {
+  margin-bottom: 10px;
+  padding: 8px;
+  border: 1px solid var(--cd-line);
+  border-radius: 10px;
+}
+.pkv-colgroup-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.pkv-colgroup-head .v8-field {
+  flex: 1;
+  min-width: 0;
+}
+.pkv-collist {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.pkv-colrow {
+  padding-top: 3px;
+  border-top: 1px solid var(--pkv-rowline);
+}
+.pkv-colrow-main {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+}
+.pkv-colrow-name {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.pkv-colrow-name b {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 550;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.coach-root .pkv .pkv-colrow-name small {
+  color: var(--cd-muted);
+  font-size: 10px;
+}
+.pkv-col-empty {
+  color: var(--cd-muted);
+  font-size: 11px;
+}
+.pkv-colsettings {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 6px 0 6px 2px;
+}
+.pkv-colsetting {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.pkv-colsetting > span {
+  color: var(--cd-muted);
+  font-size: 10px;
+}
+.pkv-addgroup {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  margin-top: 6px;
+}
+.pkv-addgroup .v8-field {
+  flex: 1;
+  min-width: 0;
+}
+.pkv-catalog-scroll {
+  max-height: 360px;
+  margin: 8px 0;
+  padding: 2px 10px 8px;
+  overflow: auto;
+  border: 1px solid var(--cd-line);
+  border-radius: 10px;
+}
+.pkv-catalog-group h4 {
+  margin: 9px 0 3px;
+  color: var(--cd-muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.pkv-catalog-group ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pkv-catalog-group li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 1px 0;
+  font-size: 12px;
+}
+.pkv-catalog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pkv-prescription-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+  padding: 10px;
+  border: 1px solid var(--cd-line);
+  border-radius: 10px;
+}
+.pkv-prescription-actions {
+  display: flex;
+  grid-column: 1 / -1;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+/* ── Day types dialog ───────────────────────────────────────── */
+.pkv-daytypes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+.pkv-daytypes li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.pkv-daytypes li .v8-field {
+  flex: 1;
+  min-width: 0;
+}
+.pkv-used {
+  min-width: 48px;
+  color: var(--cd-muted);
+  font-size: 10px;
+  text-align: right;
+}
+
+/* ── Responsive ─────────────────────────────────────────────── */
+@media (max-width: 980px) {
+  .pkv-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 700px) {
+  .pkv-blockdlg-grid,
+  .pkv-prescription-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pkv-blockhead {
+    gap: 8px;
+  }
+  .pkv-blockhead .v8-field {
+    flex: 1 1 130px;
+    min-width: 0;
+  }
+  .pkv-blockmeta {
+    flex-basis: 100%;
+  }
+  .pkv-empty {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coach-root .pkv .pkv-check,
+  .coach-root .pkv .pkv-note,
+  .coach-root .pkv .pkv-rowmenu,
+  .coach-root .pkv .pkv-weekmenu {
+    transition: none;
+  }
+}
+
+.pkv-summary .trk-sum + .trk-sum {
+  border-inline-start: 1px solid var(--pkv-rowline);
+}
+
+.pkv-cols-footer {
+  position: sticky;
+  bottom: -1px;
+  z-index: 2;
+  margin-top: 4px;
+  padding: 10px 0 2px;
+  background: var(--cd-surface);
+}
+
+.pkv-value-inline {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 5px;
+  width: 100%;
+}
+.pkv-value-inline .pkv-primary {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.pkv-done {
+  position: absolute;
+  right: 3px;
+  bottom: 2px;
+  color: var(--cd-accent-text);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+}
+.pkv-value-inline .pkv-done {
+  position: static;
+  flex: 0 0 auto;
+  font-size: 10px;
+}
+.pkv-cardgroup dd .pkv-done {
+  position: static;
+}
+
+.coach-root .trk.pkv .trk-hg-strip {
+  font-size: 8px;
+  letter-spacing: 0.04em;
+}
+
+/* Peak check-in review: photos, video and the day's tracker row together. */
+.coach-root .pkv-review-surface {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.coach-root .pkv-review-photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px;
+}
+.coach-root .pkv-review-photos figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.coach-root .pkv-review-photos img {
+  inline-size: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: 8px;
+  background: var(--cd-wash);
+}
+.coach-root .pkv-review-photos figcaption {
+  font-size: 11px;
+  color: var(--cd-muted);
+}
+.coach-root .pkv-review-note {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--cd-wash);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.coach-root .pkv-review-row {
+  border-top: 1px solid var(--cd-line);
+  padding-top: 9px;
+}
+.coach-root .pkv-review-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.coach-root .pkv-review-head h3 {
+  margin: 0;
+  font-size: 13px;
+}
+.coach-root .pkv-review-list {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 2px 14px;
+}
+.coach-root .pkv-review-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  padding: 3px 0;
+  border-top: 1px solid var(--cd-line);
+}
+.coach-root .pkv-review-list span {
+  color: var(--cd-muted);
+}
+
+/* Plan-peak dialog: the last debriefed block sits beside it, never as a
+   separate column of the page. */
+.coach-root .pkv-blockdlg-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+@media (min-width: 900px) {
+  .coach-root .pkv-blockdlg-wrap.has-aside {
+    grid-template-columns: minmax(0, 1.6fr) minmax(200px, 0.9fr);
+  }
+}
+.coach-root .pkv-blockdlg-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-self: start;
+  padding: 12px;
+  border: 1px solid var(--cd-line);
+  border-radius: 12px;
+  background: var(--cd-wash);
+}
+.coach-root .pkv-blockdlg-aside h3 {
+  margin: 0;
+  font-size: 13px;
+}
+.coach-root .pkv-aside-placings {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.coach-root .pkv-aside-debrief {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.coach-root .pkv-aside-debrief dt {
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--cd-muted);
+}
+.coach-root .pkv-aside-debrief dd {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+/* Block header debrief prompt and saved state. */
+.coach-root .pkv-debrief-prompt {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.coach-root button.pkv-debrief-saved {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-size: 12px;
+  color: var(--cd-accent-text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.coach-root button.pkv-debrief-saved:focus-visible {
+  outline: 2px solid var(--cd-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Debrief dialog. */
+.coach-root .pkv-debrief {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.coach-root .pkv-debrief-placings {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 1px solid var(--cd-line);
+  padding-top: 8px;
+}
+.coach-root .pkv-debrief-placings h3 {
+  margin: 0;
+  font-size: 13px;
+}
+.coach-root .pkv-debrief-placing {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) minmax(120px, 160px) minmax(
+      0,
+      150px
+    );
+  align-items: center;
+  gap: 8px;
+}
+.coach-root .pkv-debrief-sub {
+  color: var(--cd-muted);
+  font-size: 11.5px;
+}
+.coach-root .pkv-debrief-placing > span {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+/* Check-in settings dialog. */
+.coach-root .pkv-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.coach-root .pkv-settings section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.coach-root .pkv-settings h3 {
+  margin: 0;
+  font-size: 13px;
+}
+.coach-root .pkv-poses {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 4px 10px;
+}
+@media (max-width: 640px) {
+  .coach-root .pkv-debrief-placing {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

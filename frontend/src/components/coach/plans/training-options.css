@@ -139,6 +139,19 @@
   margin: 0;
 }
 
+@container pane (max-width: 507.9px) {
+  .coach-root .cd-training-options {
+    padding: 14px;
+  }
+
+  .coach-root .cd-training-options-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .coach-root .cd-training-option-group {
+    padding: 13px;
+  }
+}
 @media (max-width: 760px) {
   .coach-root .cd-training-options {
     padding: 14px;

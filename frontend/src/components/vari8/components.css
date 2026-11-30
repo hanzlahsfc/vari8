@@ -249,6 +249,29 @@
   color: var(--v8-accent-text);
 }
 
+/* Light: resting secondary and icon controls take the context raised tone —
+   white on the page canvas and the nested step inside a surface — instead of
+   the subtle tone, which sits about one L* from the light canvas. Hover,
+   active and pressed states keep their own interactive/selected tones. */
+.v8-theme[data-mode="light"]
+:where(
+  .v8-button[data-variant="secondary"]:not([aria-pressed="true"]):not(
+    :hover
+  ):not(:active),
+  .v8-button:not([data-variant]):not([aria-pressed="true"]):not(:hover):not(
+    :active
+  ),
+  .v8-icon-button:not([aria-pressed="true"]):not(:hover):not(:active)
+) {
+  background: var(--v8-control-rest, var(--v8-surface-raised));
+}
+
+/* Keep the component studio's forced hover specimen on the interactive tone. */
+.v8-theme[data-mode="light"]
+:where([data-preview-state="hover"] .v8-button:not([aria-pressed="true"])) {
+  background: var(--v8-surface-interactive);
+}
+
 .v8-theme
   :where(
     .v8-button svg,
@@ -296,6 +319,15 @@
 
 .v8-theme :where(.v8-card[data-size="lg"]) {
   padding: var(--v8-card-padding-lg);
+}
+
+/* Light mirrors dark by stepping nested tones down from the surface instead
+   of layering white on white. Canvas context is owned by the page container;
+   every surface container restores the nested values. */
+.v8-theme[data-mode="light"] :where(.v8-card) {
+  --v8-field: var(--v8-surface-subtle);
+  --v8-surface-inset: var(--v8-surface-subtle);
+  --v8-surface-raised: var(--v8-raised-nested);
 }
 
 .v8-theme :where(.v8-field) {
@@ -461,6 +493,10 @@
   width: fit-content;
 }
 
+.v8-theme[data-mode="light"] :where(.v8-segmented) {
+  background: var(--v8-surface-raised);
+}
+
 .v8-theme :where(.v8-segmented__option) {
   align-items: center;
   align-self: center;
@@ -551,8 +587,13 @@
 .v8-theme :where(.v8-toggle__track) {
   align-items: center;
   background: var(--v8-field);
-  border: 1px solid transparent;
+  /* The track fill sits within a tone step of its backdrop in both modes, so
+     the boundary carries the control: the same contrast-checked control border
+     as the unchecked checkbox (>= 3:1 against every theme surface). It is not a
+     light-only outline. */
+  border: 1px solid var(--v8-border-control);
   border-radius: var(--v8-radius-pill);
+  box-sizing: border-box;
   display: flex;
   flex: 0 0 2.5rem;
   height: 1.5rem;
@@ -570,9 +611,17 @@
   width: 1rem;
 }
 
+/* The checked track keeps the accent family but uses the resolver's
+   contrast-checked action accent role as its fill: the plain action fill
+   (--v8-accent-primary) is tuned for on-fill label contrast and can sit under
+   3:1 against a white surface (pink is 2.26:1). --v8-accent-border is the
+   action-family role that is resolved to >= 3:1 against every theme surface in
+   both modes, and it keeps the knob's on-accent pairing readable. The neutral
+   control border matches the unchecked track so the boundary is identical in
+   both modes. */
 .v8-theme :where(.v8-toggle__input:checked + .v8-toggle__track) {
-  background: var(--v8-accent-primary);
-  border-color: var(--v8-accent-border);
+  background: var(--v8-accent-border);
+  border-color: var(--v8-border-control);
 }
 
 .v8-theme :where(.v8-toggle__input:checked + .v8-toggle__track > span) {
@@ -1089,6 +1138,7 @@
 }
 
 .v8-theme :where(.v8-status) {
+  --v8-status-base: var(--v8-surface);
   align-items: center;
   background: var(--v8-surface-selected);
   border: 1px solid transparent;
@@ -1102,20 +1152,26 @@
   padding: var(--v8-space-1) var(--v8-space-3);
 }
 
+/* Selected surfaces are darker than white in light, so tone chips mix from
+   the subtle tone to stay visible there as they do from surface in dark. */
+.v8-theme[data-mode="light"] :where(.v8-status) {
+  --v8-status-base: var(--v8-surface-subtle);
+}
+
 .v8-theme :where(.v8-status[data-tone="positive"]) {
-  background: color-mix(in srgb, var(--v8-positive) 14%, var(--v8-surface));
+  background: color-mix(in srgb, var(--v8-positive) 14%, var(--v8-status-base));
   color: var(--v8-positive-text);
 }
 .v8-theme :where(.v8-status[data-tone="warning"]) {
-  background: color-mix(in srgb, var(--v8-warning) 14%, var(--v8-surface));
+  background: color-mix(in srgb, var(--v8-warning) 14%, var(--v8-status-base));
   color: var(--v8-warning-text);
 }
 .v8-theme :where(.v8-status[data-tone="danger"]) {
-  background: color-mix(in srgb, var(--v8-danger) 14%, var(--v8-surface));
+  background: color-mix(in srgb, var(--v8-danger) 14%, var(--v8-status-base));
   color: var(--v8-danger-text);
 }
 .v8-theme :where(.v8-status[data-tone="info"]) {
-  background: color-mix(in srgb, var(--v8-info) 14%, var(--v8-surface));
+  background: color-mix(in srgb, var(--v8-info) 14%, var(--v8-status-base));
   color: var(--v8-info-text);
 }
 
@@ -1277,11 +1333,6 @@
     ) {
     transition-duration: 1ms;
   }
-}
-
-.v8-theme[data-mode="light"]
-  :where(.v8-modal, .v8-tooltip__bubble, .v8-dropdown__menu) {
-  border-color: var(--v8-border);
 }
 
 .v8-sr-only {
