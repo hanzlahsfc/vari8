@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { normalizeTimelineSetup } from "./athlete/timeline-config.ts";
-import { TIMELINE_GROUP_DEFAULTS } from "./athlete/timeline-groups.ts";
 import { normalizeTrackerLayout } from "./athlete/tracker-layout.ts";
+import { TIMELINE_GROUP_DEFAULTS } from "./athlete/timeline-groups.ts";
 import {
   addGroup,
   addItemToGroup,
@@ -19,9 +19,9 @@ import {
   timelineLayout,
   timelineLayoutDefaults,
   timelineLayoutFrom,
-  toggleVisibility,
   toTimelineGroups,
   toTrackerLayout,
+  toggleVisibility,
   trackerLayoutDefaults,
   trackerLayoutFrom,
 } from "./setup-layout.ts";
@@ -70,10 +70,7 @@ test("timeline items move within and between groups", () => {
 test("groups reorder, rename, add, flag and delete", () => {
   const groups = timelineLayout();
   assert.equal(reorderGroup(groups, 0, 2)[2].id, "Bodyweight");
-  assert.equal(
-    renameGroup(groups, "Notes", "  Coach notes ")[6].label,
-    "Coach notes",
-  );
+  assert.equal(renameGroup(groups, "Notes", "  Coach notes ")[6].label, "Coach notes");
   const withCustom = addGroup(groups, "custom-weight", "Weight");
   assert.equal(withCustom.at(-1)?.id, "custom-weight");
   assert.equal(addGroup(withCustom, "custom-weight").length, withCustom.length);
@@ -86,7 +83,12 @@ test("visibility hides an item and adds it back to its home group", () => {
   const groups = timelineLayout();
   const hidden = toggleVisibility(groups, "weight-avg", false);
   assert.ok(!hidden.some((group) => group.items.includes("weight-avg")));
-  const restored = toggleVisibility(hidden, "weight-avg", true, "Bodyweight");
+  const restored = toggleVisibility(
+    hidden,
+    "weight-avg",
+    true,
+    "Bodyweight",
+  );
   assert.ok(
     restored
       .find((group) => group.id === "Bodyweight")
@@ -117,9 +119,7 @@ test("timeline conversions match the job E normaliser shape", () => {
       pinned: true,
     },
   );
-  const normalised = normalizeTimelineSetup({
-    timeline: { groups: converted },
-  });
+  const normalised = normalizeTimelineSetup({ timeline: { groups: converted } });
   assert.deepEqual(normalised.groups, converted);
   // No unseen or duplicate column survives the converter.
   const duplicated = toTimelineGroups(
@@ -155,10 +155,11 @@ test("tracker layout starts from automatic groups and keeps unlisted fields visi
     { id: "steps", unit: "steps" },
   ];
   const defaults = trackerLayoutDefaults(fields.map((field) => field.id));
-  assert.deepEqual(
-    defaults.map((group) => group.id),
-    ["Body", "Recovery", "Activity"],
-  );
+  assert.deepEqual(defaults.map((group) => group.id), [
+    "Body",
+    "Recovery",
+    "Activity",
+  ]);
   const variant = {
     fields,
     trackerLayout: {
@@ -177,10 +178,7 @@ test("tracker layout starts from automatic groups and keeps unlisted fields visi
     ],
   );
   assert.equal(groups[0].collapsed, true);
-  const layout = toTrackerLayout(
-    groups,
-    fields.map((field) => field.id),
-  );
+  const layout = toTrackerLayout(groups, fields.map((field) => field.id));
   assert.deepEqual(layout.groups[0], {
     id: "Body",
     label: "Body",
@@ -208,12 +206,10 @@ test("tracker conversions drop removed fields and empty requested items", () => 
 test("an item moves between groups at the requested index", () => {
   const groups = timelineLayout();
   const moved = moveItemToGroup(groups, "note", "Bodyweight", 1);
-  assert.deepEqual(moved.find((group) => group.id === "Bodyweight")?.items, [
-    "weight-avg",
-    "note",
-    "weight-change",
-    "weight-rate",
-  ]);
+  assert.deepEqual(
+    moved.find((group) => group.id === "Bodyweight")?.items,
+    ["weight-avg", "note", "weight-change", "weight-rate"],
+  );
   assert.ok(
     !moved.find((group) => group.id === "Notes")?.items.includes("note"),
   );
@@ -230,10 +226,10 @@ test("a parameter is added into a group once", () => {
   assert.deepEqual(appended[0].items, ["weight", "sleep"]);
   const atStart = addItemToGroup(groups, "sleep", "Body", 0);
   assert.deepEqual(atStart[0].items, ["sleep", "weight"]);
-  assert.deepEqual(addItemToGroup(appended, "sleep", "Body")[0].items, [
-    "weight",
-    "sleep",
-  ]);
+  assert.deepEqual(
+    addItemToGroup(appended, "sleep", "Body")[0].items,
+    ["weight", "sleep"],
+  );
   assert.deepEqual(addItemToGroup(groups, "sleep", "missing"), groups);
 });
 
@@ -242,9 +238,9 @@ test("hiding an item keeps it available for the hidden tray", () => {
   const hidden = hideItem(groups, "note");
   assert.ok(!hidden.some((group) => group.items.includes("note")));
   assert.deepEqual(
-    hiddenItems(hidden, [
-      { id: "note", label: "Note", homeGroup: "Notes" },
-    ]).map((item) => item.id),
+    hiddenItems(hidden, [{ id: "note", label: "Note", homeGroup: "Notes" }]).map(
+      (item) => item.id,
+    ),
     ["note"],
   );
   const restored = toggleVisibility(hidden, "note", true, "Notes");
@@ -261,10 +257,7 @@ test("the structure board uses pointer drag without a new dependency", async () 
   assert.match(source, /from "\.\/setup-layout"/);
   assert.match(source, /beginDrag/);
   assert.match(source, /cd-structure-drop/);
-  assert.doesNotMatch(
-    source,
-    /from "(?:@dnd-kit|react-dnd|react-beautiful-dnd)/,
-  );
+  assert.doesNotMatch(source, /from "(?:@dnd-kit|react-dnd|react-beautiful-dnd)/);
 });
 
 test("timeline layout preserves param columns and their metadata", () => {
@@ -293,11 +286,12 @@ test("a custom parameter can be added to a chosen tracker group", () => {
   const id = "custom-1234abcd";
   const groups = resetLayout(trackerLayoutDefaults(["weight", "stress"]));
   const next = addItemToGroup(groups, id, "Recovery");
-  assert.deepEqual(next.find((group) => group.id === "Recovery")?.items, [
-    "stress",
-    id,
-  ]);
-  assert.deepEqual(next.find((group) => group.id === "Body")?.items, [
-    "weight",
-  ]);
+  assert.deepEqual(
+    next.find((group) => group.id === "Recovery")?.items,
+    ["stress", id],
+  );
+  assert.deepEqual(
+    next.find((group) => group.id === "Body")?.items,
+    ["weight"],
+  );
 });

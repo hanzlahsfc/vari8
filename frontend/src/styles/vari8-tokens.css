@@ -131,6 +131,10 @@
 }
 
 .v8-theme[data-mode="light"] {
+  /* Light mirrors dark's tone structure: canvas < surface, while nested
+     controls step down from a surface and canvas controls step up. The
+     nested raised tone lives here because the base role is the canvas value. */
+  --v8-raised-nested: #f0f0f3;
   --v8-material-highlight: rgb(255 255 255 / 72%);
   --v8-material-shade: rgb(0 0 0 / 7%);
   --v8-material-edge-highlight: rgb(255 255 255 / 84%);
@@ -138,11 +142,11 @@
   --v8-elevation-1: 0 1px 2px rgb(0 0 0 / 8%);
   --v8-elevation-2: 0 8px 24px rgb(0 0 0 / 12%);
   --v8-elevation-3: 0 20px 48px rgb(0 0 0 / 18%);
-  --v8-elevation-card: 0 1px 2px rgb(0 0 0 / 5%);
+  --v8-elevation-card: 0 0 0 rgb(0 0 0 / 0%);
   --v8-elevation-control:
     inset 0 1px 0 rgb(255 255 255 / 70%), 0 1px 2px rgb(0 0 0 / 8%);
   --v8-elevation-overlay: 0 20px 48px rgb(0 0 0 / 18%);
-  --v8-shadow-card: 0 1px 2px rgb(16 16 16 / 4%), 0 6px 20px rgb(16 16 16 / 5%);
+  --v8-shadow-card: none;
   --v8-shadow-overlay: 0 12px 40px rgb(16 16 16 / 12%);
 }
 

@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blankDraft, draftOf, rowErrors, savedItem } from "./draft.ts";
+import {
+  blankDraft,
+  draftOf,
+  rowErrors,
+  savedItem,
+} from "./draft.ts";
 import { declaredTotal, isSupplementPlan } from "./model.ts";
 
 const savedSnapshot = (overrides = {}) => ({
@@ -68,10 +73,7 @@ test("blankDraft and rowErrors cover missing product and quantity only", () => {
   const saved = savedItem(unknownUnit);
   assert.equal(saved.doseUnit, "reference units");
   const knownUnit = draftOf(
-    item({
-      product: savedSnapshot({ quantityUnit: "capsules" }),
-      doseUnit: "",
-    }),
+    item({ product: savedSnapshot({ quantityUnit: "capsules" }), doseUnit: "" }),
   );
   assert.equal(savedItem(knownUnit).doseUnit, "capsules");
 });

@@ -7,6 +7,7 @@
 
 import { Camera, Check, ChevronDown, X } from "lucide-react";
 import { useState } from "react";
+import { peakCheckInFor } from "../coach/athlete/peak-view/peak-model";
 import { questionPoses } from "../coach/check-ins/photos";
 import {
   addDays,
@@ -22,34 +23,8 @@ import { useLocalToday } from "../coach/targets/use-local-today";
 import { Button, Empty } from "../coach/ui";
 import { Input, Select } from "../vari8/components";
 import { TextArea } from "../vari8/inputs";
-
-const PHOTO_MAX = 1000;
-
-function downscaleImage(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const image = new Image();
-    image.onload = () => {
-      const scale = Math.min(
-        1,
-        PHOTO_MAX / Math.max(image.width, image.height),
-      );
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.max(1, Math.round(image.width * scale));
-      canvas.height = Math.max(1, Math.round(image.height * scale));
-      canvas
-        .getContext("2d")
-        ?.drawImage(image, 0, 0, canvas.width, canvas.height);
-      URL.revokeObjectURL(url);
-      resolve(canvas.toDataURL("image/jpeg", 0.8));
-    };
-    image.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error("Could not read image"));
-    };
-    image.src = url;
-  });
-}
+import { PeakCheckInForm } from "./peak/peak-check-in";
+import { downscaleImage } from "./peak/photos";
 
 function nextCheckInEventId(client: CoachClient, from: string): string {
   for (let i = 0; i < 14; i += 1) {
@@ -79,9 +54,12 @@ function choiceOptions(question: Question) {
 export function CheckInForm({
   configuration,
   client,
+  hideHistory,
 }: {
   configuration: Variant;
   client: CoachClient;
+  /** Desktop check-ins render history in the side column instead. */
+  hideHistory?: boolean;
 }) {
   const { state, setState } = useCoach();
   const today = useLocalToday();
@@ -170,7 +148,7 @@ export function CheckInForm({
             </p>
           </div>
         </div>
-        <CheckInHistory history={history} />
+        {!hideHistory && <CheckInHistory history={history} />}
       </section>
     );
 
@@ -338,8 +316,30 @@ export function CheckInForm({
           Submit check-in
         </Button>
       </div>
-      <CheckInHistory history={history} />
+      {!hideHistory && <CheckInHistory history={history} />}
     </section>
+  );
+}
+
+export function AthleteCheckIn({
+  configuration,
+  client,
+  hideHistory,
+}: {
+  configuration: Variant;
+  client: CoachClient;
+  hideHistory?: boolean;
+}) {
+  const { state } = useCoach();
+  const today = useLocalToday();
+  const peak = peakCheckInFor(state, client.id, today);
+  if (peak) return <PeakCheckInForm client={client} peak={peak} />;
+  return (
+    <CheckInForm
+      configuration={configuration}
+      client={client}
+      hideHistory={hideHistory}
+    />
   );
 }
 

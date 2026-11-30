@@ -29,6 +29,8 @@ export const emptyPlanLibrary = (): PlanLibrary => ({
   training: [],
   nutrition: [],
   supplements: [],
+  peakBlockTemplates: [],
+  showDayTemplates: [],
 });
 
 const record = (value: unknown): value is Record<string, unknown> =>
@@ -244,13 +246,104 @@ export function cleanPlanLibrary(value: unknown): PlanLibrary | undefined {
       (entry): entry is LibraryEntry<SupplementPlan> =>
         isEntry("supplements", entry),
     ),
+    ...(Array.isArray(source.peakBlockTemplates)
+      ? {
+          peakBlockTemplates: source.peakBlockTemplates
+            .filter(isPeakBlockTemplateValue)
+            .map((template) => structuredClone(template)),
+        }
+      : {}),
+    ...(Array.isArray(source.showDayTemplates)
+      ? {
+          showDayTemplates: source.showDayTemplates
+            .filter(isShowDayTemplateValue)
+            .map((template) => structuredClone(template)),
+        }
+      : {}),
   };
 }
 
 /** Loose envelope guard. Entry-level cleaning happens in `cleanPlanLibrary`. */
 export function isPlanLibraryValue(value: unknown): value is PlanLibrary {
+  if (
+    !record(value) ||
+    !LIBRARY_KINDS.every((kind) => Array.isArray(value[kind]))
+  )
+    return false;
+  const templates = value.peakBlockTemplates;
+  const showDayTemplates = value.showDayTemplates;
   return (
-    record(value) && LIBRARY_KINDS.every((kind) => Array.isArray(value[kind]))
+    (templates === undefined ||
+      (Array.isArray(templates) &&
+        templates.every(isPeakBlockTemplateValue))) &&
+    (showDayTemplates === undefined ||
+      (Array.isArray(showDayTemplates) &&
+        showDayTemplates.every(isShowDayTemplateValue)))
+  );
+}
+
+/** Structure guard; malformed layouts load through normalisation, not rejection. */
+function isPeakBlockTemplateValue(value: unknown): boolean {
+  return (
+    record(value) &&
+    string(value.id) &&
+    string(value.name) &&
+    record(value.layout) &&
+    record(value.columns) &&
+    Array.isArray(value.dayTypes) &&
+    value.dayTypes.every(
+      (entry) =>
+        record(entry) &&
+        finite(entry.offset) &&
+        (entry.dayTypeId === undefined || string(entry.dayTypeId)),
+    )
+  );
+}
+
+/** Loose show-day template guard; bad entries drop without failing the load. */
+function isShowDayTemplateValue(value: unknown): boolean {
+  const clock = (entry: unknown) =>
+    string(entry) && /^([01]\d|2[0-3]):[0-5]\d$/.test(entry);
+  const eventTime = (entry: unknown) =>
+    entry === "registration" ||
+    entry === "weighIn" ||
+    entry === "athleteMeeting" ||
+    entry === "prejudging" ||
+    entry === "finals";
+  return (
+    record(value) &&
+    string(value.id) &&
+    string(value.name) &&
+    (value.description === undefined || string(value.description)) &&
+    string(value.updatedAt) &&
+    Array.isArray(value.days) &&
+    value.days.every(
+      (day) =>
+        record(day) &&
+        string(day.id) &&
+        string(day.label) &&
+        finite(day.offsetDays),
+    ) &&
+    Array.isArray(value.items) &&
+    value.items.every(
+      (item) =>
+        record(item) &&
+        string(item.id) &&
+        string(item.dayId) &&
+        string(item.category) &&
+        string(item.title) &&
+        (item.time === undefined || clock(item.time)) &&
+        (item.offsetMinutes === undefined || finite(item.offsetMinutes)) &&
+        (item.linkedEventTime === undefined ||
+          eventTime(item.linkedEventTime)) &&
+        (item.body === undefined || string(item.body)) &&
+        (item.highlight === undefined || typeof item.highlight === "boolean") &&
+        (item.formCheck === undefined || typeof item.formCheck === "boolean") &&
+        (item.mealOptionId === undefined || string(item.mealOptionId)),
+    ) &&
+    Array.isArray(value.packing) &&
+    value.packing.every(string) &&
+    (value.gridEvery30 === undefined || typeof value.gridEvery30 === "boolean")
   );
 }
 

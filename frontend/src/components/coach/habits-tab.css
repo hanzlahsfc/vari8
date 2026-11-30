@@ -272,9 +272,29 @@
   color: var(--cd-action-text);
 }
 
+@container pane (max-width: 647px) {
+  .coach-root .cd-habits-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 @media (max-width: 900px) {
   .coach-root .cd-habits-layout {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container pane (max-width: 387px) {
+  .coach-root .cd-habits-week li {
+    min-width: 0;
+  }
+
+  .coach-root .cd-habit-row {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .coach-root .cd-habit-state {
+    grid-column: 2;
+    justify-self: start;
   }
 }
 

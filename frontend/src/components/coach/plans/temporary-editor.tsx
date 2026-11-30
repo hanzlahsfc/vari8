@@ -1,7 +1,7 @@
 // Full-page editor for a temporary nutrition plan: a single day plan applied
 // to every day of the range. The coach names it freely (kind is always
 // "custom" for compatibility) and edits one variant — no schedule controls.
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import type { MealPlan, MealPlanVariant } from "../../ethereal/mealplan/model";
 import { Input } from "../../vari8/components";
 import { DatePicker } from "../../vari8/inputs";
@@ -43,6 +43,7 @@ export function TemporaryPlanEditor({
   initialStartDate?: string;
 }) {
   const { route, setState, navigate, toast } = useCoach();
+  const planNamesId = useId();
   const today = localToday() ?? TODAY;
   const plans = client.plans;
   const setup = client.assignment
@@ -290,9 +291,9 @@ export function TemporaryPlanEditor({
               label="Name"
               value={label}
               onChange={(e) => setLabel(e.target.value)}
-              list="temporary-plan-names"
+              list={planNamesId}
             />
-            <datalist id="temporary-plan-names">
+            <datalist id={planNamesId}>
               {NAME_SUGGESTIONS.map((n) => (
                 <option key={n} value={n} />
               ))}

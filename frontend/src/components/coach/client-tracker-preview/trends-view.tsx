@@ -6,6 +6,7 @@ import {
   type CSSProperties,
   type KeyboardEvent,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -642,6 +643,8 @@ function TextEntries({
 
 export function TrendsView(props: TrackerViewProps) {
   const reduceMotion = useReducedMotion();
+  const trendsOptionsId = useId();
+  const trendsSearchId = useId();
   const [search, setSearch] = useState("");
   const [span, setSpan] = useState<TrendSpan>(30);
   const [selectedIds, setSelectedIds] = useState<string[]>(() => {
@@ -734,7 +737,7 @@ export function TrendsView(props: TrackerViewProps) {
             className="ct-trends-picker-toggle"
             type="button"
             aria-expanded={pickerOpen}
-            aria-controls="ct-trends-options"
+            aria-controls={trendsOptionsId}
             onClick={() => setPickerOpen((open) => !open)}
             onKeyDown={(event) => {
               if (event.key === "Escape" && pickerOpen) {
@@ -759,7 +762,7 @@ export function TrendsView(props: TrackerViewProps) {
             {pickerOpen && (
               <motion.div
                 className="ct-trends-options"
-                id="ct-trends-options"
+                id={trendsOptionsId}
                 initial={
                   reduceMotion
                     ? { opacity: 0 }
@@ -790,7 +793,7 @@ export function TrendsView(props: TrackerViewProps) {
                     label="Search metrics"
                     className="ct-trends-search-input"
                     ref={searchInputRef}
-                    id="ct-trends-search"
+                    id={trendsSearchId}
                     type="search"
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}

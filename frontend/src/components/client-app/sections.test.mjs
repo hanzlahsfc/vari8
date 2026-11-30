@@ -48,7 +48,12 @@ test("plan-driven parts appear without their template view; empty targets do not
 
 test("Plans is hidden when no part qualifies; legacy Mealplan counts as Nutrition", () => {
   assert.deepEqual(
-    ids(clientAppSections({ views: ["Tracker"], habits: false }, undefined)),
+    ids(
+      clientAppSections(
+        { views: ["Tracker"], habits: false },
+        undefined,
+      ),
+    ),
     ["tracker"],
   );
   const legacy = clientAppSections(

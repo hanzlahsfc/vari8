@@ -48,7 +48,7 @@ import {
   withTrackingValue,
 } from "../coach/tracking/data";
 import { Empty } from "../coach/ui";
-import { CheckInForm } from "./check-in";
+import { AthleteCheckIn } from "./check-in";
 import "../coach/client-preview.css";
 
 const foodMap = new Map<string, Food>(
@@ -744,5 +744,5 @@ export function CheckInTab({
   configuration: Variant;
   client: CoachClient;
 }) {
-  return <CheckInForm configuration={configuration} client={client} />;
+  return <AthleteCheckIn configuration={configuration} client={client} />;
 }

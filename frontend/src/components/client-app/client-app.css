@@ -380,6 +380,16 @@
   gap: 16px;
   margin-top: 16px;
 }
+/* The live form is a surface card so its controls step down to the field tone,
+   the same surface/field relationship the setup questionnaire preview uses.
+   Without the card the form sat directly on the canvas and its fields matched
+   the page tone in light. */
+.coach-root .cd-checkins-main .ca-checkin-form {
+  background: var(--cd-surface);
+  border: 1px solid transparent;
+  border-radius: 16px;
+  padding: 18px;
+}
 .coach-root .ca-checkin-submit {
   justify-self: stretch;
   min-height: 44px;

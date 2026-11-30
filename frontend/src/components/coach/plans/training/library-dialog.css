@@ -35,6 +35,15 @@
   font-size: 13px;
 }
 
+@container pane (max-width: 387px) {
+  .coach-root .tr-library-toolbar > .cd-search {
+    flex: 1 1 100%;
+  }
+  .coach-root .tr-library-toolbar > .tr-library-filter {
+    flex: 1 1 calc(50% - 5px);
+    width: auto;
+  }
+}
 @media (max-width: 640px) {
   .coach-root .tr-library-toolbar > .cd-search {
     flex: 1 1 100%;
@@ -256,6 +265,34 @@
   flex: 0 0 auto;
 }
 
+@container pane (max-width: 307px) {
+  .coach-root .tr-library-dialog {
+    gap: 16px;
+  }
+
+  .coach-root .tr-library-toolbar,
+  .coach-root .tr-library-manage-item {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .coach-root .tr-library-toolbar-actions {
+    flex-wrap: wrap;
+  }
+
+  .coach-root .tr-library-toolbar > .cd-search {
+    flex-basis: auto;
+    width: 100%;
+  }
+
+  .coach-root .tr-library-item-actions > .cd-button {
+    flex: 1;
+  }
+
+  .coach-root .tr-library-manage-list {
+    max-height: 42vh;
+  }
+}
 @media (max-width: 560px) {
   .coach-root .tr-library-dialog {
     gap: 16px;

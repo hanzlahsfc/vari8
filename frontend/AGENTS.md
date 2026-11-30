@@ -8,7 +8,7 @@ For non-trivial engineering work, follow the pinned project workflow in [docs/co
 
 Before editing a frontend file, inspect its callers and relevant project code. Do not assume that a UI affordance enforces backend authorization. This repository is a browser-only preview; keep changes within that boundary unless the user explicitly asks for a separately scoped integration.
 
-Before browser work, run `npm run preview:up` and confirm `npm run preview:status` reports both the app and reports server healthy. Use the persistent project runner for browser checks; leave it running after the task. `npm run preview:down` is for an explicit request to stop the local preview. Production builds use `.next` while Next.js 16 dev output stays in `.next/dev`; do not restart the preview for routine source edits because Next.js hot reloads them.
+Keep the local preview stopped to conserve the owner's RAM. Start or restart Next.js, `npm run dev`, `npm run preview:up`, or the preview supervisor only when the owner explicitly requests a running preview. Browser checks and earlier plans do not authorize starting it. After an explicitly requested preview, run `npm run preview:down` unless the owner explicitly asks to keep it running. This rule supersedes earlier instructions to start the preview automatically or leave it running. Production builds use `.next` while Next.js 16 dev output stays in `.next/dev`.
 
 These instructions apply to Codex, Luna, Devin, and other agents whenever this context is loaded. Provider entrypoints should point here rather than carry their own copy of project rules. For Devin CLI, pass the generated handoff as the initial prompt as described in `PROJECT_CONTEXT.md`; do not assume `DEVIN.md` is automatically discovered.
 

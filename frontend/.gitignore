@@ -15,6 +15,7 @@ yarn-debug.log*
 yarn-error.log*
 .vercel/
 /.agent-runs/
+/.superpowers/
 /artifacts/
 
 # Keep this repository focused on the runnable frontend.
@@ -29,4 +30,5 @@ yarn-error.log*
 /MOCKUP-CHECKS.md
 /PRODUCT.md
 /WIDGET-REVIEW.md
-/.superpowers/
+/src/**/*.test.*
+/src/**/*.spec.*

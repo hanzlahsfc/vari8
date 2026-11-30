@@ -1,0 +1,979 @@
+/* Competitions (season, list, competition panel).
+   Colour comes from the workspace accent; fixed surfaces stay achromatic.
+   Narrow behaviour is driven by the pane container, never the window. */
+
+/* ── Header ─────────────────────────────────────────────── */
+.coach-root .comp-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  margin-block-end: 18px;
+}
+.coach-root .comp-head-title h1 {
+  margin: 0;
+  font-size: var(--v8-font-size-page-title);
+  font-weight: var(--v8-font-weight-page-title);
+  letter-spacing: var(--v8-letter-spacing-tight);
+  line-height: var(--v8-line-height-page-title);
+}
+.coach-root .comp-head-title p {
+  margin: 4px 0 0;
+  color: var(--cd-muted);
+  font-size: var(--v8-font-size-supporting);
+  line-height: var(--v8-line-height-supporting);
+}
+.coach-root .comp-head-controls {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+}
+.coach-root .comp-season-field {
+  min-inline-size: 176px;
+}
+.coach-root .comp-head-controls > .cd-button {
+  align-self: flex-end;
+}
+
+/* ── Stage: season/list beside the panel ────────────────── */
+.coach-root .comp-stage[data-panel="true"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 400px);
+  align-items: start;
+  gap: 24px;
+}
+.coach-root .comp-stage-main {
+  min-inline-size: 0;
+}
+.coach-root .comp-panel-page {
+  max-inline-size: 900px;
+}
+.coach-root .comp-panel {
+  position: sticky;
+  top: 24px;
+  max-block-size: calc(100dvh - 130px);
+  overflow: auto;
+  padding: 20px 22px;
+}
+.coach-root .comp-panel-phone {
+  position: static;
+  max-block-size: none;
+  border-radius: 0;
+}
+
+/* ── Season view ────────────────────────────────────────── */
+.coach-root .comp-season-range {
+  padding: 14px 20px 2px;
+  color: var(--cd-muted);
+  font-size: var(--v8-font-size-supporting);
+  line-height: var(--v8-line-height-supporting);
+  font-variant-numeric: tabular-nums;
+}
+.coach-root .comp-axis-scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding: 0 12px 14px;
+}
+.coach-root .comp-plot {
+  min-inline-size: calc(var(--comp-months, 12) * 86px + 168px);
+}
+.coach-root .comp-axis,
+.coach-root .comp-shows-row,
+.coach-root .comp-athlete-row {
+  display: grid;
+  grid-template-columns: 156px minmax(0, 1fr);
+  align-items: stretch;
+  gap: 12px;
+}
+.coach-root .comp-axis {
+  align-items: end;
+  block-size: 40px;
+}
+.coach-root .comp-axis-track,
+.coach-root .comp-track {
+  position: relative;
+  min-inline-size: 0;
+}
+.coach-root .comp-axis-track {
+  block-size: 100%;
+}
+.coach-root .comp-row-label {
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+  padding-inline-start: 8px;
+}
+.coach-root .comp-row-title {
+  color: var(--cd-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.coach-root .comp-month-label {
+  position: absolute;
+  bottom: 2px;
+  padding-inline-start: 6px;
+  color: var(--cd-muted);
+  font-size: 12px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  border-inline-start: 1px solid var(--cd-line);
+  box-sizing: border-box;
+  white-space: nowrap;
+  overflow: hidden;
+}
+/* The today pill owns the top line of the axis, clear of the month labels. */
+.coach-root .comp-today-label {
+  position: absolute;
+  top: 0;
+  left: clamp(22px, var(--comp-today, 50%), calc(100% - 22px));
+  transform: translateX(-50%);
+  padding: 1px 7px;
+  border-radius: 99px;
+  background: var(--cd-accent);
+  color: var(--cd-accent-contrast, #fff);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 14px;
+  white-space: nowrap;
+}
+/* The row grows with the lane count so no label can spill into the athletes. */
+.coach-root .comp-shows-row {
+  min-block-size: calc(var(--comp-lanes, 1) * 60px + 8px);
+}
+.coach-root .comp-shows-row .comp-track {
+  border-block: 1px solid var(--cd-line);
+}
+.coach-root .comp-gridline {
+  position: absolute;
+  inset-block: 0;
+  inline-size: 1px;
+  background: var(--cd-line);
+  opacity: 0.6;
+}
+.coach-root .comp-today-line {
+  position: absolute;
+  inset-block: 0;
+  inline-size: 2px;
+  transform: translateX(-1px);
+  background: var(--cd-accent);
+  opacity: 0.55;
+}
+.coach-root .comp-show {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  inline-size: 172px;
+  padding: 0 4px 2px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  border-radius: 10px;
+}
+.coach-root .comp-show[data-ready="false"] {
+  visibility: hidden;
+}
+.coach-root .comp-show-name {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.coach-root .comp-show:hover .comp-show-name,
+.coach-root .comp-show:focus-visible .comp-show-name {
+  color: var(--cd-accent-text);
+}
+.coach-root .comp-show:focus-visible {
+  outline: 2px solid var(--v8-focus, var(--cd-accent));
+  outline-offset: 2px;
+}
+.coach-root .comp-show-dot {
+  position: absolute;
+  top: 0;
+  left: var(--comp-dot, 50%);
+  transform: translateX(-50%);
+  display: grid;
+  place-items: center;
+  inline-size: 22px;
+  block-size: 22px;
+  border-radius: 50%;
+  background: var(--cd-accent);
+  color: var(--cd-accent-contrast, #fff);
+}
+.coach-root .comp-show-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  margin-block-start: 26px;
+}
+.coach-root .comp-show-copy small {
+  color: var(--cd-muted);
+  font-size: 11px;
+  line-height: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.coach-root .comp-athlete-row {
+  min-block-size: 64px;
+  border-block-end: 1px solid var(--cd-line);
+}
+.coach-root .comp-athlete-row:last-of-type {
+  border-block-end: 0;
+}
+.coach-root .comp-athlete-button {
+  max-inline-size: 100%;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--cd-text);
+  font: inherit;
+  font-weight: 550;
+  text-align: start;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.coach-root .comp-athlete-button:hover {
+  background: var(--cd-wash);
+  color: var(--cd-accent-text);
+}
+.coach-root .comp-athlete-button:focus-visible {
+  outline: 2px solid var(--v8-focus, var(--cd-accent));
+  outline-offset: 1px;
+}
+.coach-root .comp-phase {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-inline-size: 3px;
+  block-size: 24px;
+  padding-inline: 8px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--cd-accent) 16%, var(--cd-surface));
+  color: var(--cd-text);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.coach-root .comp-phase i {
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.coach-root .comp-phase small {
+  flex: 0 0 auto;
+  color: var(--cd-muted);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* Peak bands sit under the phase bars, above the baseline. */
+.coach-root .comp-peak {
+  position: absolute;
+  inset-block-end: 4px;
+  display: flex;
+  align-items: center;
+  min-inline-size: 3px;
+  block-size: 9px;
+  padding-inline: 5px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cd-accent) 30%, var(--cd-surface));
+  color: var(--cd-accent-text);
+  overflow: hidden;
+  cursor: pointer;
+}
+.coach-root .comp-peak span {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.coach-root .comp-peak:hover {
+  background: color-mix(in srgb, var(--cd-accent) 42%, var(--cd-surface));
+}
+.coach-root .comp-month-peak {
+  display: block;
+  margin: 0 0 4px 10px;
+  padding: 5px 8px;
+  border: 0;
+  border-inline-start: 2px solid var(--cd-accent);
+  background: transparent;
+  color: var(--cd-accent-text);
+  font: inherit;
+  font-size: 11px;
+  text-align: start;
+  cursor: pointer;
+}
+.coach-root .comp-month-peak:hover {
+  background: var(--cd-wash);
+}
+/* Show markers sit in their own strip above the bars, never over a label. */
+.coach-root .comp-show-marker {
+  position: absolute;
+  top: 3px;
+  inline-size: 10px;
+  block-size: 10px;
+  margin-inline-start: -5px;
+  transform: rotate(45deg);
+  border-radius: 2px;
+  background: var(--cd-text);
+  box-shadow: 0 0 0 2px var(--cd-surface);
+}
+
+/* ── Narrow season: months down the page ────────────────── */
+.coach-root .comp-months {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.coach-root .comp-month h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 8px;
+  font-size: var(--v8-font-size-card-heading);
+  font-weight: var(--v8-font-weight-card-heading);
+}
+.coach-root .comp-month h2 em {
+  padding: 1px 8px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--cd-accent) 14%, transparent);
+  color: var(--cd-accent-text);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 600;
+}
+.coach-root .comp-month-show {
+  padding-block: 10px;
+  border-block-start: 1px solid var(--cd-line);
+}
+.coach-root .comp-month-show-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  inline-size: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.coach-root .comp-month-show-head span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 0;
+}
+.coach-root .comp-month-show-head small,
+.coach-root .comp-month-athlete small {
+  color: var(--cd-muted);
+  font-size: 12px;
+  line-height: 17px;
+}
+.coach-root .comp-month-meta {
+  margin: 4px 0 2px;
+  color: var(--cd-muted);
+  font-size: 12px;
+}
+.coach-root .comp-month-athlete {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  inline-size: 100%;
+  margin-block-start: 4px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--cd-wash);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.coach-root .comp-month-athlete:hover {
+  background: color-mix(in srgb, var(--cd-accent) 12%, var(--cd-surface));
+}
+.coach-root .comp-muted {
+  margin: 0;
+  color: var(--cd-muted);
+  font-size: 13px;
+  line-height: 19px;
+}
+
+/* ── List view ──────────────────────────────────────────── */
+.coach-root .comp-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.coach-root .comp-table {
+  min-inline-size: 900px;
+}
+.coach-root .comp-table td {
+  vertical-align: middle;
+}
+.coach-root .comp-date-cell {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.coach-root .comp-date-cell small {
+  display: block;
+  color: var(--cd-muted);
+  font-size: 11px;
+}
+.coach-root .comp-name-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cd-text);
+  font: inherit;
+  font-weight: 550;
+  text-align: start;
+  cursor: pointer;
+}
+.coach-root .comp-name-button:hover {
+  color: var(--cd-accent-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.coach-root .comp-name-button:focus-visible {
+  outline: 2px solid var(--v8-focus, var(--cd-accent));
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.coach-root .comp-num {
+  font-variant-numeric: tabular-nums;
+}
+.coach-root .comp-urgent {
+  color: var(--v8-danger-text, #e5645c);
+  font-weight: 600;
+}
+.coach-root .comp-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.coach-root .comp-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  inline-size: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.coach-root .comp-card-head span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 0;
+}
+.coach-root .comp-card-head small {
+  color: var(--cd-muted);
+  font-size: 12px;
+}
+.coach-root .comp-card-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-block-start: 12px;
+}
+.coach-root .comp-card-lines p {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  font-size: 13px;
+}
+.coach-root .comp-card-lines span {
+  color: var(--cd-muted);
+  font-size: 12px;
+}
+.coach-root .comp-card-lines strong {
+  font-weight: 550;
+  text-align: end;
+}
+.coach-root .comp-past {
+  margin-block-start: 8px;
+}
+.coach-root .comp-past > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 2px;
+  color: var(--cd-muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.coach-root .comp-past > summary::before {
+  content: "▸";
+  font-size: 11px;
+}
+.coach-root .comp-past[open] > summary::before {
+  content: "▾";
+}
+.coach-root .comp-past > summary small {
+  padding: 0 7px;
+  border-radius: 99px;
+  background: var(--cd-wash);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.coach-root .comp-past-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 4px 2px;
+  list-style: none;
+}
+.coach-root .comp-past-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 9px 0;
+  border-block-start: 1px solid var(--cd-line);
+  font-size: 13px;
+}
+.coach-root .comp-past-results {
+  color: var(--cd-muted);
+}
+
+/* ── Competition panel ──────────────────────────────────── */
+.coach-root .comp-panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.coach-root .comp-panel-head h2 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 600;
+}
+.coach-root .comp-panel-meta {
+  margin: 4px 0 0;
+  color: var(--cd-muted);
+  font-size: 12.5px;
+  line-height: 18px;
+}
+.coach-root .comp-panel-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: 0 0 auto;
+}
+.coach-root .comp-website {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-block-start: 8px;
+  color: var(--cd-accent-text);
+  font-size: 13px;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.coach-root .comp-panel-note {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--cd-wash);
+  font-size: 13px;
+  line-height: 19px;
+}
+.coach-root .comp-panel-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-block-start: 18px;
+  padding-block-start: 16px;
+  border-block-start: 1px solid var(--cd-line);
+}
+.coach-root .comp-panel-section h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.coach-root .comp-schedule {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+}
+.coach-root .comp-schedule > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+.coach-root .comp-schedule dt {
+  color: var(--cd-muted);
+}
+.coach-root .comp-schedule dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.coach-root .comp-travel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--cd-wash);
+}
+.coach-root .comp-travel-grid,
+.coach-root .comp-field-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+}
+.coach-root .comp-athletes-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.coach-root .comp-athletes-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.coach-root .comp-athletes-head h3 {
+  margin: 0;
+}
+.coach-root .comp-entries {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.coach-root .comp-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "name"
+    "meta"
+    "actions";
+  align-items: center;
+  gap: 2px 10px;
+  padding: 9px 0;
+  border-block-start: 1px solid var(--cd-line);
+}
+.coach-root .comp-entry:first-child {
+  border-block-start: 0;
+}
+.coach-root .comp-entry-name {
+  grid-area: name;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.coach-root .comp-entry-name strong {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.coach-root .comp-entry-sub {
+  color: var(--cd-muted);
+  font-size: 11.5px;
+}
+.coach-root .comp-entry-name:hover strong {
+  color: var(--cd-accent-text);
+}
+.coach-root .comp-entry-meta {
+  grid-area: meta;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.coach-root .comp-entry-out {
+  color: var(--cd-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.coach-root .comp-entry-result {
+  color: var(--cd-muted);
+  font-size: 12px;
+}
+.coach-root .comp-entry-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 2px;
+  grid-area: actions;
+}
+
+/* ── Dialogs ────────────────────────────────────────────── */
+.coach-root .comp-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.coach-root .comp-dialog-entry {
+  gap: 14px;
+}
+.coach-root .comp-dialog-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-block-start: 14px;
+  border-block-start: 1px solid var(--cd-line);
+}
+.coach-root .comp-dialog-section:first-child {
+  padding-block-start: 0;
+  border-block-start: 0;
+}
+.coach-root .comp-dialog-section h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.coach-root .comp-dialog-section h4 {
+  margin: 8px 0 4px;
+  color: var(--cd-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.coach-root .comp-field-error {
+  margin: 0;
+  color: var(--v8-danger-text, #e5645c);
+  font-size: 12.5px;
+}
+.coach-root .comp-feds {
+  border-radius: 12px;
+  background: var(--cd-wash);
+  padding: 8px 12px;
+}
+.coach-root .comp-feds > summary {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  color: var(--cd-muted);
+  font-size: 12px;
+  font-weight: 600;
+  list-style: none;
+}
+.coach-root .comp-feds > summary svg {
+  transition: rotate 120ms ease;
+}
+.coach-root .comp-feds:not([open]) > summary svg {
+  rotate: -90deg;
+}
+.coach-root .comp-fed-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.coach-root .comp-fed {
+  padding: 4px 9px;
+  border: 1px solid var(--cd-line);
+  border-radius: 99px;
+  background: var(--cd-field);
+  color: var(--cd-text);
+  font: inherit;
+  font-size: 12px;
+  line-height: 16px;
+  cursor: pointer;
+}
+.coach-root .comp-fed:hover {
+  border-color: var(--cd-accent);
+}
+.coach-root .comp-fed[aria-pressed="true"] {
+  border-color: var(--cd-accent);
+  background: color-mix(in srgb, var(--cd-accent) 14%, var(--cd-surface));
+  color: var(--cd-accent-text);
+}
+.coach-root .comp-fed:focus-visible {
+  outline: 2px solid var(--v8-focus, var(--cd-accent));
+  outline-offset: 2px;
+}
+.coach-root .comp-deadline-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 168px auto;
+  align-items: end;
+  gap: 8px;
+}
+.coach-root .comp-times {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px 12px;
+}
+.coach-root .comp-season-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px 150px auto;
+  align-items: end;
+  gap: 8px;
+  padding-block-end: 4px;
+}
+
+/* ── Responsive ─────────────────────────────────────────── */
+@container pane (max-width: 1100px) {
+  .coach-root .comp-stage[data-panel="true"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .coach-root .comp-panel {
+    position: static;
+    max-block-size: none;
+  }
+}
+@container pane (max-width: 760px) {
+  .coach-root .comp-head {
+    align-items: flex-start;
+  }
+  .coach-root .comp-head-controls {
+    inline-size: 100%;
+  }
+  .coach-root .comp-season-field {
+    flex: 1 1 200px;
+  }
+  .coach-root .comp-field-row,
+  .coach-root .comp-travel-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .coach-root .comp-deadline-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .coach-root .comp-deadline-row > :nth-child(2) {
+    grid-column: 1;
+  }
+  .coach-root .comp-season-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .coach-root .comp-season-row > :last-child {
+    grid-column: 2;
+    justify-self: end;
+  }
+}
+
+/* ── Derived reminders on Notes & to-dos ────────────────── */
+.coach-root .comp-reminders {
+  margin-block-end: 16px;
+}
+.coach-root .comp-reminder-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.coach-root .comp-reminder-list li {
+  border-block-start: 1px solid var(--cd-line);
+}
+.coach-root .comp-reminder-list li:first-child {
+  border-block-start: 0;
+}
+.coach-root .comp-reminder {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  inline-size: 100%;
+  padding: 9px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.coach-root .comp-reminder:hover {
+  background: var(--cd-wash);
+}
+.coach-root .comp-reminder:focus-visible {
+  outline: 2px solid var(--v8-focus, var(--cd-accent));
+  outline-offset: -2px;
+}
+.coach-root .comp-reminder > span {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-inline-size: 0;
+}
+.coach-root .comp-reminder-label {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.coach-root .comp-reminder-sub {
+  color: var(--cd-muted);
+  font-size: 12px;
+  line-height: 17px;
+}
+.coach-root .comp-reminder-when {
+  align-items: flex-end;
+  flex: 0 0 auto;
+  text-align: end;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.coach-root .comp-entry-peak {
+  color: var(--cd-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+/* Derived Competition items in Notes & to-dos. Symptoms are urgent; missing
+   logs stay quiet. Surfaces remain achromatic; urgency is text + border only. */
+.coach-root .comp-reminder[data-urgent="true"] {
+  border-inline-start: 2px solid var(--v8-danger);
+}
+.coach-root .comp-reminder[data-urgent="true"] .comp-reminder-label {
+  color: var(--v8-danger-text);
+}
+.coach-root .comp-reminder[data-urgent="true"] .comp-reminder-when small {
+  color: var(--v8-danger-text);
+}

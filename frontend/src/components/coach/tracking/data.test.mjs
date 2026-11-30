@@ -54,11 +54,7 @@ test("withTrackingValue initialises tracking from the legacy fallback", () => {
   assert.equal(added.tracking.entries.length, 3);
   // Existing tracking is updated, not reseeded.
   const tracked = { ...client, tracking: { entries: [], text: {} } };
-  assert.equal(
-    withTrackingValue(tracked, "2026-10-22", "steps", 9000).tracking.entries
-      .length,
-    1,
-  );
+  assert.equal(withTrackingValue(tracked, "2026-10-22", "steps", 9000).tracking.entries.length, 1);
 });
 
 test("withTrackingText writes and clears keyed values", () => {

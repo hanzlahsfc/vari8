@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { nutritionForDate } from "./athlete/timeline.ts";
 import {
-  ATHLETE_PROFILE_DEMO_REVISION,
   adoptAthleteProfileDemo,
+  ATHLETE_PROFILE_DEMO_REVISION,
 } from "./athlete-profile-demo.ts";
 import { isCoachState, seedState } from "./model.ts";
+import { nutritionForDate } from "./athlete/timeline.ts";
 
 const TODAY = "2026-10-22";
 
@@ -92,17 +92,12 @@ test("other clients are untouched", () => {
   const state = adoptAthleteProfileDemo(base, TODAY);
   for (const client of state.clients)
     if (client.id !== "client-007")
-      assert.deepEqual(
-        client,
-        base.clients.find((c) => c.id === client.id),
-      );
+      assert.deepEqual(client, base.clients.find((c) => c.id === client.id));
 });
 
 test("existing phase plan and contest date are preserved", () => {
   const base = baseWithoutDemo();
-  const existing = [
-    { id: "x", name: "Mine", startDate: "2026-09-01", durationWeeks: 4 },
-  ];
+  const existing = [{ id: "x", name: "Mine", startDate: "2026-09-01", durationWeeks: 4 }];
   const clients = base.clients.map((client) =>
     client.id === "client-007"
       ? { ...client, phases: existing, contestDate: "2026-12-31" }

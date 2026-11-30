@@ -7,8 +7,8 @@ import {
   normalizeTemplateSetups,
   templateSetup,
 } from "../template-setup.ts";
-import { defaultTimelineGroups } from "./timeline-config.ts";
 import { buildGroups, trackerFields } from "./tracker-columns.ts";
+import { defaultTimelineGroups } from "./timeline-config.ts";
 
 const seeded = (clientId) => {
   const state = seedState("2026-11-03");
@@ -75,8 +75,10 @@ test("timeline configuration is read from the assignment snapshot only", () => {
   assert.deepEqual(after, before);
   assert.equal(
     assignedVariant(client) &&
-      templateSetup(client.assignment.snapshot, client.assignment.variantId)
-        .timeline?.showPhases,
+      templateSetup(
+        client.assignment.snapshot,
+        client.assignment.variantId,
+      ).timeline?.showPhases,
     true,
   );
 });
@@ -134,13 +136,12 @@ test("persisted template and snapshot layouts round-trip through the validator",
     (normalized.templates[0].variants[0].trackerLayout?.groups.length ?? 0) > 1,
   );
   assert.deepEqual(
-    normalized.clients
-      .find((item) => item.id === "client-007")
-      .assignment.snapshot.variants.find(
+    normalized.clients.find((item) => item.id === "client-007").assignment
+      .snapshot.variants.find(
         (variant) =>
           variant.id ===
-          normalized.clients.find((item) => item.id === "client-007").assignment
-            .variantId,
+          normalized.clients.find((item) => item.id === "client-007")
+            .assignment.variantId,
       ).timeline,
     templateTimeline,
   );

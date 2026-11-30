@@ -1,10 +1,11 @@
 "use client";
 
+import { peakCheckInFor } from "../../coach/athlete/peak-view/peak-model";
 import { type CoachClient, formatDate } from "../../coach/model";
 import { useCoach } from "../../coach/store";
 import { useLocalToday } from "../../coach/targets/use-local-today";
 import { templateSetup } from "../../coach/template-setup";
-import { CheckInForm } from "../check-in";
+import { AthleteCheckIn } from "../check-in";
 import { nextCheckIn } from "./data";
 
 export function ClientCheckInSheet({
@@ -20,6 +21,7 @@ export function ClientCheckInSheet({
     ? templateSetup(client.assignment.snapshot, client.assignment.variantId)
     : undefined;
   const due = nextCheckIn(state, client, today);
+  const peak = peakCheckInFor(state, client.id, today);
   if (!configuration) return null;
   return (
     <>
@@ -33,7 +35,9 @@ export function ClientCheckInSheet({
         <div className="cm-grab" />
         <div className="cm-sheet-head">
           <div>
-            <div style={{ fontSize: 17, fontWeight: 600 }}>Weekly check-in</div>
+            <div style={{ fontSize: 17, fontWeight: 600 }}>
+              {peak ? "Peak check-in" : "Weekly check-in"}
+            </div>
             <div className="cm-mut" style={{ fontSize: 12 }}>
               {due
                 ? `due ${formatDate(due.date, { weekday: "short", day: "numeric", month: "short" })}`
@@ -50,7 +54,7 @@ export function ClientCheckInSheet({
           </button>
         </div>
         <div className="cm-sheet-body">
-          <CheckInForm configuration={configuration} client={client} />
+          <AthleteCheckIn configuration={configuration} client={client} />
         </div>
       </div>
     </>

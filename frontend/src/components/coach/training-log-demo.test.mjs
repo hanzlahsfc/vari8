@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { isCoachState, seedState } from "./model.ts";
 import { adoptAthleteDataDemo } from "./athlete-data-demo.ts";
 import { adoptAthleteProfileDemo } from "./athlete-profile-demo.ts";
 import { adoptClientAppDemo } from "./client-app-demo.ts";
-import { isCoachState, seedState } from "./model.ts";
 import { adoptAmaraTrainingExample } from "./plans/training/amara-example.ts";
 import {
   adoptTrainingLogDemo,
@@ -34,7 +34,10 @@ const logsFor = (state) =>
 
 test("adoptTrainingLogDemo seeds the previous week and today, and sets the flag", () => {
   const applied = adoptTrainingLogDemo(baseWithoutDemo(), TODAY);
-  assert.equal(applied.demoSeeds?.trainingLogDemo, TRAINING_LOG_DEMO_REVISION);
+  assert.equal(
+    applied.demoSeeds?.trainingLogDemo,
+    TRAINING_LOG_DEMO_REVISION,
+  );
   const logs = logsFor(applied);
   const byDate = Object.fromEntries(
     logs.map((log) => [log.scheduledDate, log]),
@@ -78,7 +81,9 @@ test("adoptTrainingLogDemo seeds the previous week and today, and sets the flag"
   }
   // One flagged note exists on a lower-body finished session.
   const flagged = logs.flatMap((log) =>
-    log.exercises.flatMap((exercise) => exercise.sets.filter((s) => s.flagged)),
+    log.exercises.flatMap((exercise) =>
+      exercise.sets.filter((s) => s.flagged),
+    ),
   );
   assert.equal(flagged.length, 1);
   assert.match(flagged[0].note, /knee/i);
@@ -98,7 +103,10 @@ test("loads rise 2.5 kg per week for the same exercise", () => {
 
 test("second call is a no-op and other clients are untouched", () => {
   const applied = adoptTrainingLogDemo(baseWithoutDemo(), TODAY);
-  assert.deepEqual(adoptTrainingLogDemo(applied, "2026-11-03"), applied);
+  assert.deepEqual(
+    adoptTrainingLogDemo(applied, "2026-11-03"),
+    applied,
+  );
   const base = baseWithoutDemo();
   assert.deepEqual(
     applied.clients.filter((c) => c.id !== CLIENT_ID),
@@ -194,12 +202,9 @@ test("an old browser save with retired demo exercises loads only the current pla
   const amara = loaded.clients.find((c) => c.id === CLIENT_ID);
   const seen = collect(amara.plans.training, new Set());
   assert.ok(!seen.has("lib-hip-thrust"), "no retired exercise in the plan");
-  for (const id of seen)
-    assert.ok(current.has(id), `${id} is a current exercise`);
+  for (const id of seen) assert.ok(current.has(id), `${id} is a current exercise`);
   const logNames = new Set(
-    logsFor(loaded).flatMap((log) =>
-      log.exercises.map((e) => e.prescription.name),
-    ),
+    logsFor(loaded).flatMap((log) => log.exercises.map((e) => e.prescription.name)),
   );
   assert.ok(logNames.size > 0);
   assert.ok(!logNames.has("Hip thrust"), "no retired exercise in the logs");

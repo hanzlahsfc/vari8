@@ -957,17 +957,37 @@ function LibraryPanel({
 }
 
 export function TemplatesPage() {
-  const [tab, setTab] = useState<"clients" | LibraryKind>("clients");
+  const { route, navigate, state } = useCoach();
+  const routeKind: LibraryKind | undefined =
+    route.tab === "training" ||
+    route.tab === "nutrition" ||
+    route.tab === "supplements"
+      ? route.tab
+      : undefined;
+  const initialTab: "clients" | LibraryKind = routeKind ?? "clients";
+  const initialEntry =
+    route.plan && routeKind
+      ? state.library?.[routeKind]?.find((entry) => entry.id === route.plan)
+      : undefined;
+  const [tab, setTab] = useState<"clients" | LibraryKind>(initialTab);
   const [editing, setEditing] = useState<{
     kind: LibraryKind;
     entry: AnyEntry;
-  } | null>(null);
+  } | null>(
+    initialEntry && routeKind ? { kind: routeKind, entry: initialEntry } : null,
+  );
   if (editing)
     return (
       <TemplateEntryPage
         kind={editing.kind}
         entry={editing.entry}
-        onClose={() => setEditing(null)}
+        onClose={() => {
+          if (route.plan) {
+            navigate({ section: "templates", tab: editing.kind });
+            return;
+          }
+          setEditing(null);
+        }}
       />
     );
   return (

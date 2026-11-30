@@ -209,15 +209,7 @@ test("IIFYM resolves the option schedule by weekday, not by Monday", () => {
     ],
     schedule: {
       mode: "weekly",
-      days: {
-        1: "td",
-        2: "td",
-        3: "td",
-        4: "ntd",
-        5: "ntd",
-        6: "ntd",
-        7: "ntd",
-      },
+      days: { 1: "td", 2: "td", 3: "td", 4: "ntd", 5: "ntd", 6: "ntd", 7: "ntd" },
     },
   });
   const client = clientFor({ source: "iifym", life: activeLifecycle(plan) });
@@ -253,15 +245,7 @@ test("a mid-week plan change groups days by variant label", () => {
     variants: [variant("high", "High day", 2500)],
     schedule: {
       mode: "weekly",
-      days: {
-        1: "high",
-        2: "high",
-        3: "high",
-        4: "high",
-        5: "high",
-        6: "high",
-        7: "high",
-      },
+      days: { 1: "high", 2: "high", 3: "high", 4: "high", 5: "high", 6: "high", 7: "high" },
     },
   });
   const second = mealPlan({
@@ -273,15 +257,7 @@ test("a mid-week plan change groups days by variant label", () => {
     ],
     schedule: {
       mode: "weekly",
-      days: {
-        1: "low",
-        2: "low",
-        3: "low",
-        4: "low",
-        5: "low",
-        6: "high",
-        7: "high",
-      },
+      days: { 1: "low", 2: "low", 3: "low", 4: "low", 5: "low", 6: "high", 7: "high" },
     },
   });
   const life = {

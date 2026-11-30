@@ -24,6 +24,14 @@ Apple design skills, adapted to a data-dense coaching product.
    bouncy unless a gesture carried momentum. Reduced motion respected.
 6. **Same component, same look, everywhere.** Light mode is as finished as
    dark mode.
+7. **Light mirrors dark's structure.** (Owner decision, 2026-11-11.) Same
+   surfaces visible, same surfaces flush, separated by tone only. The page
+   canvas is the lowest tone, controls and bars directly on it use the
+   surface tone (white), and controls inside a surface step down to the
+   nested field/subtle tone. Raised items inside a surface step down too, so
+   they stay visible exactly as they do in dark. Cards carry no shadow in
+   light; floating overlays keep `--v8-shadow-overlay`. Dark mode is
+   unchanged. This supersedes the earlier light `--v8-shadow-card` value.
 
 ## Colour roles (`src/lib/vari8-theme.ts`, `makeSurfaceRoles` / text / border)
 
@@ -32,12 +40,12 @@ Apple design skills, adapted to a data-dense coaching product.
 | canvas | #0B0B0C | #F2F2F4 |
 | surface-navigation | #111113 | #FFFFFF |
 | surface (cards) | #161618 | #FFFFFF |
-| surface-subtle | #1B1B1E | #F7F7F8 |
-| surface-raised | #1F1F22 | #FFFFFF |
-| surface-inset / field | #1C1C1F | #F2F2F4 |
+| surface-subtle | #1B1B1E | #F5F5F7 |
+| surface-raised | #1F1F22 | #FFFFFF on canvas / #F0F0F3 nested |
+| surface-inset / field | #1C1C1F | #FFFFFF on canvas / #F5F5F7 nested |
 | surface-interactive (hover) | #232327 | #EDEDF0 |
-| surface-selected | #2A2A2E | #E6E6EA |
-| surface-featured | #1B1B1E | #F7F7F8 |
+| surface-selected | #2A2A2E | #E2E2E7 |
+| surface-featured | #1B1B1E | #F5F5F7 |
 | surface-overlay (popups, sheets) | #1F1F22 | #FFFFFF |
 | text | #F4F4F5 | #18181B |
 | text-secondary | #A1A1A8 | #5F5F67 |
@@ -46,7 +54,9 @@ Apple design skills, adapted to a data-dense coaching product.
 | border-control | keep the contrast-safe 3:1 computation, base #6E6E76 | same |
 
 Contrast-safety calls stay (`contrastSafe` on text, status, focus). Accent
-resolution (action fill, on-action, accent-text, chart, focus) stays as is.
+resolution (action fill, on-action, accent-text, chart, focus) keeps its
+contrast guards; light accent text targets 5:1 against the light tones and
+light status text targets 4.8:1. Raw accents remain available for fills.
 
 ## Geometry and type (`src/styles/vari8-tokens.css`)
 
@@ -55,10 +65,13 @@ resolution (action fill, on-action, accent-text, chart, focus) stays as is.
   `--v8-radius-compact` / `--v8-radius-dense` 10px; pill unchanged.
 - Card padding: sm 16px, md 20px, lg 24px (unchanged values, new radii).
 - Shadows (new tokens):
-  - `--v8-shadow-card`: dark `none`; light
-    `0 1px 2px rgba(16,16,20,.04), 0 6px 20px rgba(16,16,20,.05)`.
+  - `--v8-shadow-card`: `none` in both modes. The light card shadow was
+    retired by the 2026-11-11 light-parity decision.
+  - `--v8-elevation-card`: light transparent (no visible shadow); dark keeps
+    its existing elevation.
   - `--v8-shadow-overlay`: dark `0 16px 48px rgba(0,0,0,.5)`; light
-    `0 12px 40px rgba(16,16,20,.12)`.
+    `0 12px 40px rgba(16,16,20,.12)`. Floating overlays keep this shadow in
+    light.
   Mode-dependent values are set via `[data-mode]` selectors or the theme
   resolver, whichever the code already uses for mode-specific tokens.
 - Type scale: page title 30/36 weight 600 tracking -0.02em; section title
@@ -76,17 +89,19 @@ resolution (action fill, on-action, accent-text, chart, focus) stays as is.
 
 ## Shared controls (`src/components/vari8/*.css`)
 
-- **Card:** surface fill, radius 20px, no border in either mode, light-mode
-  `--v8-shadow-card`. Variants: `subtle` uses surface-subtle; `raised` uses
-  surface-raised (+ shadow in light). Spotlight keeps its bounded accent
-  wash.
+- **Card:** surface fill, radius 20px, no border and no shadow in either
+  mode. Variants: `subtle` uses surface-subtle; `raised` uses
+  surface-raised. Spotlight keeps its bounded accent wash.
 - **Fields (Input, Select trigger, TextArea, Searchable/MultiSelect, date
   and time triggers):** filled with `--v8-field`, no visible border at rest
   in both modes (a transparent 1px border keeps layout stable), radius 14px.
-  Hover: surface-interactive. Focus: 2px accent focus ring
-  (`--v8-accent-focus`), no grey border. Error: danger ring. Disabled:
-  50% opacity; read-only: field fill, no ring. This replaces all differing
-  border treatments; no field may look harsher than another.
+  In light, `--v8-field` resolves to the surface tone on the page canvas and
+  to the nested field tone inside a surface, so the control's separation
+  matches dark rather than adding a grey box. Hover: surface-interactive.
+  Focus: 2px accent focus ring (`--v8-accent-focus`), no grey border. Error:
+  danger ring. Disabled: 50% opacity; read-only: field fill, no ring. This
+  replaces all differing border treatments; no field may look harsher than
+  another.
 - **Buttons:** pill radius. Primary = accent action fill with on-action
   text. Secondary = surface-subtle fill, text colour, no border. Ghost =
   transparent, text colour, hover surface-interactive. Danger keeps its
@@ -100,10 +115,10 @@ resolution (action fill, on-action, accent-text, chart, focus) stays as is.
   selected fill. Tones use a soft tinted fill (status colour mixed ~14%
   into the surface) with the status text colour. No borders.
 - **Checkbox / Toggle:** checked = accent action fill; unchecked track =
-  field fill; no grey outline except a 1.5px border-control outline on the
-  unchecked checkbox for identifiability.
+  field fill; no grey outline except a 1.5px border-control outline
+  on the unchecked checkbox for identifiability.
 - **Modal / popups / menus:** surface-overlay, radius 24px (menus 16px),
-  `--v8-shadow-overlay`, no border in dark mode, hairline in light mode.
+  `--v8-shadow-overlay`, no border in either mode.
 
 ## Client app shell and logbook (proof screens)
 

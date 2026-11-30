@@ -5,18 +5,18 @@ import {
   weekNutritionBreakdown,
 } from "./athlete/nutrition-week.ts";
 import {
-  ATHLETE_DATA_DEMO_REVISION,
-  adoptAthleteDataDemo,
-  demoMacroTotals,
-} from "./athlete-data-demo.ts";
-import { isCoachState, seedState } from "./model.ts";
-import { addLocalDays } from "./targets/model.ts";
-import {
   dayTypeNutrients,
   dayTypeOptions,
   loggedDayType,
   prescribedDayType,
 } from "./tracking/nutrition-day.ts";
+import {
+  ATHLETE_DATA_DEMO_REVISION,
+  adoptAthleteDataDemo,
+  demoMacroTotals,
+} from "./athlete-data-demo.ts";
+import { isCoachState, seedState } from "./model.ts";
+import { addLocalDays, mondayOf } from "./targets/model.ts";
 
 const TODAY = "2026-11-02";
 const PREV_MONDAY = "2026-10-26";
@@ -45,7 +45,8 @@ const weekOf = (monday) => ({
   days: Array.from({ length: 7 }, (_, i) => addLocalDays(monday, i)),
 });
 
-const weekdayOf = (date) => (new Date(`${date}T12:00:00Z`).getUTCDay() + 6) % 7;
+const weekdayOf = (date) =>
+  (new Date(`${date}T12:00:00Z`).getUTCDay() + 6) % 7;
 
 /**
  * Seed state with the data-demo artifacts stripped so adoption recreates
@@ -62,7 +63,9 @@ function baseWithoutDataDemo() {
           nutrition: {
             ...client.plans.nutrition,
             temporary: (client.plans.nutrition.temporary ?? []).filter(
-              (t) => t.id !== "demo-temp-refeed",
+              (t) =>
+                t.id !== "demo-temp-refeed" &&
+                !t.id.startsWith("temp-nutrition-peak-"),
             ),
           },
           training: client.plans.training.active
@@ -111,7 +114,15 @@ function baseWithoutDataDemo() {
     );
   return {
     ...seeded,
-    demoSeeds: { ...seeded.demoSeeds, athleteDataDemo: undefined },
+    demoSeeds: {
+      ...seeded.demoSeeds,
+      athleteDataDemo: undefined,
+      peakDemo: undefined,
+    },
+    peakBlocks: undefined,
+    checkInMoves: undefined,
+    dayTypes: undefined,
+    extras: seeded.extras.filter((extra) => extra.form !== "peak"),
     clients,
     submissions,
   };
@@ -429,8 +440,7 @@ test("a coach-saved day-type value survives the revision bump and re-seed", () =
     .map((option) => option.label)
     .find(
       (label) =>
-        label !== demoLabel &&
-        label !== prescribedDayType(clientOf(once), date),
+        label !== demoLabel && label !== prescribedDayType(clientOf(once), date),
     );
   assert.ok(coachLabel);
 
@@ -474,10 +484,7 @@ test("second adoption is a no-op and a revision bump keeps coach-made data", () 
     (entry) => entry.date === "2026-06-01",
   );
   assert.equal(coachRow.values.weight, 99);
-  assert.equal(
-    kept.tracking.text["2026-06-01:daily-note"],
-    "Coach wrote this.",
-  );
+  assert.equal(kept.tracking.text["2026-06-01:daily-note"], "Coach wrote this.");
   // Demo-owned days are re-derived, so the previous week is complete again.
   for (const date of weekOf(PREV_MONDAY).days)
     assert.ok(kept.tracking.entries.some((entry) => entry.date === date));
@@ -524,7 +531,10 @@ test("revision bump repairs the legacy demo TD draft, not a coach draft", () => 
     name: "Coach's own draft",
   };
   const kept = clientOf(adoptAthleteDataDemo(withCoachDraft, TODAY));
-  assert.equal(kept.plans.nutrition.mealPlan.draft.name, "Coach's own draft");
+  assert.equal(
+    kept.plans.nutrition.mealPlan.draft.name,
+    "Coach's own draft",
+  );
 });
 
 test("other clients are untouched", () => {

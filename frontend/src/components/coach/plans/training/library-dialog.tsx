@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, Fragment, useState } from "react";
+import { type FormEvent, Fragment, useId, useState } from "react";
 import {
   Input as SharedInput,
   Select as ThemedSelect,
@@ -39,6 +39,9 @@ export function ExerciseLibraryDialog({
   title: titleOverride,
   pickActionLabel = "Add",
 }: ExerciseLibraryDialogProps) {
+  const equipOptionsId = useId();
+  const patternOptionsId = useId();
+  const positionOptionsId = useId();
   const [view, setView] = useState<LibraryMode>(mode);
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<ExerciseDefinition | null>(null);
@@ -330,7 +333,7 @@ export function ExerciseLibraryDialog({
                     label="Equipment"
                     value={equipment}
                     onChange={(e) => setEquipment(e.target.value)}
-                    list="lib-equip"
+                    list={equipOptionsId}
                     placeholder="e.g. Dumbbell"
                     size="md"
                   />
@@ -338,7 +341,7 @@ export function ExerciseLibraryDialog({
                     label="Movement pattern"
                     value={movementPattern}
                     onChange={(e) => setMovementPattern(e.target.value)}
-                    list="lib-pattern"
+                    list={patternOptionsId}
                     placeholder="e.g. Hinge"
                     size="md"
                   />
@@ -346,7 +349,7 @@ export function ExerciseLibraryDialog({
                     label="Position / setup"
                     value={position}
                     onChange={(e) => setPosition(e.target.value)}
-                    list="lib-position"
+                    list={positionOptionsId}
                     placeholder="e.g. Seated"
                     size="md"
                   />
@@ -377,17 +380,17 @@ export function ExerciseLibraryDialog({
                     ).map((t) => ({ value: t.label, label: t.label }))}
                   />
                 </div>
-                <datalist id="lib-equip">
+                <datalist id={equipOptionsId}>
                   {equipmentOptions.map((v) => (
                     <option key={v} value={v} />
                   ))}
                 </datalist>
-                <datalist id="lib-pattern">
+                <datalist id={patternOptionsId}>
                   {patternOptions.map((v) => (
                     <option key={v} value={v} />
                   ))}
                 </datalist>
-                <datalist id="lib-position">
+                <datalist id={positionOptionsId}>
                   {positionOptions.map((v) => (
                     <option key={v} value={v} />
                   ))}

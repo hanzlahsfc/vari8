@@ -362,6 +362,9 @@
 .coach-root .tr-editor button.cn-text-button:hover {
   color: var(--cd-text);
 }
+.coach-root[data-mode="light"] .tr-editor button.cn-text-button {
+  color: var(--cd-accent-text);
+}
 .coach-root .tr-editor button.cn-text-button:focus-visible {
   outline: 2px solid var(--cd-accent-ring);
   outline-offset: 3px;
@@ -772,7 +775,7 @@
   padding-top: 8px;
 }
 
-@media (max-width: 1100px) {
+@container pane (max-width: 847px) {
   .coach-root .tr-exercise-head {
     display: none;
   }
@@ -804,6 +807,77 @@
   .coach-root .tr-row-menu {
     grid-column: 4;
     grid-row: 1;
+  }
+}
+@container pane (max-width: 397px) {
+  .coach-root .tr-program-controls {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .coach-root .tr-evergreen-note {
+    padding: 0;
+  }
+  .coach-root .tr-program-controls > :has(.tr-program-structure-field) {
+    width: 100%;
+    flex-basis: auto;
+  }
+  .coach-root .tr-exercise-row {
+    grid-template-columns: 24px minmax(0, 1fr) 82px;
+    padding: 14px;
+    gap: 10px;
+  }
+  .coach-root .tr-exercise-name {
+    font-size: 13px;
+  }
+  .coach-root .tr-prescription-groups {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+  .coach-root .tr-prescription-group {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 14px;
+    padding: 10px 0;
+    border-top: 1px solid var(--cd-line);
+  }
+  .coach-root .tr-exercise-actions {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: start;
+  }
+  .coach-root .tr-row-menu {
+    grid-column: 3;
+    grid-row: 2;
+  }
+  .coach-root .tr-section-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .coach-root .tr-mode-tabs {
+    max-width: 100%;
+  }
+  .coach-root .tr-set-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 12px;
+  }
+  .coach-root .tr-set-index {
+    grid-column: 1 / -2;
+    grid-row: 1;
+  }
+  .coach-root .tr-set-row > .cd-icon-button {
+    grid-column: -2 / -1;
+    grid-row: 1;
+    justify-self: end;
+  }
+  .coach-root .tr-set-note {
+    grid-column: 1 / -1;
+  }
+  .coach-root .tr-supporting-fields {
+    grid-template-columns: 1fr;
+  }
+  .coach-root .tr-preview-session article {
+    grid-template-columns: 1fr;
+    gap: 4px;
   }
 }
 @media (max-width: 650px) {
@@ -892,4 +966,11 @@
   color: var(--cd-muted);
   font-size: 11px;
   line-height: 1.4;
+}
+
+/* Light text uses the legible accent-text role; dark keeps the raw accent. */
+.coach-root[data-mode="light"]
+  .tr-editor
+  button.cn-text-button:not(:hover):not(:focus-visible) {
+  color: var(--cd-accent-text);
 }

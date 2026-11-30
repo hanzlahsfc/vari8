@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { seedState } from "./model.ts";
-import { buildPreviewState, PREVIEW_CLIENT_ID } from "./preview-sandbox.ts";
+import { PREVIEW_CLIENT_ID, buildPreviewState } from "./preview-sandbox.ts";
 
 test("preview sandbox uses the Amara sample athlete and the draft template", () => {
   const state = seedState("2026-11-03");
@@ -18,9 +18,7 @@ test("preview sandbox uses the Amara sample athlete and the draft template", () 
   });
   // Plans and history stay with the sample athlete.
   assert.ok(preview.client.plans);
-  assert.ok(
-    preview.state.clients.some((client) => client.id === PREVIEW_CLIENT_ID),
-  );
+  assert.ok(preview.state.clients.some((client) => client.id === PREVIEW_CLIENT_ID));
 });
 
 test("mutating the preview sandbox never touches the live state", () => {
@@ -41,10 +39,7 @@ test("mutating the preview sandbox never touches the live state", () => {
 
   assert.deepEqual(state, before);
   assert.notEqual(preview.state, state);
-  assert.notEqual(
-    preview.client,
-    state.clients.find((client) => client.id === PREVIEW_CLIENT_ID),
-  );
+  assert.notEqual(preview.client, state.clients.find((client) => client.id === PREVIEW_CLIENT_ID));
 });
 
 test("preview follows the draft defaults, not coach-wide timeline overrides", () => {

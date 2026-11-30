@@ -5,6 +5,7 @@ import { useCallback, useState } from "react";
 import type { CoachClient } from "../../coach/model";
 import { useCoach } from "../../coach/store";
 import { ClientCheckInSheet } from "./check-in";
+import { MobileCompetitionSheet } from "./competition";
 import { MobileHome } from "./home";
 import { MobileMessages } from "./messages";
 import { PlansStack } from "./plans";
@@ -88,7 +89,7 @@ export function MobileApp({ client }: { client: CoachClient }) {
   const router = useRouter();
   const params = useSearchParams();
   const tab = (params.get("tab") as Tab) || "home";
-  const [sheet, setSheet] = useState<"check-in" | null>(null);
+  const [sheet, setSheet] = useState<"check-in" | "competition" | null>(null);
   const [plansVariant, setPlansVariant] = useState<string | undefined>();
   const setTab = useCallback(
     (t: Tab) => {
@@ -113,6 +114,7 @@ export function MobileApp({ client }: { client: CoachClient }) {
             onOpenTracker={() => setTab("tracker")}
             onOpenMessages={() => setTab("messages")}
             onOpenSession={() => setTab("plans")}
+            onOpenShow={() => setSheet("competition")}
             onOpenMealPlan={(variant) => {
               setPlansVariant(variant);
               setTab("plans");
@@ -143,6 +145,12 @@ export function MobileApp({ client }: { client: CoachClient }) {
       </nav>
       {sheet === "check-in" && (
         <ClientCheckInSheet client={client} onClose={() => setSheet(null)} />
+      )}
+      {sheet === "competition" && (
+        <MobileCompetitionSheet
+          client={client}
+          onClose={() => setSheet(null)}
+        />
       )}
     </div>
   );

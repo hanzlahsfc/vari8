@@ -37,6 +37,7 @@ import {
   reorderGroup,
   setGroupFlag,
 } from "./setup-layout";
+import { viewportPointInPane } from "./store";
 import { IconButton } from "./ui";
 import "./structure-board.css";
 
@@ -396,6 +397,11 @@ export function StructureBoard({
   const shownAddable = addSections
     ? filteredSections.flatMap((section) => section.items)
     : filteredAddable;
+  // The drag ghost is fixed-positioned; inside a size container its origin is
+  // the pane, so convert the viewport pointer point before translating.
+  const ghostPoint = drag?.moved
+    ? viewportPointInPane(rootRef.current, drag.x, drag.y)
+    : null;
 
   return (
     <div className="cd-structure" ref={rootRef}>
@@ -892,11 +898,11 @@ export function StructureBoard({
           </div>
         </section>
       )}
-      {drag?.moved && (
+      {drag?.moved && ghostPoint && (
         <div
           className="cd-structure-ghost"
           style={{
-            transform: `translate3d(${drag.x + 12}px, ${drag.y + 12}px, 0)`,
+            transform: `translate3d(${ghostPoint.x + 12}px, ${ghostPoint.y + 12}px, 0)`,
           }}
           aria-hidden="true"
         >

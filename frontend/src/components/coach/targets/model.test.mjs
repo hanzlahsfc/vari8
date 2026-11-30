@@ -109,7 +109,10 @@ test("validation rejects malformed values while keeping whole/fractional rules",
     assert.ok(steps(bad).length > 0, JSON.stringify(bad));
   const cardio = (target) =>
     validateActivityChange({ metric: "cardio", target });
-  assert.deepEqual(cardio({ sessionsPerWeek: 5, minutesPerSession: 20 }), []);
+  assert.deepEqual(
+    cardio({ sessionsPerWeek: 5, minutesPerSession: 20 }),
+    [],
+  );
   assert.deepEqual(
     cardio({ sessionsPerWeek: 10, minutesPerSession: 12.5 }),
     [],
@@ -140,8 +143,7 @@ test("a midweek change resolves by effective date while earlier days keep the ol
       minutesPerSession: 20,
     }),
   ];
-  const at = (date) =>
-    resolveActivityTarget({ versions, metric: "cardio", date });
+  const at = (date) => resolveActivityTarget({ versions, metric: "cardio", date });
   assert.equal(at("2026-10-18"), undefined);
   assert.equal(at("2026-10-19").id, "cardio-1");
   assert.equal(at("2026-10-20").id, "cardio-1");
@@ -196,11 +198,7 @@ test("weekly segments split on the change day and keep a leading no-target segme
 test("a stop wins from its date onward without reviving earlier targets or mutating inputs", () => {
   const versions = [
     v("steps-1", "2026-10-19", "steps", { kind: "minimum", value: 8000 }),
-    v("steps-2", "2026-10-21", "steps", {
-      kind: "range",
-      min: 8000,
-      max: 10000,
-    }),
+    v("steps-2", "2026-10-21", "steps", { kind: "range", min: 8000, max: 10000 }),
     v("steps-stop", "2026-10-23", "steps", null),
   ];
   const before = structuredClone(versions);
@@ -248,11 +246,8 @@ test("unsorted versions resolve by date and the last same-date entry wins", () =
     v("second", "2026-10-21", "steps", { kind: "minimum", value: 9000 }),
   ];
   assert.equal(
-    resolveActivityTarget({
-      versions: tie,
-      metric: "steps",
-      date: "2026-10-21",
-    }).id,
+    resolveActivityTarget({ versions: tie, metric: "steps", date: "2026-10-21" })
+      .id,
     "second",
   );
 });

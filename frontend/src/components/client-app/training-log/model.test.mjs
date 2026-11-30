@@ -38,12 +38,7 @@ const exercise = (id, name, sets, libraryId) => ({
 const session = (id, name, exercises) => ({ id, name, exercises });
 
 const EXERCISES_B = [
-  exercise(
-    "ex-b1",
-    "Hack squat",
-    [set("s-b1-1", 8), set("s-b1-2", 8)],
-    "lib-hack-squat",
-  ),
+  exercise("ex-b1", "Hack squat", [set("s-b1-1", 8), set("s-b1-2", 8)], "lib-hack-squat"),
   exercise("ex-b2", "Leg curl", [set("s-b2-1", 10)], undefined),
 ];
 const EXERCISES_A = [
@@ -58,15 +53,11 @@ const plan = {
   program: "Week-based",
   weeks: 4,
   overrides: {
-    1: [
+    "1": [
       session("session-a", "A · Lower", EXERCISES_A),
       session("session-b", "B · Upper", EXERCISES_B),
-      session("session-c", "C · Lower", [
-        exercise("ex-c1", "Split squat", [set("s-c1-1", 8)]),
-      ]),
-      session("session-d", "D · Upper", [
-        exercise("ex-d1", "Row", [set("s-d1-1", 10)]),
-      ]),
+      session("session-c", "C · Lower", [exercise("ex-c1", "Split squat", [set("s-c1-1", 8)])]),
+      session("session-d", "D · Upper", [exercise("ex-d1", "Row", [set("s-d1-1", 10)])]),
     ],
   },
   rotation: {
@@ -178,11 +169,7 @@ test("sessionStatus covers done, in-progress, today, upcoming and missed", () =>
   );
   assert.equal(nextSession(items, logs, today), tuesday);
   assert.equal(
-    nextSession(
-      items,
-      logs.filter((l) => l.status === "finished"),
-      today,
-    ),
+    nextSession(items, logs.filter((l) => l.status === "finished"), today),
     tuesday,
     "today wins over upcoming",
   );
@@ -347,11 +334,7 @@ test("startLog snapshots prescription with null values; updateSet keeps 0; finis
   });
   assert.equal(edited.exercises[0].sets[1].weight, 0, "a real 0 stays 0");
   assert.equal(edited.exercises[0].sets[1].done, true);
-  assert.equal(
-    edited.exercises[0].sets[0].weight,
-    null,
-    "other sets untouched",
-  );
+  assert.equal(edited.exercises[0].sets[0].weight, null, "other sets untouched");
   assert.equal(log.exercises[0].sets[1].weight, null, "original immutable");
   assert.equal(notDoneCount(edited), 2);
   const finished = finishLog(edited, "2026-10-20T19:30:00Z");
@@ -440,9 +423,9 @@ test("isCoachState accepts a stored state with trainingLogs and logging settings
   );
 });
 
-import { migrateCoachState } from "../../coach/plans/domain.ts";
-import { exerciseInfoFields } from "../../coach/plans/types.ts";
 import { effectiveLogFields } from "./model.ts";
+import { exerciseInfoFields } from "../../coach/plans/types.ts";
+import { migrateCoachState } from "../../coach/plans/domain.ts";
 
 test("effectiveLogFields: all four intensity cases", () => {
   // undefined → logFields as-is (legacy)
@@ -452,26 +435,17 @@ test("effectiveLogFields: all four intensity cases", () => {
   );
   // off → rir/rpe stripped
   assert.deepEqual(
-    effectiveLogFields({
-      logFields: ["weight", "reps", "rpe", "note"],
-      intensity: "off",
-    }),
+    effectiveLogFields({ logFields: ["weight", "reps", "rpe", "note"], intensity: "off" }),
     ["weight", "reps", "note"],
   );
   // rir → rir kept/inserted after reps, rpe removed
   assert.deepEqual(
-    effectiveLogFields({
-      logFields: ["weight", "reps", "rpe", "note"],
-      intensity: "rir",
-    }),
+    effectiveLogFields({ logFields: ["weight", "reps", "rpe", "note"], intensity: "rir" }),
     ["weight", "reps", "rir", "note"],
   );
   // rpe → rpe kept/inserted after reps, rir removed
   assert.deepEqual(
-    effectiveLogFields({
-      logFields: ["weight", "reps", "rir", "note"],
-      intensity: "rpe",
-    }),
+    effectiveLogFields({ logFields: ["weight", "reps", "rir", "note"], intensity: "rpe" }),
     ["weight", "reps", "rpe", "note"],
   );
 });
@@ -489,32 +463,14 @@ test("exercise library migration: DB replaces non-custom, custom kept", () => {
   const seeded = migrateCoachState({
     clients: [],
     exerciseLibrary: [
-      {
-        id: "library-back-squat",
-        name: "Back squat",
-        muscle: "quadriceps",
-        secondaryMuscles: [],
-        notes: "",
-      },
-      {
-        id: "library-exercise-mine",
-        name: "My move",
-        muscle: "glutes",
-        secondaryMuscles: [],
-        notes: "",
-      },
+      { id: "library-back-squat", name: "Back squat", muscle: "quadriceps", secondaryMuscles: [], notes: "" },
+      { id: "library-exercise-mine", name: "My move", muscle: "glutes", secondaryMuscles: [], notes: "" },
     ],
     demoSeeds: {},
   });
   const lib = seeded.exerciseLibrary;
   assert.equal(lib.length > 500, true); // the database landed
-  assert.equal(
-    lib.some((e) => e.id === "library-exercise-mine"),
-    true,
-  ); // custom kept
-  assert.equal(
-    lib.some((e) => e.id === "library-back-squat"),
-    false,
-  ); // old default gone
+  assert.equal(lib.some((e) => e.id === "library-exercise-mine"), true); // custom kept
+  assert.equal(lib.some((e) => e.id === "library-back-squat"), false); // old default gone
   assert.equal(seeded.demoSeeds.exerciseLibrary, 1);
 });

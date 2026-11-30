@@ -614,6 +614,22 @@
   color: var(--cd-text);
 }
 
+@container pane (max-width: 507.9px) {
+  .coach-root .cd-structure-group {
+    width: 190px;
+    flex-basis: 190px;
+  }
+
+  .coach-root .cd-structure-add-group {
+    width: 142px;
+    flex-basis: 142px;
+  }
+
+  .coach-root .cd-structure-hint {
+    display: none;
+  }
+}
+
 @media (max-width: 760px) {
   .coach-root .cd-structure-group {
     width: 190px;

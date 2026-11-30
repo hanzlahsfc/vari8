@@ -1,10 +1,18 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import {
+  blockFor,
+  peakCheckInFor,
+} from "../../coach/athlete/peak-view/peak-model";
+import { competitionVenueLine } from "../../coach/competitions/display";
+import { nextEntry, outLabel } from "../../coach/competitions/model";
 import { type CoachClient, formatDate, type Message } from "../../coach/model";
 import { useCoach } from "../../coach/store";
 import { dosageForQuantity } from "../../coach/supplements/model";
 import { useLocalToday } from "../../coach/targets/use-local-today";
+import { PeakTodayCard } from "../peak/peak-today";
+import { ShowDayCard, showDayForClient } from "../show-day/show-day-card";
 import { findLog } from "../training-log/model";
 import {
   cardioWeek,
@@ -32,16 +40,20 @@ export function MobileHome({
   onOpenMealPlan,
   onOpenMessages,
   onOpenSession,
+  onOpenShow,
 }: {
   client: CoachClient;
   onOpenCheckIn: () => void;
   onOpenTracker: () => void;
-  onOpenMealPlan?: (variant: string) => void;
+  onOpenMealPlan?: (variant?: string) => void;
   onOpenMessages: () => void;
   onOpenSession: () => void;
+  onOpenShow: () => void;
 }) {
   const { state, setState } = useCoach();
   const today = useLocalToday();
+  const peakBlock = blockFor(state, client.id, today);
+  const peakCheckIn = peakCheckInFor(state, client.id, today);
   const targets = useMemo(() => todayTargets(client, today), [client, today]);
   const steps = useMemo(() => stepsTarget(client, today), [client, today]);
   const cardio = useMemo(() => cardioWeek(client, today), [client, today]);
@@ -75,6 +87,14 @@ export function MobileHome({
     [state.messages, client.id],
   );
   const [supTicks, setSupTicks] = useState<Record<string, boolean>>({});
+  const nextShow = useMemo(
+    () => nextEntry(state, client.id, today),
+    [state, client.id, today],
+  );
+  const showDay = useMemo(
+    () => showDayForClient(state, client.id, today),
+    [state, client.id, today],
+  );
   const toggleSup = (id: string) =>
     setSupTicks((c) => ({ ...c, [id]: !c[id] }));
   const toggleHabit = (id: string) => {
@@ -114,6 +134,79 @@ export function MobileHome({
         <span className="cm-avt">{initials}</span>
       </div>
       <div className="cm-h1">Hi {firstName}</div>
+      {showDay && <ShowDayCard client={client} />}
+      <PeakTodayCard
+        client={client}
+        onOpenCheckIn={onOpenCheckIn}
+        onOpenMealPlan={onOpenMealPlan}
+        onOpenTracker={onOpenTracker}
+      />
+      {nextShow && (
+        <button
+          type="button"
+          className="cm-card"
+          style={{
+            width: "100%",
+            textAlign: "left",
+            cursor: "pointer",
+            fontFamily: "inherit",
+          }}
+          onClick={onOpenShow}
+        >
+          <div className="cm-row" style={{ gap: 12 }}>
+            <span style={{ color: "var(--cd-accent)" }}>
+              <svg
+                aria-hidden="true"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+                <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+                <path d="M4 22h16" />
+                <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+                <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+                <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+              </svg>
+            </span>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div className="cm-h2" style={{ fontSize: 14 }}>
+                {nextShow.competition.name} ·{" "}
+                {outLabel(nextShow.competition.date, today)}
+              </div>
+              <div
+                className="cm-mut"
+                style={{ fontSize: 12, whiteSpace: "nowrap" }}
+              >
+                {formatDate(nextShow.competition.date, {
+                  weekday: "short",
+                  day: "numeric",
+                  month: "short",
+                })}
+                {competitionVenueLine(nextShow.competition)
+                  ? ` · ${competitionVenueLine(nextShow.competition)}`
+                  : ""}
+              </div>
+            </div>
+            <svg
+              aria-hidden="true"
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="var(--cd-muted)"
+              strokeWidth="1.75"
+            >
+              <path d="m9 18 6-6-6-6" />
+            </svg>
+          </div>
+        </button>
+      )}
       {checkIn && (
         <div className="cm-card">
           <div className="cm-row" style={{ gap: 12 }}>
@@ -136,7 +229,7 @@ export function MobileHome({
             </span>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div className="cm-h2" style={{ fontSize: 14 }}>
-                Weekly check-in
+                {peakCheckIn ? "Peak check-in" : "Weekly check-in"}
               </div>
               <div
                 className="cm-mut"
@@ -162,7 +255,7 @@ export function MobileHome({
           </div>
         </div>
       )}
-      {targets && (
+      {!peakBlock && targets && (
         <div className="cm-card">
           <div
             className="cm-row"

@@ -412,6 +412,77 @@
   margin-top: 18px;
 }
 
+@container pane (max-width: 507.9px) {
+  .coach-root .ct-tracking .ct-day-heading {
+    margin-bottom: 13px;
+  }
+
+  .coach-root .ct-tracking .ct-day-heading h2 {
+    font-size: 17px;
+  }
+
+  .coach-root .ct-tracking .ct-overview {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 11px;
+  }
+
+  .coach-root .ct-tracking .ct-overview > div:nth-child(odd) {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .coach-root .ct-tracking .ct-day-core {
+    display: block;
+  }
+
+  .coach-root .ct-tracking .ct-category-index {
+    display: none;
+  }
+
+  .coach-root .ct-tracking .ct-entry-content {
+    padding: 12px 0 16px;
+  }
+
+  .coach-root .ct-tracking .ct-category-mobile-label {
+    display: block;
+    margin: 0 0 5px;
+    color: var(--ct-day-secondary);
+    font-size: 10px;
+    font-weight: 560;
+  }
+
+  .coach-root .ct-tracking .ct-category-select {
+    width: 100%;
+    margin: 0 0 15px;
+  }
+
+  .coach-root .ct-tracking .ct-daily-field,
+  .coach-root .ct-tracking .ct-daily-field.ct-field-wide {
+    grid-column: auto;
+    grid-template-columns: minmax(0, 1fr) minmax(116px, 148px);
+    max-width: none;
+    min-height: 58px;
+    gap: 5px 9px;
+  }
+
+  .coach-root .ct-tracking .ct-daily-field:has(.tc-number-input) {
+    grid-template-columns: minmax(0, 1fr) 180px;
+  }
+
+  .coach-root .ct-tracking .tc-number-done {
+    min-height: 44px;
+  }
+
+  .coach-root .ct-tracking .ct-field-control .tc-value-trigger {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .coach-root .ct-tracking .ct-field-help,
+  .coach-root .ct-tracking .ct-field-comment {
+    grid-column: 2;
+  }
+}
 @media (max-width: 760px) {
   .coach-root .ct-tracking .ct-day-heading {
     margin-bottom: 13px;

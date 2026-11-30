@@ -68,14 +68,8 @@ test("missing composition, missing/invalid reference or invalid quantity return 
 
 test("dosage falls back to product units only when no declared basis exists", () => {
   // declared composition wins: 323mg per 3 -> Q3 = 323, Q6 = 646
-  assert.deepEqual(dosageForQuantity(product(), 3), {
-    amount: 323,
-    unit: "mg",
-  });
-  assert.deepEqual(dosageForQuantity(product(), 6), {
-    amount: 646,
-    unit: "mg",
-  });
+  assert.deepEqual(dosageForQuantity(product(), 3), { amount: 323, unit: "mg" });
+  assert.deepEqual(dosageForQuantity(product(), 6), { amount: 646, unit: "mg" });
   // a known zero declaration is real data, not a fallback trigger
   assert.deepEqual(dosageForQuantity(product({ declaredAmount: 0 }), 2), {
     amount: 0,
@@ -84,11 +78,7 @@ test("dosage falls back to product units only when no declared basis exists", ()
   // no composition but a known product unit -> the quantity itself is the dose
   assert.deepEqual(
     dosageForQuantity(
-      product({
-        declaredAmount: null,
-        declaredUnit: null,
-        quantityUnit: "capsules",
-      }),
+      product({ declaredAmount: null, declaredUnit: null, quantityUnit: "capsules" }),
       7,
     ),
     { amount: 7, unit: "capsules" },
@@ -103,11 +93,7 @@ test("dosage falls back to product units only when no declared basis exists", ()
   );
   assert.equal(
     dosageForQuantity(
-      product({
-        declaredAmount: null,
-        declaredUnit: null,
-        quantityUnit: "capsules",
-      }),
+      product({ declaredAmount: null, declaredUnit: null, quantityUnit: "capsules" }),
       0,
     ),
     null,
@@ -137,30 +123,17 @@ test("supplement plan guard rejects malformed rows and snapshots", () => {
     plan({ items: [{ ...item(), timing: null }] }),
     plan({ items: [{ ...item(), notes: 4 }] }),
     plan({ items: [{ ...item(), product: { ...product(), id: 3 } }] }),
-    plan({
-      items: [{ ...item(), product: { ...product(), referenceQuantity: -1 } }],
-    }),
-    plan({
-      items: [{ ...item(), product: { ...product(), declaredAmount: "323" } }],
-    }),
+    plan({ items: [{ ...item(), product: { ...product(), referenceQuantity: -1 } }] }),
+    plan({ items: [{ ...item(), product: { ...product(), declaredAmount: "323" } }] }),
     // known catalogue unit must match the saved dose unit exactly
     plan({
       items: [
-        {
-          ...item(),
-          product: product({ quantityUnit: "capsules" }),
-          doseUnit: "sprays",
-        },
+        { ...item(), product: product({ quantityUnit: "capsules" }), doseUnit: "sprays" },
       ],
     }),
     plan({ items: [{ ...item(), id: "" }] }),
   ];
-  for (const value of bad)
-    assert.equal(
-      isSupplementPlan(value),
-      false,
-      String(JSON.stringify(value)).slice(0, 140),
-    );
+  for (const value of bad) assert.equal(isSupplementPlan(value), false, String(JSON.stringify(value)).slice(0, 140));
 });
 
 test("safe product url accepts http(s) hosts and rejects unsafe forms", () => {
@@ -168,10 +141,7 @@ test("safe product url accepts http(s) hosts and rejects unsafe forms", () => {
     safeProductUrl("https://www.esn.com/products/x?variant=1"),
     "https://www.esn.com/products/x?variant=1",
   );
-  assert.equal(
-    safeProductUrl("http://shop.example/p"),
-    "http://shop.example/p",
-  );
+  assert.equal(safeProductUrl("http://shop.example/p"), "http://shop.example/p");
   for (const bad of [
     null,
     "",

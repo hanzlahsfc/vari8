@@ -10,8 +10,8 @@ import {
   timelineSegment,
   timelineWindow,
   validateTimelineEvent,
-  weeksOut,
   weekTrainingSummary,
+  weeksOut,
 } from "./timeline.ts";
 
 const TODAY = "2026-10-22"; // Thursday
@@ -24,7 +24,7 @@ const trainingPlan = {
   startDate: "2026-10-12", // Monday
   program: "Week-based",
   weeks: 8,
-  overrides: { 1: [session] },
+  overrides: { "1": [session] },
   rotation: {
     mode: "weekly",
     weekdays: { Monday: ["s1"], Wednesday: ["s1"], Friday: ["s1"] },
@@ -44,15 +44,7 @@ const mealPlan = {
   activeVariantId: "train",
   schedule: {
     mode: "weekly",
-    days: {
-      1: "train",
-      2: "train",
-      3: "train",
-      4: "train",
-      5: "train",
-      6: "rest",
-      7: "rest",
-    },
+    days: { 1: "train", 2: "train", 3: "train", 4: "train", 5: "train", 6: "rest", 7: "rest" },
   },
   archivedPlans: [],
   reusableMeals: [],

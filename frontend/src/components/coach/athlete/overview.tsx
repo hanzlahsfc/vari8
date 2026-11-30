@@ -11,6 +11,11 @@ import {
   Settings,
 } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
+import { PeakTodayCard } from "../../client-app/peak/peak-today";
+import {
+  ShowDayCard,
+  showDayForClient,
+} from "../../client-app/show-day/show-day-card";
 import {
   displayWeek,
   scheduledSessions,
@@ -28,6 +33,19 @@ import {
   comparisonPoses,
   photosForPose,
 } from "../check-ins/photos";
+import {
+  clientAttendanceLine,
+  coachAttendanceLine,
+  competitionDateLine,
+  ENTRY_STATUS_LABELS,
+  entryDivisionLine,
+} from "../competitions/display";
+import {
+  nextDeadline,
+  nextEntry,
+  outLabel,
+  prepSubline,
+} from "../competitions/model";
 import {
   addDays,
   type CoachClient,
@@ -49,7 +67,9 @@ import {
 import { phaseRanges } from "../plans/phase-planning";
 import { optionDaysLabel } from "../plans/plan-cards-support";
 import { type IifymPlan, resolveTrainingWeek } from "../plans/types";
-import { useCoach } from "../store";
+import { createShowDayPlan } from "../show-day/show-day-editor";
+import { planForEntry, showDayRoute } from "../show-day/show-day-model";
+import { useCoach, useWorkspaceOpen } from "../store";
 import {
   addLocalDays,
   type CardioTarget,
@@ -65,9 +85,12 @@ import {
   Dialog,
   IconButton,
   Select,
+  Status as StatusPill,
   Surface,
   Toggle,
 } from "../ui";
+import { BlockDialog } from "./peak-view/block-dialog";
+import { blocksFor } from "./peak-view/peak-model";
 import {
   currentPhase,
   nutritionForDate,
@@ -101,15 +124,11 @@ export function AthleteProfileHeader({
   onAddDate: () => void;
 }) {
   const { state, navigate, route } = useCoach();
+  const openInWorkspace = useWorkspaceOpen();
   const today = localToday();
-  const phase = currentPhase(client.phases, today);
   const unread = unreadCount(state, client.id);
   const [settings, setSettings] = useState(false);
-  const subline = phase
-    ? `${phase.name} · Week ${String(phase.week)} of ${String(phase.weeks)}`
-    : [client.label, client.phase, `Week ${String(client.week)}`]
-        .filter(Boolean)
-        .join(" · ");
+  const subline = prepSubline(state, client, today);
   const meta = [
     client.email,
     client.coachingSince
@@ -147,7 +166,12 @@ export function AthleteProfileHeader({
         </Button>
         <IconButton
           label={`Open chat${unread ? ` (${String(unread)} unread)` : ""}`}
-          onClick={() => navigate({ section: "messages", client: client.id })}
+          onClick={() =>
+            openInWorkspace(
+              { section: "messages", client: client.id },
+              "beside",
+            )
+          }
         >
           <MessageCircle size={16} aria-hidden="true" />
           {unread > 0 && <span className="ap-unread">{unread}</span>}
@@ -1614,6 +1638,153 @@ function TrainingCard({
 
 // ─── Overview ───────────────────────────────────────────────────────
 
+/**
+ * "Next show" widget: the first card for an athlete with an upcoming entry.
+ * Coach view links to the competition panel; the client view keeps attendance
+ * wording but never travel. Slice 2 adds peak and show-day status here.
+ */
+function NextShowCard({
+  client,
+  viewer,
+}: {
+  client: CoachClient;
+  viewer: "coach" | "client";
+}) {
+  const { state, setState, navigate } = useCoach();
+  const today = localToday();
+  const [planOpen, setPlanOpen] = useState(false);
+  const next = nextEntry(state, client.id, today);
+  if (!next) return null;
+  const { entry, competition } = next;
+  const deadline = nextDeadline(
+    competition,
+    state.competitionEntries ?? [],
+    today,
+  );
+  const attendance =
+    viewer === "coach"
+      ? coachAttendanceLine(competition)
+      : clientAttendanceLine(competition);
+  const subtitle = `${competition.name} · ${competitionDateLine(competition)}`;
+  const peakBlock = blocksFor(state, client.id)
+    .filter((block) => block.entryIds.includes(entry.id))
+    .at(-1);
+  const showDayPlan = planForEntry(state, entry.id);
+  const openShowDay = () => {
+    if (!showDayPlan) {
+      const nextPlan = createShowDayPlan(state, entry, competition);
+      setState((current) => ({
+        ...current,
+        showDayPlans: [...(current.showDayPlans ?? []), nextPlan],
+      }));
+    }
+    navigate(showDayRoute(competition.id, entry.id));
+  };
+  return (
+    <Surface className="ap-card ap-w-s6 ap-next-show">
+      {viewer === "coach" ? (
+        <CardLink
+          title="Next show"
+          sub={subtitle}
+          onOpen={() =>
+            navigate({
+              section: "competitions",
+              competition: competition.id,
+            })
+          }
+        />
+      ) : (
+        <div className="ap-next-show-title">
+          <h3>Next show</h3>
+          <p className="ap-sub">{subtitle}</p>
+        </div>
+      )}
+      <div className="ap-next-show-count">
+        <span>{outLabel(competition.date, today)}</span>
+        <StatusPill text={ENTRY_STATUS_LABELS[entry.status]} />
+      </div>
+      <div className="cd-stat-row">
+        <span>Division</span>
+        <strong>{entryDivisionLine(entry) || "Not set"}</strong>
+      </div>
+      {attendance && (
+        <div className="cd-stat-row">
+          <span>{viewer === "coach" ? "Coach" : "Attendance"}</span>
+          <strong>
+            {viewer === "coach" ? attendance.replace(/^You: /, "") : attendance}
+          </strong>
+        </div>
+      )}
+      {deadline && (
+        <div className="cd-stat-row">
+          <span>Next deadline</span>
+          <strong className={deadline.urgent ? "ap-next-urgent" : undefined}>
+            {deadline.text}
+          </strong>
+        </div>
+      )}
+      <div className="cd-stat-row">
+        <span>Peak</span>
+        <strong>{peakBlock ? "Planned" : "None"}</strong>
+      </div>
+      {viewer === "coach" && (
+        <div className="ap-next-show-actions">
+          {peakBlock ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() =>
+                navigate({
+                  section: "clients",
+                  client: client.id,
+                  tab: "Tracker",
+                  peak: peakBlock.id,
+                })
+              }
+            >
+              Open peak
+            </Button>
+          ) : (
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => setPlanOpen(true)}
+            >
+              Plan peak
+            </Button>
+          )}
+          <Button size="sm" variant="secondary" onClick={openShowDay}>
+            {showDayPlan ? "Show-day schedule" : "Create schedule"}
+          </Button>
+        </div>
+      )}
+      {viewer === "client" &&
+        showDayPlan &&
+        !showDayForClient(state, client.id, today) && (
+          <details className="ap-next-show-schedule">
+            <summary>Show-day schedule</summary>
+            <ShowDayCard client={client} entryId={entry.id} force desktop />
+          </details>
+        )}
+      {planOpen && (
+        <BlockDialog
+          client={client}
+          entryId={entry.id}
+          onClose={() => setPlanOpen(false)}
+          onCreated={(id) =>
+            navigate({
+              section: "clients",
+              client: client.id,
+              tab: "Tracker",
+              peak: id,
+            })
+          }
+        />
+      )}
+    </Surface>
+  );
+}
+
 export function AthleteOverview({
   client,
   viewer = "coach",
@@ -1625,6 +1796,8 @@ export function AthleteOverview({
 }) {
   const { state, navigate } = useCoach();
   const today = localToday();
+  const activeShowDay =
+    viewer === "client" ? showDayForClient(state, client.id, today) : null;
   const go = (tab: string, plan?: string) =>
     onOpen ? onOpen(tab, plan) : open(navigate, client.id, { tab, plan });
   const openReview = (submissionId: string) =>
@@ -1637,6 +1810,21 @@ export function AthleteOverview({
         });
   return (
     <div className="ap-grid">
+      <NextShowCard client={client} viewer={viewer} />
+      {viewer === "client" && activeShowDay && (
+        <Surface className="ap-card ap-w-s6">
+          <ShowDayCard client={client} desktop />
+        </Surface>
+      )}
+      {viewer === "client" && (
+        <PeakTodayCard
+          client={client}
+          desktop
+          onOpenTracker={() => go("Tracker")}
+          onOpenCheckIn={() => go("Check-ins")}
+          onOpenMealPlan={() => go("Plans", "nutrition")}
+        />
+      )}
       <PhaseProgressCard
         client={client}
         today={today}

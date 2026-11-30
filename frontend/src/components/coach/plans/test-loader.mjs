@@ -78,11 +78,47 @@ export async function resolve(specifier, context, nextResolve) {
     };
   }
   if (
+    specifier === "./athlete/peak-view/demo" &&
+    context.parentURL?.startsWith("data:text/javascript")
+  ) {
+    return {
+      url: new URL("../athlete/peak-view/demo.ts", import.meta.url).href,
+      shortCircuit: true,
+    };
+  }
+  if (
+    specifier === "./show-day/demo" &&
+    context.parentURL?.startsWith("data:text/javascript")
+  ) {
+    return {
+      url: new URL("../show-day/demo.ts", import.meta.url).href,
+      shortCircuit: true,
+    };
+  }
+  if (
     specifier === "./training-log-demo" &&
     context.parentURL?.startsWith("data:text/javascript")
   ) {
     return {
       url: new URL("../training-log-demo.ts", import.meta.url).href,
+      shortCircuit: true,
+    };
+  }
+  if (
+    specifier === "./competitions/model" &&
+    context.parentURL?.startsWith("data:text/javascript")
+  ) {
+    return {
+      url: new URL("../competitions/model.ts", import.meta.url).href,
+      shortCircuit: true,
+    };
+  }
+  if (
+    specifier === "./competitions/demo" &&
+    context.parentURL?.startsWith("data:text/javascript")
+  ) {
+    return {
+      url: new URL("../competitions/demo.ts", import.meta.url).href,
       shortCircuit: true,
     };
   }

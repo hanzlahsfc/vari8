@@ -5,6 +5,7 @@ import {
   type ButtonHTMLAttributes,
   type ReactNode,
   useEffect,
+  useRef,
   useState,
 } from "react";
 import {
@@ -331,13 +332,21 @@ export function Surface({
 }
 export function Transition({ children }: { children: ReactNode }) {
   const reduced = useReducedMotion();
+  const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // Each workspace destination starts at its heading, independently of the previous page.
-    window.scrollTo({ top: 0, behavior: "instant" });
-    document.getElementById("coach-main")?.focus({ preventScroll: true });
+    // In a split pane the page scrolls inside its own frame, not the document.
+    const scroller = ref.current?.closest<HTMLElement>(".cd-pane-scroll");
+    if (scroller) scroller.scrollTop = 0;
+    else window.scrollTo({ top: 0, behavior: "instant" });
+    // Activating a tab keeps keyboard focus in the tab strip; other
+    // navigations hand focus to the workspace as before.
+    if (!document.activeElement?.closest(".cd-pane-tabs"))
+      document.getElementById("coach-main")?.focus({ preventScroll: true });
   }, []);
   return (
     <motion.div
+      ref={ref}
       className="cd-transition"
       initial={reduced ? false : { opacity: 0.6 }}
       animate={{ opacity: 1 }}
@@ -351,12 +360,17 @@ const STATUS_TONES: Record<string, StatusTone> = {
   "Awaiting feedback": "warning",
   Overdue: "danger",
   "Feedback sent": "positive",
+  Reviewed: "positive",
   Active: "positive",
   Done: "positive",
   Complete: "positive",
   "Active with draft changes": "warning",
   "Draft changes": "warning",
   Draft: "info",
+  Planned: "info",
+  Registered: "positive",
+  Competed: "positive",
+  "Drug-tested": "positive",
 };
 
 export function Status({ text }: { text: string }) {

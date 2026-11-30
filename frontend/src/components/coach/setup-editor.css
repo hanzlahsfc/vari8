@@ -149,6 +149,9 @@
   border-radius: var(--v8-radius-pill);
   background: var(--cd-wash);
 }
+.coach-root[data-mode="light"] .cd-customized-chip {
+  background: var(--cd-raised);
+}
 
 .coach-root .cd-setup-missing-template {
   color: var(--cd-muted);

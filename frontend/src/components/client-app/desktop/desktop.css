@@ -1,15 +1,30 @@
 /* The standalone client app uses the coach frame: one centred content column,
-   2400px maximum plus the shared gutter. Every tab's header, tabs and page
-   content share these left/right edges; extra width goes into rails/grids. */
+   2400px maximum plus the shared gutter, inside the area the coach workspace
+   reserves to the right of its sidebar. The client top bar stays full width;
+   aligning the frame here keeps the profile header, tabs and every tab's
+   content on the same edges as the coach profile at the same window size. */
 .cd-client-desktop {
   --cd-client-gutter: clamp(24px, 2vw, 40px);
   width: 100%;
+  padding-left: var(--cd-sidebar-width, 216px);
+}
+.cd-client-frame {
+  width: 100%;
   max-width: calc(2400px + 2 * var(--cd-client-gutter));
-  margin: 0 auto;
-  padding: 20px var(--cd-client-gutter) 40px;
+  margin-inline: auto;
+  padding: 32px var(--cd-client-gutter) 40px;
 }
 .cd-client-main {
   margin-top: 8px;
+}
+/* The client route is a viewport-height shell; on desktop let the document
+   scroll like the coach workspace instead of clipping the page. */
+@media (min-width: 900px) {
+  .coach-root.client-app-route {
+    block-size: auto;
+    min-block-size: 100dvh;
+    overflow: visible;
+  }
 }
 /* Keep form fields readable when the frame is wide. */
 .coach-root .cd-client-desktop .v8-field {
@@ -18,18 +33,16 @@
 .coach-root .cd-client-desktop .v8-field:has(.v8-textarea) {
   max-width: 880px;
 }
-.cd-messages-wrap {
-  width: 100%;
-  max-width: none;
-  margin: 0;
-  height: calc(100vh - 240px);
-  min-height: 480px;
-  border: 1px solid var(--cd-line);
-  border-radius: 16px;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
+/* coach profile spacing between tabs and content */
+.coach-root .cd-client-desktop .cd-profile-tabs {
+  margin-bottom: 25px;
 }
+/* client route has no coach sidebar — suppress the painted nav panel */
+.client-app-route.coach-root::before {
+  display: none;
+}
+
+/* ── Plans rail + detail ────────────────────────────────────────── */
 .cd-plans-grid {
   display: grid;
   grid-template-columns: clamp(280px, 22%, 360px) minmax(0, 1fr);
@@ -40,70 +53,13 @@
   max-width: none;
   min-width: 0;
 }
-/* On wide frames the training detail spends the extra width on a session
-   grid instead of stretching one card across the whole column. */
-@media (min-width: 1500px) {
-  .coach-root .cd-client-desktop .cd-plans-detail[data-detail="training"] {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
-    align-content: start;
-  }
-  .coach-root
-    .cd-client-desktop
-    .cd-plans-detail[data-detail="training"]
-    > .cm-weekrow {
-    grid-column: 1 / -1;
-  }
-  .coach-root
-    .cd-client-desktop
-    .cd-plans-detail[data-detail="training"]
-    > .cm-navcard {
-    margin-top: 0;
-  }
+/* The client app plans rail uses the same current-item tone and row gap as
+   the coach plans rail (.cp-side). */
+.cd-plans-side {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
 }
-/* Nutrition: the day/option header and macro summary span the full row, and
-   the meals read as cards in a responsive grid instead of one stretched
-   column of very wide cards. */
-.coach-root .cd-client-desktop .cd-plans-detail[data-detail="mealplan"] {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
-  gap: 16px;
-  align-content: start;
-}
-.coach-root
-  .cd-client-desktop
-  .cd-plans-detail[data-detail="mealplan"]
-  > :is(.cm-mealplan-head, button) {
-  grid-column: 1 / -1;
-}
-.coach-root
-  .cd-client-desktop
-  .cd-plans-detail[data-detail="mealplan"]
-  > .cm-meal-card {
-  margin-top: 0;
-}
-/* Supplements stay grouped by timing; each group's items become a responsive
-   card grid so the wide frame does not turn them into single-line rows. */
-.coach-root
-  .cd-client-desktop
-  .cd-plans-detail[data-detail="supplements"]
-  .cm-supp-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 10px;
-  margin-top: 8px;
-}
-.coach-root
-  .cd-client-desktop
-  .cd-plans-detail[data-detail="supplements"]
-  .cm-supp-item {
-  border-top: 0;
-  border-radius: var(--v8-radius-control, 12px);
-  padding: 10px 12px;
-  background: var(--cd-wash);
-}
-/* The client app plans rail uses the same current-item tone as the coach. */
 .cd-client-desktop .cd-plans-side .cm-navcard {
   border: 0;
   border-radius: var(--v8-radius-control);
@@ -130,12 +86,6 @@
   font-size: 12px;
   line-height: 18px;
 }
-.cd-checkins {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(320px, 24%, 360px);
-  gap: 16px;
-  align-items: start;
-}
 /* reused mobile screens inside desktop: strip the phone shell sizing */
 .coach-root .cd-client-desktop .cm-app {
   display: block;
@@ -143,29 +93,412 @@
   min-height: 0;
   width: auto;
 }
-/* Check-ins keeps its two-column layout despite the generic .cm-app reset. */
-.coach-root .cd-client-desktop .cd-checkins.cm-app {
-  display: grid;
-}
-/* Messages keeps the desktop thread height instead of shrinking to content. */
-.coach-root .cd-client-desktop .cd-messages-wrap.cm-app {
-  display: flex;
-  flex-direction: column;
-  height: calc(100vh - 240px);
-  min-height: 480px;
-}
 .coach-root .cd-client-desktop .cm-app .cm-tabs {
   display: none;
 }
-/* Client-app message bubbles use the same readable cap as the coach thread. */
-.coach-root .cd-client-desktop .cm-msg {
-  max-width: min(82%, 720px);
+
+/* ── Nutrition ──────────────────────────────────────────────────── */
+.cd-client-mealplan {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
 }
-/* coach profile spacing between tabs and content */
-.coach-root .cd-client-desktop .cd-profile-tabs {
-  margin-bottom: 16px;
+.cd-client-plan-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
 }
-/* client route has no coach sidebar — suppress the painted nav panel */
-.client-app-route.coach-root::before {
-  display: none;
+.cd-client-plan-head h2 {
+  margin: 0;
+  font-size: var(--v8-font-size-section-title);
+  font-weight: var(--v8-font-weight-section-title);
+  line-height: var(--v8-line-height-section-title);
+  letter-spacing: var(--v8-letter-spacing-ui);
+}
+.cd-client-supporting {
+  margin: 0;
+  color: var(--cd-muted);
+  font-size: var(--v8-font-size-supporting);
+  line-height: var(--v8-line-height-supporting);
+}
+.cd-client-plan-head .cd-client-supporting {
+  margin-top: 3px;
+}
+.cd-client-plan-macros {
+  font-variant-numeric: tabular-nums;
+}
+.cd-client-column-head {
+  min-height: 0;
+  padding: 12px 14px;
+}
+.cd-client-column-head h3 {
+  margin: 0;
+  font-size: var(--v8-font-size-card-heading);
+  font-weight: var(--v8-font-weight-card-heading);
+  line-height: var(--v8-line-height-card-heading);
+}
+.cd-client-column-head .cd-client-supporting {
+  margin-top: 3px;
+  font-variant-numeric: tabular-nums;
+}
+.cd-client-column .cn-meal-list {
+  gap: 14px;
+}
+.cd-client-meal {
+  container-type: inline-size;
+  padding: 5px;
+  min-width: 0;
+}
+.cd-client-meal > header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 54px;
+  padding: 8px 14px 10px;
+  border: 0;
+}
+.cd-client-meal-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 550;
+  line-height: 22px;
+}
+.cd-client-meal-time {
+  color: var(--cd-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.cd-client-meal-energy {
+  color: var(--cd-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.cd-client-foods {
+  list-style: none;
+  margin: 0;
+  display: grid;
+  gap: 0;
+}
+.cd-client-food {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1.5fr) minmax(86px, auto) minmax(84px, auto)
+    minmax(150px, auto);
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 40px;
+  padding: 7px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--cd-line) 72%, transparent);
+  font-size: 12px;
+}
+.cd-client-food:last-child {
+  border-bottom: 0;
+}
+.cd-client-food-name {
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.cd-client-food-qty,
+.cd-client-food-energy,
+.cd-client-food-macros {
+  color: var(--cd-muted);
+  font-variant-numeric: tabular-nums;
+}
+.cd-client-food-energy {
+  text-align: right;
+}
+.cd-client-food-macros {
+  text-align: right;
+  white-space: nowrap;
+}
+.cd-client-meal footer {
+  min-height: 44px;
+  justify-content: flex-end;
+}
+/* Narrow desktop detail (for example at 900px): give the food name its own
+   line instead of squeezing it into a one-character column. */
+@container (max-width: 560px) {
+  .cd-client-food {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "name name name"
+      "qty energy macros";
+    gap: 2px 10px;
+    padding: 8px 0;
+  }
+  .cd-client-food-name {
+    grid-area: name;
+  }
+  .cd-client-food-qty {
+    grid-area: qty;
+  }
+  .cd-client-food-energy {
+    grid-area: energy;
+    text-align: left;
+  }
+  .cd-client-food-macros {
+    grid-area: macros;
+    white-space: normal;
+  }
+  .cd-client-meal footer {
+    flex-wrap: wrap;
+    gap: 4px 12px;
+  }
+}
+.cd-client-older-link {
+  justify-self: start;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: var(--cd-accent-text);
+  font-size: 13px;
+  cursor: pointer;
+}
+.cd-client-older-link:hover {
+  text-decoration: underline;
+}
+
+/* ── Supplements ────────────────────────────────────────────────── */
+.cd-client-supplements {
+  gap: 18px;
+}
+.cd-client-supp-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--v8-border);
+}
+.cd-client-supp-head h3 {
+  margin: 0;
+}
+.cd-client-supp-head > span {
+  color: var(--v8-text-secondary);
+  font-size: var(--v8-font-size-supporting);
+  font-variant-numeric: tabular-nums;
+}
+ul.cd-client-supp-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* ── Training, activity and older plans ─────────────────────────── */
+.coach-root .cd-client-desktop .cd-plans-detail[data-detail="olderplans"] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 16px;
+  align-content: start;
+  align-items: start;
+}
+.coach-root
+  .cd-client-desktop
+  .cd-plans-detail[data-detail="olderplans"]
+  > .cm-h1,
+.coach-root .cd-client-desktop .cd-plans-detail > .cm-back {
+  grid-column: 1 / -1;
+}
+.coach-root
+  .cd-client-desktop
+  .cd-plans-detail[data-detail="olderplans"]
+  > .cm-card {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+.coach-root
+  .cd-client-desktop
+  .cd-plans-detail[data-detail="olderplans"]
+  > .cm-h1 {
+  margin-bottom: 0;
+  font-size: var(--v8-font-size-page-title);
+  font-weight: var(--v8-font-weight-page-title);
+  line-height: var(--v8-line-height-page-title);
+  letter-spacing: var(--v8-letter-spacing-tight);
+}
+/* Wide frames spend the detail width on two session cards per row, matching
+   the coach's side-by-side detail rhythm instead of stretching one card. */
+@media (min-width: 1500px) {
+  .coach-root .cd-client-desktop .cd-plans-detail[data-detail="training"],
+  .coach-root .cd-client-desktop .cd-plans-detail[data-detail="activity"] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    align-content: start;
+    align-items: start;
+  }
+  .coach-root
+    .cd-client-desktop
+    .cd-plans-detail[data-detail="training"]
+    > :is(.cm-weekrow, .cm-adjustment-banner) {
+    grid-column: 1 / -1;
+  }
+  .coach-root
+    .cd-client-desktop
+    .cd-plans-detail[data-detail="training"]
+    > .cm-navcard,
+  .coach-root
+    .cd-client-desktop
+    .cd-plans-detail[data-detail="activity"]
+    > .cm-card {
+    margin-top: 0;
+  }
+}
+/* The scheduled session keeps the coach's accent outline. The mobile card has
+   no border, so the inline accent colour needs a border to paint. */
+.coach-root
+  .cd-client-desktop
+  .cd-plans-detail[data-detail="training"]
+  > .cm-navcard[data-up-next="true"] {
+  border: 1px solid var(--cd-accent);
+}
+
+/* ── Messages ───────────────────────────────────────────────────── */
+/* One rounded card in a single surface tone: header, transcript and composer
+   share it, so the chat reads as a card in the frame rather than a square
+   window of three stacked tones. The composer field keeps the nested field
+   tone and the bubbles the raised tone. */
+.coach-root .cd-client-desktop .cd-client-chat {
+  /* Topbar + frame padding + profile header + tabs + bottom padding. */
+  height: calc(100dvh - 313px);
+  min-height: 480px;
+  border: 0;
+  border-radius: var(--v8-radius-card);
+  overflow: hidden;
+  background: var(--cd-surface);
+}
+.coach-root .cd-client-desktop .cd-client-chat .cd-chat-header {
+  padding: 16px 24px;
+  background: transparent;
+  border-bottom: 1px solid var(--cd-line);
+}
+.coach-root .cd-client-desktop .cd-client-chat .cd-chat-scroll {
+  padding: 8px 24px 24px;
+}
+.coach-root .cd-client-desktop .cd-client-chat .cd-composer-area {
+  padding: 12px 16px 12px 24px;
+  background: transparent;
+}
+.coach-root .cd-client-desktop .cd-client-chat .cd-composer {
+  align-items: flex-end;
+}
+.coach-root .cd-client-desktop .cd-client-chat .cd-composer .v8-field {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: none;
+}
+.coach-root .cd-client-desktop .cd-client-chat .cd-composer-textarea {
+  min-height: 40px;
+  max-height: 160px;
+  resize: none;
+}
+.coach-root .cd-client-desktop .cd-client-chat .cd-composer-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.cd-client-attachment {
+  margin-bottom: 6px;
+  color: var(--cd-muted);
+  font-size: 12px;
+}
+.cd-client-chat-empty {
+  padding: 24px 0;
+  color: var(--cd-muted);
+  font-size: var(--v8-font-size-supporting);
+  text-align: center;
+}
+
+/* ── Check-ins ──────────────────────────────────────────────────── */
+.cd-checkins {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(320px, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.cd-checkins-main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.cd-client-next {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.cd-client-next-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.cd-client-next h2,
+.cd-client-history h2 {
+  margin: 0;
+  font-size: var(--v8-font-size-card-heading);
+  font-weight: var(--v8-font-weight-card-heading);
+  line-height: var(--v8-line-height-card-heading);
+}
+.cd-client-history {
+  display: flex;
+  flex-direction: column;
+}
+.cd-client-history-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.cd-client-history-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 0;
+  border-top: 1px solid var(--cd-line);
+}
+.cd-client-history-row:last-of-type {
+  padding-bottom: 0;
+}
+.cd-client-history-copy {
+  min-width: 0;
+}
+.cd-client-history-copy strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 550;
+  line-height: 20px;
+}
+.cd-client-history-copy small {
+  display: block;
+  margin-top: 2px;
+  color: var(--cd-muted);
+  font-size: 12px;
+}
+.cd-client-history-copy .cd-client-supporting {
+  margin-top: 6px;
+}
+.cd-client-history .v8-status {
+  flex: none;
+}
+
+@media (max-width: 1180px) {
+  .cd-checkins {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cd-client-history {
+    max-width: 100%;
+  }
 }

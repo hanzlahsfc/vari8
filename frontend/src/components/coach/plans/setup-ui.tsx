@@ -1,7 +1,7 @@
 "use client";
 
 import { Plus, SlidersHorizontal, Trash2 } from "lucide-react";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useId, useMemo, useState } from "react";
 import {
   DropdownMenu,
   SegmentedControl,
@@ -166,6 +166,7 @@ export function ClientPhasePlanEditor({
   phaseOptions: string[];
 }) {
   const { setState, toast } = useCoach();
+  const phaseNamesId = useId();
   const choices = phaseOptions.length
     ? phaseOptions
     : [client.phase || "Foundation"];
@@ -235,7 +236,7 @@ export function ClientPhasePlanEditor({
         </Button>
       }
     >
-      <datalist id="cd-phase-names">
+      <datalist id={phaseNamesId}>
         {choices.map((choice) => (
           <option key={choice} value={choice} />
         ))}
@@ -278,7 +279,7 @@ export function ClientPhasePlanEditor({
                   )}
                   <SharedInput
                     label="Phase"
-                    list="cd-phase-names"
+                    list={phaseNamesId}
                     value={phase.name}
                     onChange={(event) =>
                       patchPhase(phase.id, { name: event.target.value })

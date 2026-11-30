@@ -5,8 +5,11 @@ import { useEffect, useRef, useState } from "react";
 import { Checkbox, SegmentedControl, Tabs } from "../vari8/components";
 import { TextArea } from "../vari8/inputs";
 import { Section } from "../vari8/layouts";
-import { type CoachState, uid } from "./model";
+import { missingPeakLogs, symptomAlert } from "./athlete/peak-view/peak-model";
+import { deadlineReminders } from "./competitions/model";
+import { type CoachState, formatDate, uid } from "./model";
 import { useCoach } from "./store";
+import { useLocalToday } from "./targets/use-local-today";
 import {
   Button,
   DateField,
@@ -40,6 +43,8 @@ function parsePriority(value: string): NonNullable<Item["priority"]> {
 
 export function NotesWorkspace() {
   const { state, setState, navigate, toast } = useCoach();
+  const today = useLocalToday();
+  const reminders = deadlineReminders(state, today);
   const [search, setSearch] = useState("");
   const [scope, setScope] = useState("all");
   const [status, setStatus] = useState("Open");
@@ -88,6 +93,20 @@ export function NotesWorkspace() {
   const matches = (item: Item) =>
     (scope === "all" || (item.clientId ?? "workspace") === scope) &&
     `${item.text} ${item.owner}`.toLowerCase().includes(search.toLowerCase());
+  const peakItems = [
+    ...symptomAlert(state),
+    ...clients.flatMap((client) => missingPeakLogs(state, client.id, today)),
+  ]
+    .filter(
+      (item) =>
+        (scope === "all" || item.clientId === scope) &&
+        `${item.title} ${item.detail} ${
+          clients.find((client) => client.id === item.clientId)?.name ?? ""
+        }`
+          .toLowerCase()
+          .includes(search.toLowerCase()),
+    )
+    .sort((a, b) => b.date.localeCompare(a.date));
   const visibleNotes = notes.filter(matches);
   const visibleTodos = todos
     .filter(matches)
@@ -397,6 +416,113 @@ export function NotesWorkspace() {
             </>
           }
         />
+        {reminders.length > 0 && (
+          <Surface className="cd-notes-section comp-reminders">
+            <Section
+              title="Competition deadlines"
+              actions={<span>{reminders.length} upcoming</span>}
+            >
+              <ul className="comp-reminder-list">
+                {reminders.map((reminder) => {
+                  const athlete = reminder.clientId
+                    ? state.clients.find(
+                        (client) => client.id === reminder.clientId,
+                      )?.name
+                    : undefined;
+                  return (
+                    <li
+                      key={`${reminder.competitionId}:${reminder.kind}:${reminder.label}:${reminder.date}:${reminder.clientId ?? ""}`}
+                    >
+                      <button
+                        type="button"
+                        className="comp-reminder"
+                        onClick={() =>
+                          navigate({
+                            section: "competitions",
+                            competition: reminder.competitionId,
+                          })
+                        }
+                      >
+                        <span>
+                          <b className="comp-reminder-label">
+                            {reminder.kind === "show"
+                              ? "Show day"
+                              : reminder.label}
+                          </b>
+                          <small className="comp-reminder-sub">
+                            {reminder.competitionName}
+                            {athlete ? ` · ${athlete}` : ""}
+                          </small>
+                        </span>
+                        <span className="comp-reminder-when">
+                          {formatDate(reminder.date)}
+                          <small className="comp-reminder-sub">
+                            {reminder.daysLeft === 0
+                              ? "today"
+                              : `in ${String(reminder.daysLeft)} ${
+                                  reminder.daysLeft === 1 ? "day" : "days"
+                                }`}
+                          </small>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </Section>
+          </Surface>
+        )}
+        {peakItems.length > 0 && (
+          <Surface className="cd-notes-section comp-peak-items">
+            <Section
+              title="Competition"
+              actions={<span>{peakItems.length} to review</span>}
+            >
+              <ul className="comp-reminder-list">
+                {peakItems.map((item) => {
+                  const athlete = clients.find(
+                    (client) => client.id === item.clientId,
+                  );
+                  return (
+                    <li key={`${item.kind}:${item.clientId}:${item.date}`}>
+                      <button
+                        type="button"
+                        className="comp-reminder"
+                        data-urgent={item.urgent ? "true" : undefined}
+                        onClick={() =>
+                          navigate({
+                            section: "clients",
+                            client: item.clientId,
+                            tab: "Tracker",
+                            peak: item.blockId,
+                          })
+                        }
+                      >
+                        <span>
+                          <b className="comp-reminder-label">{item.title}</b>
+                          <small className="comp-reminder-sub">
+                            {athlete?.name ?? "Athlete"}
+                            {item.detail ? ` · ${item.detail}` : ""}
+                          </small>
+                        </span>
+                        <span className="comp-reminder-when">
+                          {formatDate(item.date)}
+                          <small className="comp-reminder-sub">
+                            {item.date === today
+                              ? "today"
+                              : item.urgent
+                                ? "urgent"
+                                : "log now"}
+                          </small>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </Section>
+          </Surface>
+        )}
         <div className="cd-notes-toolbar">
           <SearchBox
             value={search}

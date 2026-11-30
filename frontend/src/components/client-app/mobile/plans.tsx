@@ -1,6 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import {
+  applySessionOverrides,
+  sessionOverrideFor,
+} from "../../coach/athlete/peak-view/peak-model";
 import { nutritionForDate } from "../../coach/athlete/timeline";
 import { type CoachClient, formatDate } from "../../coach/model";
 import { trainingPlanAt } from "../../coach/plans/domain";
@@ -146,7 +150,11 @@ function PlansHome({
     ? trainingPlanAt(client.plans.training, today)
     : undefined;
   const week = plan ? displayWeek(plan, today) : 0;
-  const items = plan ? scheduledSessions(plan, week) : [];
+  const items = plan
+    ? applySessionOverrides(scheduledSessions(plan, week), plan, (date) =>
+        sessionOverrideFor(state, client.id, date),
+      )
+    : [];
   const logs = state.trainingLogs ?? [];
   const doneCount = items.filter(
     (i) => sessionStatus(i, logs, today) === "done",

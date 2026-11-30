@@ -54,7 +54,7 @@ const plan = (patch = {}) => ({
   startDate: "2026-10-12",
   program: "Week-based",
   weeks: 8,
-  overrides: { 1: baseSessions() },
+  overrides: { "1": baseSessions() },
   ...patch,
 });
 
@@ -177,7 +177,7 @@ test("resolveTrainingWeek applies none, rules and manual adjustments", () => {
         startDate: "2026-10-19",
         endDate: "2026-11-01",
         mode: "manual",
-        manual: { 2: manualSessions },
+        manual: { "2": manualSessions },
       },
     ],
   });
@@ -212,7 +212,11 @@ test("setTrainingWeek writes into a manual adjustment instead of overrides", () 
 });
 
 test("snapRangeToPlanWeeks covers whole Mon–Sun plan weeks", () => {
-  const snapped = snapRangeToPlanWeeks(plan(), "2026-10-14", "2026-10-20");
+  const snapped = snapRangeToPlanWeeks(
+    plan(),
+    "2026-10-14",
+    "2026-10-20",
+  );
   assert.deepEqual(snapped, {
     startDate: "2026-10-12",
     endDate: "2026-10-25",
@@ -220,7 +224,11 @@ test("snapRangeToPlanWeeks covers whole Mon–Sun plan weeks", () => {
     toWeek: 2,
   });
   const amara = createAmaraTrainingPlan("c1");
-  const firstWeek = snapRangeToPlanWeeks(amara, "2026-10-13", "2026-10-18");
+  const firstWeek = snapRangeToPlanWeeks(
+    amara,
+    "2026-10-13",
+    "2026-10-18",
+  );
   assert.equal(firstWeek.startDate, "2026-10-12");
   assert.equal(firstWeek.endDate, "2026-10-18");
   assert.equal(firstWeek.fromWeek, 1);
@@ -277,7 +285,10 @@ test("validateAdjustment rejects overlaps and ranges outside the plan", () => {
     /plan start/i,
   );
   assert.match(
-    validateAdjustment(existing, candidate({ fromWeek: 4, toWeek: 3 })),
+    validateAdjustment(
+      existing,
+      candidate({ fromWeek: 4, toWeek: 3 }),
+    ),
     /one or more plan weeks/i,
   );
 });
@@ -319,23 +330,14 @@ test("save and remove adjustment update plan and event atomically", () => {
   const saved = saveTrainingAdjustment(before, "c", candidate);
   const savedClient = saved.clients[0];
   assert.equal(savedClient.plans.training.active.id, "v1");
-  assert.equal(
-    savedClient.plans.training.active.activatedAt,
-    "2026-10-01T00:00:00Z",
-  );
+  assert.equal(savedClient.plans.training.active.activatedAt, "2026-10-01T00:00:00Z");
   assert.equal(savedClient.plans.training.active.content.adjustments.length, 1);
   assert.equal(savedClient.plans.training.draft.adjustments.length, 1);
   assert.equal(savedClient.timelineEvents.length, 1);
   assert.equal(savedClient.timelineEvents[0].kind, "deload");
   assert.equal(savedClient.timelineEvents[0].adjustmentId, "adjustment-1");
-  assert.deepEqual(
-    savedClient.plans.nutrition,
-    before.clients[0].plans.nutrition,
-  );
-  assert.equal(
-    before.clients[0].plans.training.active.content.adjustments,
-    undefined,
-  );
+  assert.deepEqual(savedClient.plans.nutrition, before.clients[0].plans.nutrition);
+  assert.equal(before.clients[0].plans.training.active.content.adjustments, undefined);
 
   const updated = saveTrainingAdjustment(saved, "c", {
     ...candidate,
@@ -350,10 +352,7 @@ test("save and remove adjustment update plan and event atomically", () => {
   );
 
   const removed = removeTrainingAdjustment(updated, "c", "adjustment-1");
-  assert.deepEqual(
-    removed.clients[0].plans.training,
-    before.clients[0].plans.training,
-  );
+  assert.deepEqual(removed.clients[0].plans.training, before.clients[0].plans.training);
   assert.deepEqual(removed.clients[0].timelineEvents, []);
 });
 
@@ -396,10 +395,7 @@ test("manual adjustments seed their weeks from the base sessions and remove exac
   );
   assert.deepEqual(adjustment.manual["2"], trainingPlan.overrides["1"]);
   const removed = removeTrainingAdjustment(saved, "c", "manual-1");
-  assert.deepEqual(
-    removed.clients[0].plans.training,
-    state.clients[0].plans.training,
-  );
+  assert.deepEqual(removed.clients[0].plans.training, state.clients[0].plans.training);
 });
 
 test("adapted volume drops for an Amara-like plan", () => {
@@ -455,14 +451,7 @@ test("stored adjustments round-trip and malformed shapes are dropped", () => {
       note: "Ease in",
     },
     { id: "broken", kind: "deload", fromWeek: "two" },
-    {
-      id: "broken-manual",
-      kind: "deload",
-      fromWeek: 1,
-      toWeek: 1,
-      mode: "manual",
-      manual: [],
-    },
+    { id: "broken-manual", kind: "deload", fromWeek: 1, toWeek: 1, mode: "manual", manual: [] },
   ];
   amara.timelineEvents = [
     ...(amara.timelineEvents ?? []),
@@ -477,8 +466,9 @@ test("stored adjustments round-trip and malformed shapes are dropped", () => {
   ];
   const migrated = migrateCoachState(JSON.parse(JSON.stringify(state)));
   assert.equal(isCoachState(migrated), true);
-  const cleaned = migrated.clients.find((client) => client.id === "client-007")
-    .plans.training.active.content.adjustments;
+  const cleaned = migrated.clients.find(
+    (client) => client.id === "client-007",
+  ).plans.training.active.content.adjustments;
   assert.equal(cleaned.length, 1);
   assert.equal(cleaned[0].id, "round-trip");
   const event = migrated.clients

@@ -136,11 +136,26 @@
 .coach-root .cd-notes-form > .cd-actions {
   justify-content: flex-end;
 }
-@media (max-width: 1080px) {
+@container pane (max-width: 827px) {
   .coach-root .cd-notes-columns {
     grid-template-columns: minmax(0, 1fr);
   }
+  /* Wrap at word boundaries first; long unbroken strings still break rather
+     than overflow the note column. */
+  .coach-root .cd-notes-text {
+    overflow-wrap: break-word;
+  }
 }
+@container pane (max-width: 347px) {
+  .coach-root .cd-notes-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .coach-root .cd-notes-form > .cd-actions {
+    flex-wrap: wrap;
+  }
+}
+
 @media (max-width: 600px) {
   .coach-root .cd-notes-toolbar {
     grid-template-columns: minmax(0, 1fr);

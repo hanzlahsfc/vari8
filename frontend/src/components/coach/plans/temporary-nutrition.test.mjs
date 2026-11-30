@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   createTemporaryNutrition,
+  splitTemporaryNutrition,
   normalizeTemporaryNutrition,
   removeTemporaryNutrition,
-  splitTemporaryNutrition,
   temporaryNutritionForDate,
   upsertTemporaryNutrition,
   validateTemporaryNutrition,
@@ -73,12 +73,7 @@ test("upsert then remove a temporary plan", () => {
 
 test("temporaryNutritionForDate covers the range, respects source, latest wins", () => {
   const older = { ...detail, createdAt: "2026-10-20T08:00:00Z" };
-  const a = createTemporaryNutrition(
-    mealPlan,
-    "mealPlan",
-    detail,
-    older.createdAt,
-  );
+  const a = createTemporaryNutrition(mealPlan, "mealPlan", detail, older.createdAt);
   const b = {
     ...createTemporaryNutrition(
       mealPlan,
@@ -102,16 +97,19 @@ test("temporaryNutritionForDate covers the range, respects source, latest wins",
     temporaryNutritionForDate(list, "2026-10-24", "mealPlan")?.id,
     "newer",
   );
-  assert.equal(temporaryNutritionForDate(list, "2026-10-26", "mealPlan"), null);
-  assert.equal(temporaryNutritionForDate(list, "2026-10-23", "mealPlan"), null);
+  assert.equal(
+    temporaryNutritionForDate(list, "2026-10-26", "mealPlan"),
+    null,
+  );
+  assert.equal(
+    temporaryNutritionForDate(list, "2026-10-23", "mealPlan"),
+    null,
+  );
   assert.equal(
     temporaryNutritionForDate(list, "2026-10-24", "iifym")?.id,
     "iifym-temp",
   );
-  assert.equal(
-    temporaryNutritionForDate(undefined, "2026-10-24", "mealPlan"),
-    null,
-  );
+  assert.equal(temporaryNutritionForDate(undefined, "2026-10-24", "mealPlan"), null);
 });
 
 test("validateTemporaryNutrition checks dates, order and length", () => {
@@ -172,35 +170,16 @@ test("normalizeTemporaryNutrition reduces a legacy multi-variant plan to one", (
   // a single-variant plan is left alone
   const single = normalizeTemporaryNutrition({
     ...t,
-    plan: {
-      ...t.plan,
-      variants: [t.plan.variants[0]],
-      schedule: { mode: "manual", selectedVariantId: "train" },
-    },
+    plan: { ...t.plan, variants: [t.plan.variants[0]], schedule: { mode: "manual", selectedVariantId: "train" } },
   });
   assert.equal(single.plan.variants.length, 1);
 });
 
 test("splitTemporaryNutrition: boundaries are inclusive, past is newest-first", () => {
   const mk = (id, startDate, endDate) => ({
-    id,
-    source: "mealPlan",
-    kind: "mealPlan",
-    label: id,
-    createdAt: "2026-10-01T00:00:00Z",
-    startDate,
-    endDate,
-    plan: {
-      id,
-      clientId: "c",
-      name: id,
-      startDate,
-      variants: [],
-      activeVariantId: "",
-      schedule: { mode: "manual", selectedVariantId: "" },
-      archivedPlans: [],
-      reusableMeals: [],
-    },
+    id, source: "mealPlan", kind: "mealPlan", label: id,
+    createdAt: "2026-10-01T00:00:00Z", startDate, endDate,
+    plan: { id, clientId: "c", name: id, startDate, variants: [], activeVariantId: "", schedule: { mode: "manual", selectedVariantId: "" }, archivedPlans: [], reusableMeals: [] },
   });
   const today = "2026-10-27";
   const list = [

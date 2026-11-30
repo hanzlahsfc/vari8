@@ -5,6 +5,7 @@ import {
   cloneVariant,
   createInitialMealPlan,
 } from "../ethereal/mealplan/model.ts";
+import { isCoachState, seedState } from "./model.ts";
 import {
   applyPlanToClient,
   cleanPlanLibrary,
@@ -17,7 +18,6 @@ import {
   templateNameFromPlan,
 } from "./library.ts";
 import { adoptLibraryDemo } from "./library-demo.ts";
-import { isCoachState, seedState } from "./model.ts";
 import { foodCatalog } from "./plans/domain.ts";
 import { createAmaraTrainingPlan } from "./plans/training/amara-example.ts";
 
@@ -26,11 +26,7 @@ const EMMA = "client-001";
 
 const training = () => createAmaraTrainingPlan(AMARA);
 const nutrition = () => {
-  const plan = createInitialMealPlan(
-    AMARA,
-    foodCatalog,
-    new Date("2026-10-01T12:00:00Z"),
-  );
+  const plan = createInitialMealPlan(AMARA, foodCatalog, new Date("2026-10-01T12:00:00Z"));
   const low = cloneVariant(plan.variants[0], "Low");
   plan.variants.push(low);
   plan.schedule = {
@@ -68,9 +64,7 @@ const supplements = () => ({
 });
 
 const allSessionIds = (plan) =>
-  Object.values(plan.overrides ?? {}).flatMap((sessions) =>
-    sessions.map((s) => s.id),
-  );
+  Object.values(plan.overrides ?? {}).flatMap((sessions) => sessions.map((s) => s.id));
 const allExerciseIds = (plan) =>
   Object.values(plan.overrides ?? {}).flatMap((sessions) =>
     sessions.flatMap((session) => session.exercises.map((e) => e.id)),
@@ -242,15 +236,7 @@ test("library validation drops malformed entries and never throws", () => {
   const cleaned = cleanPlanLibrary({
     training: [entry, { id: "bad" }, null, { ...entry, content: { id: "x" } }],
     nutrition: "nope",
-    supplements: [
-      {
-        id: "bad-supp",
-        name: "x",
-        description: "",
-        updatedAt: "2026",
-        content: { id: "x" },
-      },
-    ],
+    supplements: [{ id: "bad-supp", name: "x", description: "", updatedAt: "2026", content: { id: "x" } }],
   });
   assert.equal(cleaned.training.length, 1);
   assert.equal(cleaned.nutrition.length, 0);
@@ -284,7 +270,10 @@ test("seed library derives one detached template per kind with neutral copy", ()
   assert.equal(state.library.nutrition.length, 1);
   assert.equal(state.library.supplements.length, 1);
   assert.equal(state.library.training[0].name, "Lower body block");
-  assert.equal(state.library.nutrition[0].name, "Carb cycle · High/Medium/Low");
+  assert.equal(
+    state.library.nutrition[0].name,
+    "Carb cycle · High/Medium/Low",
+  );
   assert.equal(state.library.supplements[0].name, "Contest prep stack");
   for (const kind of ["training", "nutrition", "supplements"]) {
     const entry = state.library[kind][0];
@@ -322,10 +311,7 @@ test("revision 2 renames seed-owned templates and keeps coach templates", () => 
   };
   const next = adoptLibraryDemo({
     ...seeded,
-    library: {
-      ...seeded.library,
-      training: [...seeded.library.training, coachEntry],
-    },
+    library: { ...seeded.library, training: [...seeded.library.training, coachEntry] },
   });
   const seededEntry = next.library.training.find(
     (entry) => entry.id === "library-demo-training",
@@ -381,17 +367,12 @@ test("seeded nutrition entry is the High/Medium/Low carb cycle", () => {
   );
   assert.deepEqual(
     Object.fromEntries(
-      Object.entries(plan.schedule.days).map(([day, id]) => [day, byLabel[id]]),
+      Object.entries(plan.schedule.days).map(([day, id]) => [
+        day,
+        byLabel[id],
+      ]),
     ),
-    {
-      1: "High",
-      2: "Medium",
-      3: "Low",
-      4: "High",
-      5: "Low",
-      6: "Medium",
-      7: "Low",
-    },
+    { 1: "High", 2: "Medium", 3: "Low", 4: "High", 5: "Low", 6: "Medium", 7: "Low" },
   );
   const foods = new Map(foodCatalog.map((food) => [food.id, food]));
   for (const variant of plan.variants) {
@@ -418,14 +399,8 @@ test("suggested template names drop the client's first and full name", () => {
     templateNameFromPlan("Amara Lewis — prep", "Amara Lewis", "fallback"),
     "prep",
   );
-  assert.equal(
-    templateNameFromPlan("Amara", "Amara Lewis", "fallback"),
-    "fallback",
-  );
-  assert.equal(
-    templateNameFromPlan("Prep block", undefined, "fallback"),
-    "Prep block",
-  );
+  assert.equal(templateNameFromPlan("Amara", "Amara Lewis", "fallback"), "fallback");
+  assert.equal(templateNameFromPlan("Prep block", undefined, "fallback"), "Prep block");
   assert.equal(
     stripClientName("Amara · Lower · Amara", "Amara Lewis"),
     "Lower",

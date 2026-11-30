@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { effectiveLogFields } from "../client-app/training-log/model.ts";
-import { normalizeTimelineSetup } from "./athlete/timeline-config.ts";
 import { buildGroups, trackerFields } from "./athlete/tracker-columns.ts";
+import { normalizeTimelineSetup } from "./athlete/timeline-config.ts";
 import {
   clientSetupCustomized,
   resetAllSections,
@@ -60,23 +60,16 @@ test("each editor section reports only its own drift", () => {
     [
       "Tracker",
       (variant) =>
-        (variant.fields = variant.fields.filter(
-          (field) => field.id !== "sleep",
-        )),
+        (variant.fields = variant.fields.filter((field) => field.id !== "sleep")),
     ],
     [
       "Timeline",
-      (variant) =>
-        (variant.timeline = {
-          ...normalizeTimelineSetup(variant),
-          order: "newest",
-        }),
+      (variant) => (variant.timeline = { ...normalizeTimelineSetup(variant), order: "newest" }),
     ],
     ["Nutrition", (variant) => (variant.nutrition = "IIFYM")],
     [
       "Training",
-      (variant) =>
-        (variant.training = { ...variant.training, intensity: "rpe" }),
+      (variant) => (variant.training = { ...variant.training, intensity: "rpe" }),
     ],
     [
       "Check-In",
@@ -145,10 +138,7 @@ test("clientSetupCustomized detects personalization and a deleted template", () 
   });
   assert.equal(clientSetupCustomized(personalized, state.templates), true);
   assert.equal(
-    clientSetupCustomized(
-      personalized,
-      state.templates.filter((t) => t.id !== client.assignment.templateId),
-    ),
+    clientSetupCustomized(personalized, state.templates.filter((t) => t.id !== client.assignment.templateId)),
     true,
   );
 });
@@ -159,11 +149,7 @@ test("client snapshot edits drive tracker, training, nutrition and habits consum
     variant.fields.push({ id: "cramps", unit: "1–10" });
     variant.trackerLayout = {
       groups: [
-        {
-          id: "custom-wellbeing",
-          label: "Wellbeing",
-          fieldIds: ["cramps", "sleep"],
-        },
+        { id: "custom-wellbeing", label: "Wellbeing", fieldIds: ["cramps", "sleep"] },
       ],
     };
     variant.timeline = { ...normalizeTimelineSetup(variant), order: "newest" };
@@ -171,13 +157,7 @@ test("client snapshot edits drive tracker, training, nutrition and habits consum
     variant.training = { ...variant.training, intensity: "rpe" };
     variant.questions = [
       ...variant.questions,
-      {
-        id: "q-extra",
-        label: "Extra",
-        type: "Short text",
-        required: false,
-        options: "",
-      },
+      { id: "q-extra", label: "Extra", type: "Short text", required: false, options: "" },
     ];
     variant.habits = false;
   });
@@ -190,22 +170,16 @@ test("client snapshot edits drive tracker, training, nutrition and habits consum
   assert.equal(variant.timeline.order, "newest");
   assert.equal(variant.nutrition, "IIFYM");
   assert.deepEqual(
-    effectiveLogFields(variant.training).filter(
-      (field) => field === "rir" || field === "rpe",
-    ),
+    effectiveLogFields(variant.training).filter((field) => field === "rir" || field === "rpe"),
     ["rpe"],
   );
   assert.ok(variant.questions.some((question) => question.id === "q-extra"));
   assert.equal(variant.habits, false);
 
   // The library template never changes when a client setup changes.
-  const library = state.templates.find(
-    (item) => item.id === client.assignment.templateId,
-  );
+  const library = state.templates.find((item) => item.id === client.assignment.templateId);
   assert.equal(templateSetup(library).nutrition, "Meal plan");
-  assert.ok(
-    !templateSetup(library).fields.some((field) => field.id === "cramps"),
-  );
+  assert.ok(!templateSetup(library).fields.some((field) => field.id === "cramps"));
 });
 
 test("removing tracker and timeline configuration hides data without deleting it", () => {
@@ -271,9 +245,7 @@ test("training log fields keep logged values across an intensity change", () => 
   const again = withSnapshotEdit(hidden, (variant) => {
     variant.training = { ...variant.training, intensity: "rir" };
   });
-  assert.ok(
-    effectiveLogFields(assignedVariant(again).training).includes("rir"),
-  );
+  assert.ok(effectiveLogFields(assignedVariant(again).training).includes("rir"));
   assert.deepEqual(again.trainingLogs[0].exercises[0].sets[0], loggedSet);
 });
 

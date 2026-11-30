@@ -61,6 +61,114 @@
 .coach-root[data-mode="dark"] {
   color-scheme: dark;
 }
+/* Light mirrors dark's tone structure instead of layering white on white.
+   The page canvas is the lowest tone, so controls directly on it step up to
+   the surface tone. Surface containers restore the nested field/inset tones
+   and a raised tone that steps down from the surface, exactly as dark's
+   surface/field/raised order does. Dark already has this hierarchy. */
+.coach-root[data-mode="light"]
+:is(
+  .cd-workspace,
+  .cd-main,
+  .cd-client-app-shell,
+  .client-app-topbar,
+  .cd-client-desktop,
+  .cm-app
+) {
+  --v8-field: var(--v8-surface);
+  --v8-surface-inset: var(--v8-surface);
+  --v8-surface-raised: var(--v8-surface);
+  --cd-field: var(--v8-surface);
+  --cd-raised: var(--v8-surface);
+}
+.coach-root[data-mode="light"]
+  :is(
+    .v8-card,
+    .v8-modal:not(.cd-preview-dialog),
+    .v8-select-popup,
+    .v8-picker-popup,
+    .v8-date-popup,
+    .v8-dropdown__menu,
+    .v8-tooltip__bubble,
+    .v8-table-scroll,
+    .cd-menu,
+    .cd-toast,
+    .cd-composer-menu,
+    .cd-event-detail,
+    .apt-phase,
+    .apt-phase-item,
+    .apt-adjustment,
+    .apt-adjust-rules,
+    .apt-nut-pop,
+    .trk-tile,
+    .trk-pop,
+    .cn-overview,
+    .cn-schedule,
+    .cn-meal,
+    .cn-popover,
+    .cn-results,
+    .tr-rotation,
+    .tr-volume,
+    .tr-exercise-row,
+    .tr-set-row,
+    .tr-readonly-session,
+    .tr-preview-session,
+    .tr-empty,
+    .tr-menu-items,
+    .cd-template-card,
+    .cd-chat,
+    .cd-chat-context,
+    .cd-chat-header,
+    .cd-composer-area,
+    .cd-conversations,
+    .cd-new-message,
+    .cd-thread-search,
+    .cd-habit-row,
+    .cd-iifym-day,
+    .cd-phase-marker,
+    .cd-volume-block,
+    .cd-phase-cell,
+    .cd-phase-col,
+    .cd-phase-timeline-segment,
+    .cd-training-option-compact-row,
+    .cd-todo-priority.is-high,
+    .cd-client-app-side,
+    .cd-form-preview,
+    .ca-checkin-form,
+    .ca-checkin-item,
+    .cm-card,
+    .cm-tabs,
+    .cm-msg.coach .cm-bub,
+    .lb-excard,
+    .lb-wh,
+    .lb-wkcard,
+    .lb-pop,
+    .cb-db-card,
+    .cb-db-empty,
+    .cd-mode-thumb
+  ) {
+  --v8-field: var(--v8-surface-subtle);
+  --v8-surface-inset: var(--v8-surface-subtle);
+  --v8-surface-raised: var(--v8-raised-nested);
+  --cd-field: var(--v8-surface-subtle);
+  --cd-raised: var(--v8-raised-nested);
+}
+/* The setup preview is a full-bleed page canvas, not a modal surface: its
+   toolbar controls sit directly on the canvas, so they take the canvas-context
+   tones instead of the modal's nested ones. Cards inside still restore them. */
+.coach-root[data-mode="light"] .cd-preview-dialog {
+  --v8-field: var(--v8-surface);
+  --v8-surface-inset: var(--v8-surface);
+  --v8-surface-raised: var(--v8-surface);
+  --cd-field: var(--v8-surface);
+  --cd-raised: var(--v8-surface);
+}
+/* Light: a subtle row is itself the raised step, so controls resting on it
+   stay flush as they do in dark, while controls on the canvas or a white
+   surface use the raised tone. Rows opt in with --v8-control-rest. */
+.coach-root[data-mode="light"] :is(.cd-qcard, .cd-structure-group, .cn-foods) {
+  --v8-control-rest: var(--v8-surface-subtle);
+}
 .coach-root *,
 .coach-root *::before,
 .coach-root *::after {
@@ -167,7 +275,7 @@
   line-height: 1;
   font-weight: 550;
   letter-spacing: -0.055em;
-  margin: 3px 12px 47px;
+  margin: 3px 12px 20px;
 }
 .coach-root .cd-brand-period {
   color: var(--cd-accent-text);
@@ -198,6 +306,43 @@
 .coach-root .cd-brand-symbol i:nth-child(3) {
   top: 9px;
   left: 12px;
+}
+.coach-root button.cd-search-trigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: calc(100% - 8px);
+  height: 40px;
+  margin: 0 4px 18px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--v8-radius-control);
+  background: var(--v8-field);
+  color: var(--v8-text-secondary);
+  font-size: var(--v8-font-size-control);
+  line-height: var(--v8-line-height-control);
+  text-align: left;
+}
+.coach-root button.cd-search-trigger:hover {
+  background: var(--v8-surface-interactive);
+  color: var(--v8-text);
+}
+.coach-root .cd-search-trigger-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.coach-root .cd-search-trigger-kbd {
+  margin-left: auto;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--v8-surface-interactive);
+  color: var(--v8-text-secondary);
+  font-family: ui-monospace, "SFMono-Regular", "SF Mono", monospace;
+  font-size: 11px;
+  line-height: 18px;
+  white-space: nowrap;
 }
 .coach-root .cd-workspace-label {
   padding: 0 13px 16px;
@@ -251,6 +396,10 @@
   line-height: 18px;
   text-align: center;
 }
+/* Phone uses the compact label; the wide one is the sidebar's. */
+.coach-root .cd-nav-label-compact {
+  display: none;
+}
 .coach-root .cd-sidebar-bottom {
   margin-top: auto;
 }
@@ -289,24 +438,57 @@
   margin-left: var(--cd-sidebar-width);
   min-width: 0;
 }
+/* The header owns the pane tab strips. In single-pane mode its left inset
+   mirrors the centred 2400px page frame, so tabs line up with page content.
+   In split mode the tracks match the pane columns exactly. */
 .coach-root .cd-utility-header {
+  --cd-frame-gutter: clamp(24px, 2vw, 40px);
   height: 74px;
-  padding: 0 30px;
-  display: flex;
-  justify-content: space-between;
+  padding: 0 30px 0
+    max(
+      var(--cd-frame-gutter),
+      calc(
+        (100% - (2400px + 2 * var(--cd-frame-gutter))) /
+        2 +
+        var(--cd-frame-gutter)
+      )
+    );
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 20px;
   border-bottom: 1px solid var(--cd-line);
 }
-.coach-root .cd-breadcrumb {
+.coach-root .cd-utility-header[data-split] {
+  grid-template-columns: var(--cd-split-template);
+  gap: 0;
+  padding: 0;
+}
+.coach-root .cd-header-pane {
+  height: 100%;
+  min-width: 0;
   display: flex;
   align-items: center;
-  gap: 13px;
-  font-size: 14px;
-  color: var(--cd-muted);
+  gap: 8px;
 }
-.coach-root .cd-breadcrumb strong {
-  color: var(--cd-text);
+.coach-root .cd-utility-header[data-split] .cd-header-pane {
+  padding-inline: var(--cd-frame-gutter);
+}
+.coach-root .cd-header-pane-right {
+  gap: 16px;
+}
+.coach-root .cd-header-pane-right .cd-utility-actions {
+  margin-left: auto;
+}
+.coach-root .cd-header-divider {
+  height: 100%;
+  background-image: linear-gradient(var(--cd-line), var(--cd-line));
+  background-size: 1px 100%;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+.coach-root .cd-mobile-heading {
+  display: none;
 }
 .coach-root .cd-utility-actions {
   display: flex;
@@ -330,6 +512,14 @@
   padding: 32px var(--cd-main-gutter) 40px;
   min-width: 0;
 }
+/* The pane is the page's frame: CSS container queries and pane-scoped JS
+   measure this box instead of the window, so a full-width pane behaves exactly
+   like today's window-sized page. */
+.coach-root .cd-pane {
+  container-type: inline-size;
+  container-name: pane;
+  min-width: 0;
+}
 /* Every section shares the frame, so reserve the page scrollbar once for the
    whole workspace instead of per tab. */
 html:has(.coach-root) {
@@ -341,6 +531,321 @@ html:has(.coach-root) {
 .coach-root .cd-transition {
   min-width: 0;
 }
+/* ─── Tabs per pane + split ─────────────────────────────────────────── */
+.coach-root .cd-panes {
+  min-width: 0;
+}
+.coach-root .cd-panes-split {
+  display: grid;
+  grid-template-columns: var(--cd-split-template);
+  grid-template-rows: minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
+  align-items: stretch;
+}
+.coach-root .cd-main-split {
+  max-width: none;
+  margin-inline: 0;
+  height: calc(100dvh - 74px);
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.coach-root .cd-main-split .cd-panes {
+  height: 100%;
+}
+.coach-root .cd-pane-column {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.coach-root .cd-main-split .cd-pane-column {
+  height: 100%;
+}
+.coach-root .cd-pane-tabs {
+  flex: 1 1 auto;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0;
+}
+.coach-root .cd-tab-list {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2px;
+  margin: -2px;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.coach-root .cd-tab-list::-webkit-scrollbar {
+  display: none;
+}
+.coach-root .cd-tab-slot {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+}
+.coach-root .cd-tab {
+  height: 32px;
+  min-width: 120px;
+  max-width: 240px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--cd-muted);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font: inherit;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  user-select: none;
+}
+.coach-root .cd-tab-slot:has(.cd-tab-close) .cd-tab {
+  padding-right: 28px;
+}
+.coach-root .cd-tab:hover {
+  background: var(--cd-wash);
+  color: var(--cd-text);
+}
+.coach-root .cd-tab[data-active] {
+  background: var(--v8-surface-selected);
+  color: var(--v8-text-secondary);
+}
+/* The focused pane marks its active tab with primary text; the same selected
+   tone stays in the unfocused pane. No accent underline. */
+.coach-root .cd-pane-tabs[data-focused] .cd-tab[data-active] {
+  color: var(--cd-text);
+}
+.coach-root .cd-tab:focus-visible {
+  outline: 2px solid var(--cd-accent);
+  outline-offset: -2px;
+}
+.coach-root .cd-tab-icon {
+  flex: 0 0 auto;
+  color: currentColor;
+}
+.coach-root .cd-tab-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.coach-root .cd-tab-close {
+  position: absolute;
+  top: 50%;
+  right: 5px;
+  translate: 0 -50%;
+  width: 20px;
+  height: 20px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--cd-muted);
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  pointer-events: none;
+  cursor: pointer;
+  transition: opacity 120ms var(--cd-ease-out);
+}
+.coach-root .cd-tab-slot:is(:hover, :focus-within) .cd-tab-close,
+.coach-root .cd-tab-slot:has(.cd-tab[data-active]) .cd-tab-close {
+  opacity: 1;
+  pointer-events: auto;
+}
+.coach-root .cd-tab-close:hover {
+  background: var(--cd-wash);
+  color: var(--cd-text);
+}
+.coach-root .cd-tab-close:focus-visible {
+  outline: 2px solid var(--cd-accent);
+  outline-offset: -1px;
+  opacity: 1;
+  pointer-events: auto;
+}
+.coach-root .cd-tab-drop {
+  flex: 0 0 auto;
+  width: 2px;
+  height: 20px;
+  margin: 0 1px;
+  border-radius: 999px;
+  background: var(--cd-accent);
+}
+.coach-root .cd-tab-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.coach-root .cd-tab-other {
+  height: 30px;
+  max-width: 180px;
+  padding: 0 10px;
+  border: 1px solid var(--cd-line);
+  border-radius: 999px;
+  background: var(--cd-surface);
+  color: var(--cd-muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.coach-root .cd-tab-other:hover {
+  background: var(--cd-wash);
+  color: var(--cd-text);
+}
+.coach-root .cd-tab-other:focus-visible {
+  outline: 2px solid var(--cd-accent);
+  outline-offset: 2px;
+}
+.coach-root .cd-main-split .cd-pane-scroll {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  padding: 0 var(--cd-main-gutter) 40px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.coach-root .cd-main-split .cd-pane {
+  padding-top: 32px;
+}
+.coach-root .cd-main-split .cd-pane-column-messages .cd-pane-scroll {
+  padding: 0;
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}
+.coach-root .cd-main-split .cd-pane-column-messages .cd-pane {
+  padding-top: 0;
+}
+.coach-root .cd-main-split .cd-pane-column-messages .cd-pane,
+.coach-root .cd-main-split .cd-pane-column-messages .cd-pane > .cd-transition {
+  height: 100%;
+  min-height: 0;
+}
+.coach-root .cd-split-divider {
+  position: relative;
+  width: 12px;
+  height: 100%;
+  align-self: stretch;
+  margin: 0;
+  padding: 0;
+  border: none;
+  appearance: none;
+  background-color: transparent;
+  background-image: linear-gradient(var(--cd-line), var(--cd-line));
+  background-size: 1px 100%;
+  background-position: center;
+  background-repeat: no-repeat;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+  outline: none;
+  transition:
+    background-size 120ms var(--cd-ease-out),
+    background-image 120ms var(--cd-ease-out);
+}
+.coach-root .cd-split-divider:hover,
+.coach-root .cd-split-divider[data-dragging],
+.coach-root .cd-split-divider:focus-visible {
+  background-image: linear-gradient(var(--cd-accent), var(--cd-accent));
+  background-size: 2px 100%;
+}
+html.cd-resizing .cd-panes {
+  cursor: col-resize;
+}
+html.cd-resizing .cd-pane-column {
+  pointer-events: none;
+  user-select: none;
+}
+html.cd-tab-dragging .coach-root {
+  cursor: grabbing;
+}
+html.cd-tab-dragging .cd-pane-column {
+  user-select: none;
+}
+.coach-root .cd-tab-ghost {
+  position: fixed;
+  z-index: 80;
+  max-width: 240px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--v8-surface-overlay);
+  color: var(--cd-text);
+  box-shadow: var(--v8-shadow-overlay);
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+.coach-root .cd-split-drop {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  bottom: 6px;
+  width: calc(50% - 12px);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--cd-accent) 9%, transparent);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--cd-accent) 32%, transparent);
+  display: grid;
+  place-items: center;
+  z-index: 4;
+  pointer-events: none;
+}
+.coach-root .cd-split-drop span {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--cd-surface);
+  color: var(--cd-accent-text);
+  font-size: 13px;
+  font-weight: 550;
+}
+/* The editor rail and check-in rail stick to their pane, not the window. */
+.coach-root .cd-main-split .cd-editor-nav {
+  top: 24px;
+}
+.coach-root .cd-main-split .cd-calendar-rail {
+  top: 16px;
+  max-height: calc(100dvh - 170px);
+}
+@media (max-width: 760px) {
+  .coach-root .cd-pane-tabs {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .coach-root .cd-tab-close,
+  .coach-root .cd-split-divider {
+    transition: none;
+  }
+}
+
 .coach-root .cd-page-heading {
   margin-bottom: 24px;
 }
@@ -563,6 +1068,18 @@ html:has(.coach-root) {
   .coach-root[data-sidebar-collapsed="true"] .cd-brand-logo {
     width: 40px;
     height: 40px;
+  }
+  .coach-root[data-sidebar-collapsed="true"] .cd-search-trigger {
+    width: 48px;
+    height: 40px;
+    margin: 0 auto 18px;
+    padding: 0;
+    gap: 0;
+    justify-content: center;
+  }
+  .coach-root[data-sidebar-collapsed="true"] .cd-search-trigger-label,
+  .coach-root[data-sidebar-collapsed="true"] .cd-search-trigger-kbd {
+    display: none;
   }
   .coach-root[data-sidebar-collapsed="true"] .cd-sidebar nav button {
     position: relative;
@@ -792,6 +1309,21 @@ html:has(.coach-root) {
   width: 32px;
   height: 32px;
   font-size: 12px;
+}
+/* On light's low canvas/surface step, a surface-tinted avatar washes out.
+   Starting from the interactive tone keeps the circle and its initials
+   visible while the accent still tints it. */
+.coach-root[data-mode="light"] .cd-avatar {
+  background: color-mix(
+    in srgb,
+    var(--cd-accent) 12%,
+    var(--v8-surface-interactive)
+  );
+  border-color: color-mix(
+    in srgb,
+    var(--cd-accent) 18%,
+    var(--v8-surface-interactive)
+  );
 }
 .coach-root .cd-preview-views {
   display: flex;
@@ -1122,6 +1654,16 @@ html:has(.coach-root) {
 .coach-root .cd-client-setup-header .cd-save-state {
   margin-top: 0;
 }
+@container pane (max-width: 507.9px) {
+  .coach-root .v8-editor-header.cd-template-editor-header,
+  .coach-root .v8-editor-header.cd-client-setup-header {
+    grid-template-areas:
+      "back back"
+      "main status"
+      "actions actions";
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
 @media (max-width: 760px) {
   .coach-root .v8-editor-header.cd-template-editor-header,
   .coach-root .v8-editor-header.cd-client-setup-header {
@@ -1130,6 +1672,17 @@ html:has(.coach-root) {
       "main status"
       "actions actions";
     grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+@container pane (max-width: 227px) {
+  .coach-root .v8-editor-header.cd-template-editor-header,
+  .coach-root .v8-editor-header.cd-client-setup-header {
+    grid-template-areas:
+      "back"
+      "main"
+      "status"
+      "actions";
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (max-width: 480px) {
@@ -1438,6 +1991,12 @@ html:has(.coach-root) {
 .coach-root .cd-ao-cell-full {
   grid-column: span 12;
 }
+@container pane (max-width: 387px) {
+  .coach-root .cd-ao-cell-small,
+  .coach-root .cd-ao-cell-medium {
+    grid-column: span 6;
+  }
+}
 @media (max-width: 640px) {
   .coach-root .cd-ao-cell-small,
   .coach-root .cd-ao-cell-medium {
@@ -1517,8 +2076,11 @@ html:has(.coach-root) {
 .coach-root .cd-question-edit .cd-subheading {
   margin-bottom: 0;
 }
+/* A preview stands in for the client's check-in form, so it takes the same
+   surface/field relationship: the container is the surface tone and its fields
+   step down to the field tone (`--v8-field`), never the container's own fill. */
 .coach-root .cd-form-preview {
-  background: var(--cd-field);
+  background: var(--cd-surface);
   border: 1px solid transparent;
   border-radius: 16px;
   padding: 18px;
@@ -1558,7 +2120,7 @@ html:has(.coach-root) {
 }
 /* Wide frames keep the roster controls compact and grouped beside search,
    with every control's bottom edge on the same line. */
-@media (min-width: 1081px) {
+@container pane (min-width: 828px) {
   .coach-root .cd-roster-toolbar {
     align-items: flex-end;
   }
@@ -1573,7 +2135,40 @@ html:has(.coach-root) {
   }
 }
 .coach-root .cd-roster-table {
-  min-width: 780px;
+  min-width: 860px;
+}
+.coach-root .cd-roster-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+.coach-root .cd-roster-sort:hover {
+  color: var(--cd-accent-text);
+}
+.coach-root .cd-roster-sort:focus-visible {
+  outline: 2px solid var(--v8-focus, var(--cd-accent));
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.coach-root .cd-roster-sort span {
+  color: var(--cd-muted);
+  font-size: 11px;
+}
+.coach-root .cd-roster-sort[aria-pressed="true"] span {
+  color: var(--cd-accent-text);
+}
+.coach-root .cd-roster-weeks {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 .coach-root .cd-roster-table th:last-child {
   width: 64px;
@@ -1885,6 +2480,9 @@ html:has(.coach-root) {
 .coach-root .cd-calendar-day[data-today="true"] {
   background: color-mix(in srgb, var(--cd-accent) 3%, transparent);
 }
+.coach-root[data-mode="light"] .cd-calendar-day[data-today="true"] {
+  background: color-mix(in srgb, var(--cd-accent) 5%, transparent);
+}
 .coach-root .cd-calendar-day[data-today="true"] > header > strong {
   color: var(--cd-accent-text);
 }
@@ -1894,7 +2492,7 @@ html:has(.coach-root) {
   min-width: 0;
   background: var(--cd-raised);
   border: 1px solid transparent;
-  border-radius: 12px;
+  border-radius: var(--v8-radius-control);
   text-align: left;
   margin-bottom: 8px;
   display: flex;
@@ -1904,11 +2502,6 @@ html:has(.coach-root) {
 .coach-root .cd-calendar-event[data-status="Awaiting feedback"] {
   border-color: color-mix(in srgb, var(--cd-accent) 27%, var(--cd-line));
   background: color-mix(in srgb, var(--cd-accent) 4%, var(--cd-raised));
-}
-.coach-root[data-mode="light"]
-  .cd-calendar-event[data-status="Awaiting feedback"] {
-  background: var(--cd-surface);
-  border-color: color-mix(in srgb, var(--cd-accent) 45%, var(--cd-line));
 }
 .coach-root .cd-calendar-event:hover,
 .coach-root .cd-calendar-event.is-selected {
@@ -1928,6 +2521,25 @@ html:has(.coach-root) {
 .coach-root .cd-event-type {
   font-size: 12px;
   color: var(--cd-muted);
+}
+/* Ultra-narrow panes show the check-in status as a tone dot; the status text
+   stays in the DOM (visually hidden) and in the button title. */
+.coach-root .cd-status-dot {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--cd-muted);
+}
+.coach-root .cd-calendar-event[data-status="Awaiting feedback"] .cd-status-dot {
+  background: var(--v8-warning, var(--cd-accent));
+}
+.coach-root .cd-calendar-event[data-status="Overdue"] .cd-status-dot {
+  background: var(--v8-danger);
+}
+.coach-root .cd-calendar-event[data-status="Feedback sent"] .cd-status-dot {
+  background: var(--v8-positive);
 }
 .coach-root .cd-calendar-event .v8-status {
   align-self: flex-start;
@@ -2024,7 +2636,7 @@ html:has(.coach-root) {
 }
 .coach-root .cd-month-day .cd-calendar-event {
   padding: 7px;
-  border-radius: 8px;
+  border-radius: var(--v8-radius-compact);
   gap: 4px;
 }
 .coach-root .cd-month-day .cd-avatar {
@@ -2236,15 +2848,37 @@ html:has(.coach-root) {
    the conversation rail starts flush against the sidebar and the thread runs
    to the viewport edge, like a messaging app. Documented in
    docs/superpowers/specs/2026-11-04-wide-frame-design.md. */
-.coach-root .cd-main.cd-main-messages {
+.coach-root .cd-main.cd-main-messages:not(.cd-main-split) {
   max-width: none;
   margin-inline: 0;
   padding: 0;
   height: calc(100dvh - 74px);
   min-height: 0;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
 }
-.coach-root .cd-main.cd-main-messages > .cd-transition {
+.coach-root .cd-main.cd-main-messages:not(.cd-main-split) .cd-panes {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.coach-root .cd-main.cd-main-messages:not(.cd-main-split) .cd-pane-column {
+  height: 100%;
+  min-height: 0;
+}
+.coach-root .cd-main.cd-main-messages:not(.cd-main-split) .cd-pane-scroll {
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+}
+.coach-root .cd-main.cd-main-messages:not(.cd-main-split) .cd-pane {
+  height: 100%;
+  min-height: 0;
+}
+.coach-root
+  .cd-main.cd-main-messages:not(.cd-main-split)
+  .cd-pane
+  > .cd-transition {
   height: 100%;
   min-height: 0;
 }
@@ -2456,6 +3090,9 @@ html:has(.coach-root) {
   background: var(--cd-wash);
   border-radius: 6px;
 }
+.coach-root[data-mode="light"] .cd-date-divider span {
+  background: var(--cd-raised);
+}
 .coach-root .cd-message-line {
   display: flex;
   margin: 14px 0;
@@ -2474,6 +3111,16 @@ html:has(.coach-root) {
 .coach-root .cd-message-coach .cd-bubble {
   border-radius: 15px 15px 3px 15px;
   background: color-mix(in srgb, var(--cd-accent) 13%, var(--cd-surface));
+}
+/* Light: bubbles are the nested raised step, a touch deeper than the plain
+   raised tone so they keep dark's separation from the half-canvas transcript.
+   The coach bubble tints that same step with the accent. */
+.coach-root[data-mode="light"] .cd-bubble {
+  --cd-bubble-rest: color-mix(in srgb, var(--cd-text) 4%, var(--cd-raised));
+  background: var(--cd-bubble-rest);
+}
+.coach-root[data-mode="light"] .cd-message-coach .cd-bubble {
+  background: color-mix(in srgb, var(--cd-accent) 13%, var(--cd-bubble-rest));
 }
 .coach-root .cd-bubble p {
   font-size: 16px;
@@ -2503,6 +3150,19 @@ html:has(.coach-root) {
   color: var(--cd-accent-text);
   font-size: 12px;
   margin-bottom: 8px;
+}
+.coach-root .cd-formcheck-label {
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: 6px;
+  padding: 1px 8px;
+  border: 1px solid color-mix(in srgb, var(--cd-accent) 26%, var(--cd-line));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cd-accent) 9%, transparent);
+  color: var(--cd-accent-text);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
 }
 .coach-root .cd-bubble-priority {
   border-color: color-mix(in srgb, var(--cd-accent) 55%, var(--cd-line));
@@ -2551,20 +3211,22 @@ html:has(.coach-root) {
    icons and the mic/send actions. The visible label is replaced by the
    accessible name; mobile keeps the existing stacked composer. */
 @media (min-width: 761px) {
-  .coach-root .cd-composer .v8-field {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-  .coach-root .cd-composer .cd-composer-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
+  @container pane (min-width: 508px) {
+    .coach-root .cd-composer .v8-field {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    .coach-root .cd-composer .cd-composer-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
   }
 }
 .coach-root .cd-composer-tools {
@@ -2762,6 +3424,13 @@ html:has(.coach-root) {
   .coach-root .cd-brand {
     font-size: 25px;
   }
+  .coach-root .cd-toast {
+    left: calc(50% + 95px);
+  }
+}
+/* Page content follows the pane: at a 1320px window the pane content box
+   measured 1062.8px with the sidebar expanded. */
+@container pane (max-width: 1062.8px) {
   .coach-root .cd-editor-layout {
     grid-template-columns: 170px minmax(0, 1fr);
     gap: 15px;
@@ -2775,11 +3444,8 @@ html:has(.coach-root) {
     width: 270px;
     box-shadow: -12px 0 35px rgb(0 0 0 / 15%);
   }
-  .coach-root .cd-toast {
-    left: calc(50% + 95px);
-  }
 }
-@media (max-width: 1080px) {
+@container pane (max-width: 827px) {
   .coach-root .cd-editor-layout {
     grid-template-columns: 155px minmax(0, 1fr);
   }
@@ -2790,10 +3456,7 @@ html:has(.coach-root) {
     flex-wrap: wrap;
   }
   .coach-root .cd-week-board {
-    grid-template-columns: repeat(7, minmax(110px, 1fr));
-  }
-  .coach-root .cd-calendar.cd-core {
-    overflow: auto;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
   }
   .coach-root .cd-roster-cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2828,7 +3491,7 @@ html:has(.coach-root) {
     inset: auto 0 0;
     width: 100%;
     height: 73px;
-    padding: 5px 10px max(5px, env(safe-area-inset-bottom));
+    padding: 5px 4px max(5px, env(safe-area-inset-bottom));
     border-right: none;
     border-top: 1px solid var(--cd-line);
     background: var(--v8-surface-navigation);
@@ -2836,26 +3499,37 @@ html:has(.coach-root) {
     z-index: 6;
   }
   .coach-root .cd-brand,
+  .coach-root button.cd-search-trigger,
   .coach-root .cd-workspace-label,
   .coach-root .cd-sidebar-bottom {
     display: none;
   }
   .coach-root .cd-sidebar nav {
     flex-direction: row;
-    gap: 5px;
+    gap: 0;
     width: 100%;
     height: 100%;
   }
   .coach-root .cd-sidebar nav button {
-    flex: 1;
+    flex: 1 1 0;
     flex-direction: column;
     height: auto;
     min-height: 44px;
-    padding: 7px 3px;
-    gap: 4px;
+    min-width: 0;
+    padding: 7px 2px;
+    gap: 3px;
     position: relative;
-    font-size: 12px;
+    font-size: 11px;
+    line-height: 15px;
     justify-content: center;
+  }
+  .coach-root .cd-nav-label-wide {
+    display: none;
+  }
+  .coach-root .cd-nav-label-compact {
+    display: inline-block;
+    max-width: 100%;
+    white-space: nowrap;
   }
   .coach-root .cd-sidebar nav button b {
     position: absolute;
@@ -2874,13 +3548,22 @@ html:has(.coach-root) {
   .coach-root .cd-sidebar-toggle {
     display: none;
   }
-  .coach-root .cd-breadcrumb {
-    gap: 8px;
-    font-size: 12px;
+  .coach-root .cd-mobile-heading {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
   }
-  .coach-root .cd-breadcrumb-workspace,
-  .coach-root .cd-breadcrumb-editor {
-    display: none;
+  .coach-root .cd-mobile-title {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--cd-text);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 18px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .coach-root .cd-mobile-logo {
     position: relative;
@@ -3099,7 +3782,7 @@ html:has(.coach-root) {
   .coach-root .cd-history-row > div {
     flex-basis: 100%;
   }
-  .coach-root .cd-main.cd-main-messages {
+  .coach-root .cd-main.cd-main-messages:not(.cd-main-split) {
     padding: 0;
     /* The Messages title now lives in the conversation rail, so the old
        page-title reserve (73px) is no longer needed. */
@@ -3187,9 +3870,6 @@ html:has(.coach-root) {
     font-size: 12px;
   }
 }
-.coach-root[data-mode="light"] :is(.cd-menu, .cd-toast, .cd-composer-menu) {
-  border-color: var(--cd-line);
-}
 @media (prefers-reduced-motion: reduce) {
   .coach-root button:not([class*="v8-"]),
   .coach-root .cd-switch::after {
@@ -3271,4 +3951,177 @@ html:has(.coach-root) {
     background: var(--cd-bg);
     backdrop-filter: none;
   }
+}
+
+/* ─── Narrow panes (container queries) ────────────────────────────────
+   Split panes expose the same sections the window-sized page renders at
+   full width. These rules only fire inside a pane narrower than the
+   layouts above were drawn for; a full-width pane keeps every rule as is. */
+
+/* Calendar: seven columns stay readable by dropping the avatar and
+   truncating the athlete name to one line. The full name stays in the
+   accessible name and in the title attribute. */
+@container pane (max-width: 1000px) {
+  .coach-root .cd-calendar-day {
+    padding: 0 5px 8px;
+  }
+  .coach-root .cd-calendar-day > header {
+    min-width: 0;
+    gap: 6px;
+    flex-wrap: nowrap;
+    padding: 18px 2px 14px;
+    margin: 0 -5px 10px;
+  }
+  .coach-root .cd-calendar-event {
+    gap: 6px;
+    padding: 8px 5px;
+    overflow: hidden;
+  }
+  .coach-root .cd-event-athlete {
+    gap: 0;
+  }
+  .coach-root .cd-event-athlete .cd-avatar {
+    display: none;
+  }
+  .coach-root .cd-event-athlete strong {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow-wrap: normal;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  .coach-root .cd-event-type {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 11px;
+  }
+  .coach-root .cd-calendar-event .v8-status {
+    max-width: 100%;
+  }
+  .coach-root .cd-day-empty {
+    padding: 18px 0;
+  }
+  .coach-root .cd-month-day .cd-calendar-event {
+    gap: 3px;
+    padding: 5px 5px 6px;
+  }
+  .coach-root .cd-month-day .cd-event-athlete strong {
+    font-size: 11.5px;
+    line-height: 1.3;
+  }
+  .coach-root .cd-month-day .cd-event-type {
+    display: none;
+  }
+}
+
+/* Ultra-narrow panes: seven columns of ~64px. Cards lose their side
+   padding and the status pill shrinks to a tone dot so nothing sticks out
+   of its column. The status text stays in the DOM for assistive tech. */
+@container pane (max-width: 520px) {
+  .coach-root .cd-calendar-day {
+    padding: 0 2px 6px;
+  }
+  .coach-root .cd-calendar-day > header {
+    gap: 4px;
+    padding: 14px 0 10px;
+    margin: 0 -2px 8px;
+  }
+  .coach-root .cd-calendar-day > header > strong {
+    font-size: 14px;
+  }
+  .coach-root .cd-calendar-event {
+    padding: 5px 4px;
+    border-radius: var(--v8-radius-compact);
+  }
+  .coach-root .cd-month-day {
+    padding: 6px 3px;
+  }
+  .coach-root .cd-month-day .cd-calendar-event {
+    padding: 4px;
+  }
+}
+
+/* Calendar detail rail: below the width of a side rail the detail stacks
+   under the calendar instead of squeezing both columns. */
+@container pane (max-width: 640px) {
+  .coach-root .cd-calendar-stage[data-details="true"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .coach-root .cd-calendar-rail {
+    position: static;
+    max-height: none;
+  }
+  .coach-root .cd-calendar-rail-stacked {
+    margin-top: 16px;
+    padding: 18px 20px;
+  }
+}
+
+/* Setup and template editors: the section rail becomes a horizontal tab
+   strip above the form and question-card heads wrap their controls. */
+@container pane (max-width: 760px) {
+  .coach-root .cd-editor-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .coach-root .cd-editor-nav {
+    position: static;
+    width: 100%;
+    max-width: 100%;
+  }
+  .coach-root .cd-editor-nav .cd-field {
+    margin-bottom: 12px;
+  }
+  .coach-root .cd-editor-nav nav {
+    flex-direction: row;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    padding-bottom: 6px;
+  }
+  .coach-root .cd-editor-nav nav button {
+    flex-shrink: 0;
+    white-space: nowrap;
+    padding: 9px 10px;
+  }
+  .coach-root .cd-editor-nav nav button span {
+    display: none;
+  }
+  .coach-root .cd-editor-nav-bottom {
+    flex-direction: row;
+    margin-top: 7px;
+    margin-bottom: 7px;
+  }
+  .coach-root .cd-config-surface,
+  .coach-root .cd-config-section,
+  .coach-root .cd-questionnaire,
+  .coach-root .cd-qcard {
+    min-width: 0;
+  }
+  .coach-root .cd-qcard-head {
+    flex-wrap: wrap;
+  }
+  .coach-root .cd-qcard-head > .v8-field {
+    flex-basis: calc(100% - 34px);
+  }
+  .coach-root .cd-user-bubble,
+  .coach-root .cd-coach-bubble {
+    max-width: 100%;
+  }
+  .coach-root .cd-roster-toolbar {
+    flex-wrap: wrap;
+  }
+}
+
+/* Derived Peak items in the roster's signal list. Symptoms stay urgent; the
+   missing-log line is quiet because it is a nudge, not a safety alert. */
+.coach-root .cd-roster-signals > span.cd-roster-urgent {
+  color: var(--v8-danger-text);
+  font-weight: 600;
 }

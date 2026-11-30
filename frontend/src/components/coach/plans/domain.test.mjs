@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   activateLifecycle,
   applicablePlan,
+  trainingVersionAt,
   archiveLifecycle,
   emptyIifymPlan,
   emptyMealPlan,
@@ -11,7 +12,6 @@ import {
   migrateCoachState,
   plansOwnedBy,
   scheduledOption,
-  trainingVersionAt,
   validateIndividualPlan,
 } from "./domain.ts";
 import { adoptAmaraTrainingExample } from "./training/amara-example.ts";
@@ -255,10 +255,7 @@ test("a flexible schedule prescribes no option; new plans default to it", () => 
     undefined,
   );
   // New meal + IIFYM plans start with no prescribed option (client chooses).
-  assert.equal(
-    emptyMealPlan("client-a", "2026-03-29").schedule.mode,
-    "flexible",
-  );
+  assert.equal(emptyMealPlan("client-a", "2026-03-29").schedule.mode, "flexible");
   assert.equal(
     emptyIifymPlan("client-a", "2026-03-29").schedule.mode,
     "flexible",
@@ -266,15 +263,7 @@ test("a flexible schedule prescribes no option; new plans default to it", () => 
   // Weekly + manual schedules still resolve their option.
   const weekly = {
     mode: "weekly",
-    days: {
-      1: "day",
-      2: "day",
-      3: "day",
-      4: "day",
-      5: "day",
-      6: "rest",
-      7: "rest",
-    },
+    days: { 1: "day", 2: "day", 3: "day", 4: "day", 5: "day", 6: "rest", 7: "rest" },
   };
   assert.equal(scheduledOption(weekly, optionIds, "2026-03-30"), "day"); // Monday
   assert.equal(scheduledOption(weekly, optionIds, "2026-03-29"), "rest"); // Sunday
@@ -571,19 +560,8 @@ test("Amara training example adoption preserves a saved supplement plan", () => 
 
 test("trainingVersionAt applies a mid-plan activation only from its date (same startDate)", () => {
   const life = {
-    active: {
-      id: "v2",
-      content: plan("2026-10-13", "New"),
-      activatedAt: "2026-11-02T08:00:00Z",
-    },
-    history: [
-      {
-        id: "v1",
-        content: plan("2026-10-13", "Old"),
-        activatedAt: "2026-10-13T08:00:00Z",
-        archivedOn: "2026-11-02",
-      },
-    ],
+    active: { id: "v2", content: plan("2026-10-13", "New"), activatedAt: "2026-11-02T08:00:00Z" },
+    history: [{ id: "v1", content: plan("2026-10-13", "Old"), activatedAt: "2026-10-13T08:00:00Z", archivedOn: "2026-11-02" }],
   };
   // before the activation: the previous version still applies even though the
   // new one shares the startDate
@@ -596,19 +574,8 @@ test("trainingVersionAt applies a mid-plan activation only from its date (same s
 
 test("trainingVersionAt does not apply a version before its content startDate", () => {
   const life = {
-    active: {
-      id: "future",
-      content: plan("2026-12-01", "Future"),
-      activatedAt: "2026-10-20T08:00:00Z",
-    },
-    history: [
-      {
-        id: "v1",
-        content: plan("2026-10-13", "Old"),
-        activatedAt: "2026-10-13T08:00:00Z",
-        archivedOn: "2026-12-01",
-      },
-    ],
+    active: { id: "future", content: plan("2026-12-01", "Future"), activatedAt: "2026-10-20T08:00:00Z" },
+    history: [{ id: "v1", content: plan("2026-10-13", "Old"), activatedAt: "2026-10-13T08:00:00Z", archivedOn: "2026-12-01" }],
   };
   // the future-start version was activated early but its plan only begins Dec 1
   assert.equal(trainingVersionAt(life, "2026-11-15").id, "v1");
@@ -617,11 +584,7 @@ test("trainingVersionAt does not apply a version before its content startDate", 
 
 test("trainingVersionAt falls back to the earliest version before any activation", () => {
   const life = {
-    active: {
-      id: "v1",
-      content: plan("2026-10-13", "Old"),
-      activatedAt: "2026-10-20T08:00:00Z",
-    },
+    active: { id: "v1", content: plan("2026-10-13", "Old"), activatedAt: "2026-10-20T08:00:00Z" },
     history: [],
   };
   // the plan started but the version's activation stamp is later than the date
@@ -630,19 +593,8 @@ test("trainingVersionAt falls back to the earliest version before any activation
 
 test("trainingVersionAt respects archivedOn", () => {
   const life = {
-    active: {
-      id: "v2",
-      content: plan("2026-10-13", "New"),
-      activatedAt: "2026-10-20T08:00:00Z",
-    },
-    history: [
-      {
-        id: "v1",
-        content: plan("2026-10-13", "Old"),
-        activatedAt: "2026-10-13T08:00:00Z",
-        archivedOn: "2026-10-20",
-      },
-    ],
+    active: { id: "v2", content: plan("2026-10-13", "New"), activatedAt: "2026-10-20T08:00:00Z" },
+    history: [{ id: "v1", content: plan("2026-10-13", "Old"), activatedAt: "2026-10-13T08:00:00Z", archivedOn: "2026-10-20" }],
   };
   assert.equal(trainingVersionAt(life, "2026-10-19").id, "v1");
   assert.equal(trainingVersionAt(life, "2026-10-20").id, "v2");

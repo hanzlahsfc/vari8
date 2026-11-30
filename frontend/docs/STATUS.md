@@ -1,5 +1,16 @@
 # Frontend status
 
+## 2026-11-30 — sync current coaching prototype into beta
+
+- `frontend/` replaced with the current standalone prototype state:
+  competition planning (season view, peak blocks, show-day schedules),
+  tabbed split-view workspace with quick search, client desktop app parity,
+  design-system light/dark repairs.
+- Verification in the synced tree (node v24.21.0): `npm run typecheck`,
+  `npm run lint` and `npm run build` all pass.
+- Test files carried over from the source workspace (46 files under `src/`,
+  598 tests passing there).
+
 ## 2026-10-27 — client app + coach Plans/Nutrition redesign + meal-plan editor — verified locally
 
 - Client app (`/client`): a polished phone-width client across Home,

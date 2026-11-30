@@ -86,9 +86,7 @@ test("configured timeline keeps order/labels, cleans duplicates and drops unknow
 test("columns missing from a configured setup stay hidden", () => {
   const normalized = normalizeTimelineSetup({
     timeline: {
-      groups: [
-        { id: "custom-weight", label: "Weight", columns: ["weight-avg"] },
-      ],
+      groups: [{ id: "custom-weight", label: "Weight", columns: ["weight-avg"] }],
     },
   });
   assert.deepEqual(normalized.groups, [
@@ -148,12 +146,7 @@ test("plain ids and parameter column objects normalise together", () => {
           label: "Bodyweight",
           columns: [
             "weight-avg",
-            {
-              id: "param:stress",
-              label: "Stress load",
-              agg: "avg",
-              decimals: 0,
-            },
+            { id: "param:stress", label: "Stress load", agg: "avg", decimals: 0 },
             { id: "param:steps", agg: "sum" },
             { id: "param:steps", label: "Duplicate" },
             "param:not a column",

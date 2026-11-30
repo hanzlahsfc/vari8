@@ -706,6 +706,77 @@
   }
 }
 
+@container pane (max-width: 447px) {
+  .coach-root .ct-tracking .ct-trends-controls {
+    align-items: stretch;
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+
+  .coach-root .ct-tracking .ct-trends-picker-toggle {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .coach-root .ct-tracking .ct-trends-picker-chevron {
+    margin-left: auto;
+  }
+
+  .coach-root .ct-tracking .ct-trends-options-groups {
+    grid-template-columns: 1fr;
+    max-height: 250px;
+  }
+
+  .coach-root .ct-tracking .ct-trends-range {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .coach-root .ct-tracking .ct-trends-range button {
+    flex: 1 1 auto;
+    min-height: 40px;
+    padding: 0 7px;
+    font-size: 12px;
+  }
+
+  .coach-root .ct-tracking .ct-trends-series-core {
+    padding: 0;
+  }
+
+  .coach-root .ct-tracking .ct-trends-series-item {
+    padding-inline: 2px;
+  }
+
+  .coach-root .ct-tracking .ct-trends-legend {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+
+  .coach-root .ct-tracking .ct-trends-legend strong {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .coach-root .ct-tracking .ct-trends-text-list li {
+    grid-template-columns: 76px minmax(0, 1fr) auto;
+    gap: 6px;
+  }
+
+  .coach-root .ct-tracking .ct-trends-text-list button {
+    padding-inline: 4px;
+  }
+
+  .coach-root .ct-tracking .ct-trends-chart-footer {
+    margin-left: 34px;
+    gap: 5px 12px;
+  }
+
+  .coach-root .ct-tracking .ct-trends-open-day {
+    width: 100%;
+    margin-left: 0;
+  }
+}
+
 @media (max-width: 700px) {
   .coach-root .ct-tracking .ct-trends-controls {
     align-items: stretch;

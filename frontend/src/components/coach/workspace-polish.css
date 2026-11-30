@@ -27,6 +27,13 @@
 .coach-root .cd-profile-grid .cd-profile-side {
   min-width: 0;
 }
+@container pane (max-width: 507.9px) {
+  .coach-root .cd-profile-side .cd-weekdays button {
+    flex: 1;
+    min-width: 0;
+    padding-inline: 0;
+  }
+}
 @media (max-width: 760px) {
   .coach-root .cd-profile-side .cd-weekdays button {
     flex: 1;
@@ -108,12 +115,27 @@
   cursor: pointer;
   font-size: 0.85rem;
 }
-@media (max-width: 760px) {
+@container pane (max-width: 827px) {
+  .coach-root .cd-nt-row p {
+    /* Wrap at the hyphen, never inside a word: "pre-show" may break after
+       "pre-", but must not split between its letters. */
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+}
+@container pane (max-width: 507.9px) {
   .coach-root .cd-nt-grid {
     grid-template-columns: 1fr;
   }
 }
 
-.coach-root .cd-nt-pin.is-pinned {
-  color: var(--cd-accent);
+.coach-root .cd-nt-pin.is-pinned .cd-nt-pin-label,
+.coach-root .cd-nt-pin.is-pinned > svg {
+  color: var(--cd-accent-ink);
+}
+
+@media (max-width: 760px) {
+  .coach-root .cd-nt-grid {
+    grid-template-columns: 1fr;
+  }
 }

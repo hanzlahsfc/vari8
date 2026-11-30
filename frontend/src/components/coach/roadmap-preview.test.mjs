@@ -3,10 +3,7 @@ import { readFile } from "node:fs/promises";
 import { stripTypeScriptTypes } from "node:module";
 import test from "node:test";
 
-const source = await readFile(
-  new URL("./roadmap-preview.ts", import.meta.url),
-  "utf8",
-);
+const source = await readFile(new URL("./roadmap-preview.ts", import.meta.url), "utf8");
 const domainUrl = new URL("./plans/domain.ts", import.meta.url).href;
 const targetsUrl = new URL("./targets/model.ts", import.meta.url).href;
 const code = stripTypeScriptTypes(source, { mode: "strip" })
@@ -16,24 +13,16 @@ const { weeklyRoadmapRows } = await import(
   `data:text/javascript;base64,${Buffer.from(code).toString("base64")}`
 );
 const client = {
-  phase: "Maintenance",
-  plan: { calories: 2200, protein: 140 },
+  phase: "Maintenance", plan: { calories: 2200, protein: 140 },
   entries: [
     { date: "2026-10-06", weight: 69.8, sleep: 8, steps: 9000, calories: 2300 },
     { date: "2026-10-05", weight: 70, sleep: 7, steps: 7000, calories: 2100 },
-    {
-      date: "2026-10-12",
-      weight: 69.5,
-      sleep: 7.5,
-      steps: 8000,
-      calories: 2400,
-    },
+    { date: "2026-10-12", weight: 69.5, sleep: 7.5, steps: 8000, calories: 2400 },
   ],
 };
 const configuration = {
   fields: [
-    { id: "weight", unit: "kg" },
-    { id: "calories", unit: "kcal" },
+    { id: "weight", unit: "kg" }, { id: "calories", unit: "kcal" },
     { id: "rhr", unit: "bpm" },
   ],
   roadmap: [
@@ -46,13 +35,9 @@ const configuration = {
 test("roadmap uses separate observed weeks rather than repeating a synthetic average", () => {
   const before = structuredClone(client);
   const rows = weeklyRoadmapRows(configuration, client);
-  assert.deepEqual(
-    rows.map((row) => [row.start, row.end]),
-    [
-      ["2026-10-05", "2026-10-11"],
-      ["2026-10-12", "2026-10-18"],
-    ],
-  );
+  assert.deepEqual(rows.map((row) => [row.start, row.end]), [
+    ["2026-10-05", "2026-10-11"], ["2026-10-12", "2026-10-18"],
+  ]);
   assert.equal(rows[0].phase, "Maintenance");
   assert.ok(Math.abs(rows[0].metrics[0].value + 0.2) < 1e-10);
   assert.equal(rows[1].metrics[0].value, null);
@@ -81,7 +66,7 @@ test("configured physical units convert actual observations and targets consiste
   variant.fields[0].unit = "lb";
   variant.fields[1].unit = "kJ";
   const rows = weeklyRoadmapRows(variant, client);
-  assert.ok(Math.abs(rows[0].metrics[0].value - -0.2 * 2.20462) < 1e-10);
+  assert.ok(Math.abs(rows[0].metrics[0].value - (-0.2 * 2.20462)) < 1e-10);
   assert.equal(rows[0].metrics[1].value, 2200 * 4.184);
   assert.equal(rows[0].metrics[1].target, null);
 });
@@ -92,30 +77,10 @@ const planningClient = {
   entries: [],
   plans: {
     activityTargets: [
-      {
-        id: "cardio-oct19",
-        effectiveFrom: "2026-10-19",
-        metric: "cardio",
-        target: { sessionsPerWeek: 3, minutesPerSession: 20 },
-      },
-      {
-        id: "cardio-oct21",
-        effectiveFrom: "2026-10-21",
-        metric: "cardio",
-        target: { sessionsPerWeek: 5, minutesPerSession: 20 },
-      },
-      {
-        id: "steps-oct19",
-        effectiveFrom: "2026-10-19",
-        metric: "steps",
-        target: { kind: "minimum", value: 8000 },
-      },
-      {
-        id: "steps-oct21",
-        effectiveFrom: "2026-10-21",
-        metric: "steps",
-        target: { kind: "range", min: 8000, max: 10000 },
-      },
+      { id: "cardio-oct19", effectiveFrom: "2026-10-19", metric: "cardio", target: { sessionsPerWeek: 3, minutesPerSession: 20 } },
+      { id: "cardio-oct21", effectiveFrom: "2026-10-21", metric: "cardio", target: { sessionsPerWeek: 5, minutesPerSession: 20 } },
+      { id: "steps-oct19", effectiveFrom: "2026-10-19", metric: "steps", target: { kind: "minimum", value: 8000 } },
+      { id: "steps-oct21", effectiveFrom: "2026-10-21", metric: "steps", target: { kind: "range", min: 8000, max: 10000 } },
     ],
   },
 };
@@ -126,13 +91,10 @@ test("selected activity planning projects dated midweek segments without actual 
     roadmap: [],
     roadmapActivityTargets: ["steps", "cardio"],
   };
-  const rows = weeklyRoadmapRows(variant, planningClient, {
-    asOf: "2026-10-21",
-  });
-  assert.deepEqual(
-    rows.map((row) => [row.start, row.end]),
-    [["2026-10-19", "2026-10-25"]],
-  );
+  const rows = weeklyRoadmapRows(variant, planningClient, { asOf: "2026-10-21" });
+  assert.deepEqual(rows.map((row) => [row.start, row.end]), [
+    ["2026-10-19", "2026-10-25"],
+  ]);
   assert.deepEqual(rows[0].metrics, []);
   const steps = rows[0].activityTargets.find((row) => row.metric === "steps");
   assert.deepEqual(
@@ -204,10 +166,9 @@ test("planning unions observed, version and current weeks while unselected confi
   };
   const emptyClient = { phase: "Maintenance", plan: client.plan, entries: [] };
   const rows = weeklyRoadmapRows(variant, emptyClient, { asOf: "2026-10-21" });
-  assert.deepEqual(
-    rows.map((row) => [row.start, row.end]),
-    [["2026-10-19", "2026-10-25"]],
-  );
+  assert.deepEqual(rows.map((row) => [row.start, row.end]), [
+    ["2026-10-19", "2026-10-25"],
+  ]);
   const steps = rows[0].activityTargets.find((row) => row.metric === "steps");
   assert.deepEqual(steps.segments, [
     { start: "2026-10-19", end: "2026-10-25", version: undefined },
@@ -226,13 +187,7 @@ test("structured activity versions suppress scalar goal targets and adherence on
     ...client,
     plans: {
       goals: [
-        {
-          id: "g1",
-          fieldId: "steps",
-          value: 7000,
-          unit: "steps",
-          date: "2026-10-01",
-        },
+        { id: "g1", fieldId: "steps", value: 7000, unit: "steps", date: "2026-10-01" },
       ],
       activityTargets: [
         {
@@ -244,22 +199,14 @@ test("structured activity versions suppress scalar goal targets and adherence on
       ],
     },
   };
-  const structuredMetric = weeklyRoadmapRows(variant, structured)[0].metrics.at(
-    -1,
-  );
+  const structuredMetric = weeklyRoadmapRows(variant, structured)[0].metrics.at(-1);
   assert.equal(structuredMetric.target, null);
   assert.equal(structuredMetric.value, null);
   const legacy = {
     ...client,
     plans: {
       goals: [
-        {
-          id: "g1",
-          fieldId: "steps",
-          value: 7000,
-          unit: "steps",
-          date: "2026-10-01",
-        },
+        { id: "g1", fieldId: "steps", value: 7000, unit: "steps", date: "2026-10-01" },
       ],
     },
   };

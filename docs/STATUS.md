@@ -1,3 +1,19 @@
+## 2026-11-30 - Beta lane: frontend/ replaced with current standalone coaching prototype
+
+- Lane `beta/frontend-sync-2026-11-30` off `great-tracker/Vari8-Beta` `7c226c31`.
+  `frontend/` replaced wholesale via `git archive` of
+  `publish/frontend-2026-11-30` (`d8c7646`, 412 files) from the standalone
+  prototype workspace: competition planning (season view, peak blocks,
+  show-day schedules), tabbed split-view workspace with quick search,
+  client app parity, light/dark design system.
+- Verification in `/tmp/vari8-beta-sync/frontend` (node v24.21.0,
+  node_modules cloned copy-on-write from source workspace):
+  `npm run typecheck` exit 0, `npm run lint` (biome, 375 files) exit 0,
+  `npm run build` exit 0. `npm run test` not run: `/src/**/*.test.*` is
+  gitignored by repo policy and absent from the synced tree; the 598-test
+  suite passes in the source workspace.
+- Commit pending on this lane; PR to `Vari8-Beta` opened but not merged.
+
 ## 2026-10-26 - Wave 2 T1: settings surface and member notification preferences
 
 - Lane `w2/t1` off `fp/stage-10` `2967bb1`. New `MemberPreference` model

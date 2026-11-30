@@ -314,6 +314,69 @@
   font-size: var(--v8-font-size-card-heading);
   margin: 0 0 8px;
 }
+@container pane (max-width: 507.9px) {
+  .coach-root .ct-tracker-header {
+    margin-bottom: 20px;
+  }
+  .coach-root .ct-tracker-actions {
+    gap: 6px;
+  }
+  .coach-root .ct-configure {
+    min-height: 42px;
+  }
+  .coach-root .ct-configure > span {
+    display: none;
+  }
+  .coach-root .ct-role-switch button {
+    padding-inline: 9px;
+    min-height: 36px;
+    font-size: 11px;
+  }
+  .coach-root .ct-workspace-toolbar {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .coach-root .ct-view-switch {
+    width: 100%;
+  }
+  .coach-root .ct-week-navigation {
+    width: 100%;
+    justify-content: center;
+  }
+  .coach-root .ct-week-navigation > span {
+    min-width: 0;
+    flex: 1;
+  }
+  .coach-root .ct-week-navigation > button {
+    min-height: 40px;
+    width: 36px;
+  }
+  .coach-root .ct-date-navigation {
+    padding: 6px;
+  }
+  .coach-root .ct-week-strip {
+    width: 100%;
+    gap: 2px;
+  }
+  .coach-root .ct-week-strip button {
+    min-height: 62px;
+    padding-inline: 2px;
+  }
+  .coach-root .ct-date-context {
+    display: none;
+  }
+  .coach-root .ct-status-row {
+    padding-block: 10px 12px;
+    align-items: flex-start;
+  }
+  .coach-root .ct-view-description {
+    display: none;
+  }
+  .coach-root .ct-edit-status {
+    text-align: left;
+    min-height: 16px;
+  }
+}
 @media (max-width: 760px) {
   .coach-root .ct-tracker-header {
     margin-bottom: 20px;

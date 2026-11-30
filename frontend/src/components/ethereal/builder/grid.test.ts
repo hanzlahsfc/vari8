@@ -92,27 +92,18 @@ test("section headings default to one full-width structural row", () => {
     settings: defaultSettings("CU17"),
   };
 
-  assert.deepEqual(addToLayout({}, heading, "desktop", 1280).heading, {
-    x: 0,
-    y: 0,
-    w: 12,
-    h: 1,
-    size: "Compact",
-  });
-  assert.deepEqual(addToLayout({}, heading, "tablet", 768).heading, {
-    x: 0,
-    y: 0,
-    w: 6,
-    h: 1,
-    size: "Compact",
-  });
-  assert.deepEqual(addToLayout({}, heading, "mobile", 390).heading, {
-    x: 0,
-    y: 0,
-    w: 2,
-    h: 3,
-    size: "Compact",
-  });
+  assert.deepEqual(
+    addToLayout({}, heading, "desktop", 1280).heading,
+    { x: 0, y: 0, w: 12, h: 1, size: "Compact" },
+  );
+  assert.deepEqual(
+    addToLayout({}, heading, "tablet", 768).heading,
+    { x: 0, y: 0, w: 6, h: 1, size: "Compact" },
+  );
+  assert.deepEqual(
+    addToLayout({}, heading, "mobile", 390).heading,
+    { x: 0, y: 0, w: 2, h: 3, size: "Compact" },
+  );
 });
 
 test("arrangeInReadingOrder preserves mixed-size widget order", () => {

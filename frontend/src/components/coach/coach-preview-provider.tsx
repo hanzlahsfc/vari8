@@ -49,6 +49,7 @@ export function CoachPreviewProvider({
     dismiss: () => undefined,
     media: {},
     attach: () => undefined,
+    preview: true,
   };
   return (
     <CoachContext.Provider value={store}>{children}</CoachContext.Provider>

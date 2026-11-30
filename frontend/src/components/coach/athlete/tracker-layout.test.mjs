@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { isCoachState, seedState } from "../model.ts";
-import { buildGroups, trackerFields } from "./tracker-columns.ts";
 import { normalizeTrackerLayout } from "./tracker-layout.ts";
+import { buildGroups, trackerFields } from "./tracker-columns.ts";
 
 /**
  * Captured from the pre-configuration automatic grouping (2026-11-03 seed).
